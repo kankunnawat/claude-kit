@@ -52,7 +52,8 @@ const has = (n, c) => cls(n).includes(c);
 const els = (n) => n.kids.filter((k) => k.tag !== '#text');
 const all = (n, pred, out = []) => { for (const k of n.kids) { if (k.tag !== '#text') { if (pred(k)) out.push(k); all(k, pred, out); } } return out; };
 const unent = (s) => s.replace(/&minus;/g, '−').replace(/&rarr;/g, '→').replace(/&middot;/g, '·').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#x27;/g, "'");
-const text = (n, skip = new Set(['script', 'style', 'svg'])) => n.tag === '#text' ? unent(n.text) : skip.has(n.tag) ? '' : n.kids.map((k) => text(k, skip)).join('');
+const BLOCK = new Set(['p', 'li', 'div', 'h1', 'h2', 'h3', 'h4', 'section', 'article', 'header', 'footer', 'td', 'th', 'dt', 'dd', 'small', 'b']);
+const text = (n, skip = new Set(['script', 'style', 'svg'])) => n.tag === '#text' ? unent(n.text) : skip.has(n.tag) ? '' : n.kids.map((k) => text(k, skip)).join('') + (BLOCK.has(n.tag) ? '\n' : '');
 const norm = (s) => unent(s).replace(/<[^>]+>/g, ' ').toLowerCase().replace(/[`*_"'“”‘’:()\[\]]/g, ' ').replace(/[^a-z0-9→+−~=\s-]/g, ' ').replace(/\s+/g, ' ').trim();
 const wc = (s) => s.trim().split(/\s+/).filter(Boolean).length;
 
@@ -178,7 +179,7 @@ if (root) {
   if (perfect.length) warn(`simple tenses, not "has/have + verb": ${perfect.slice(0, 4).map((x) => `"${x}"`).join(', ')}`);
   const passive = [...new Set(low.match(/\b(?:is|are|was|were|be|been|being) (?:\w+ed|written|sent|made|done|shown|taken|given|kept|held|read|run|set|put|built|chosen) by\b/g) || [])];
   if (passive.length) warn(`active voice: ${passive.slice(0, 4).map((x) => `"${x}"`).join(', ')}`);
-  let long = 0; for (const s of prose.split(/(?<=[.!?])\s+/)) if (wc(s) > 28) long++;
+  let long = 0; for (const s of prose.split(/(?<=[.!?])\s+|\n+/)) if (wc(s) > 28) long++;
   if (long) warn(`${long} sentence(s) over 28 words — one idea per sentence`);
 }
 

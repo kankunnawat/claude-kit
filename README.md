@@ -22,7 +22,7 @@ you don't, most of them still stand alone.
 | `finish` | Runs the repository's declared close-out ritual: commit, push, and whatever its `Close-out:` line specifies. |
 | `whats-next` | Read-only position check against the repository's tracker. Answers where you are without starting work. |
 | `worktrees` | Where worktrees live, how they get created, and when they get cleaned up. |
-| `rendering-specs-as-html` | Keeps every spec and plan as a synced `.md` + `.html` pair. `lint.mjs` checks the page contract, `shoot.sh` the look. |
+| `rendering-specs-as-html` | Keeps every spec and plan as a synced `.md` + `.html` pair. `lint.mjs` checks the page contract, `shoot.sh` the look, `guard.sh` lints the pages a commit or branch touches. |
 | `no-ai-slop` | Edits or audits a draft for AI writing patterns without flattening the voice. |
 | `define-goal` | Defines measurable completion goals for Claude Code and Codex. |
 | `pick-driver` | Decides who drives a task: interactive turns, a `/goal`, or a `/loop` prompt file. Drafts the goal line or loop file when one wins. |

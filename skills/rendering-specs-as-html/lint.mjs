@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // lint.mjs — check a spec page against the page contract in SKILL.md before delivery.
-//   node lint.mjs <page.html> [--md <spec.md>] [--root <repo>] [--quiet]
+//   node lint.mjs <page.html> [--md <spec.md>] [--root <repo>] [--quiet] [--all]
+// A page whose basename date is before CONTRACT_SINCE predates this contract and is skipped; --all lints it anyway.
 // Errors break the contract (wrong shape, transcribed .md, missing parts, hex colors in SVG,
 // a cited path that does not exist under --root). Warnings are word budgets and plain-words
 // checks. Exit 1 on errors. No dependencies.
@@ -14,9 +15,12 @@ import { resolve, basename, relative } from 'node:path';
 const argv = process.argv.slice(2);
 const opt = (n) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : undefined; };
 const input = argv.find((a, i) => !a.startsWith('-') && !['--md', '--root'].includes(argv[i - 1]));
-if (!input) { console.error('usage: node lint.mjs <page.html> [--md <spec.md>] [--root <repo>] [--quiet]'); process.exit(2); }
+if (!input) { console.error('usage: node lint.mjs <page.html> [--md <spec.md>] [--root <repo>] [--quiet] [--all]'); process.exit(2); }
 const quiet = argv.includes('--quiet');
 const pagePath = resolve(input);
+const CONTRACT_SINCE = '2026-09-25'; // card + review page + decide card, claude-kit cc161c9
+const pageDate = basename(pagePath).match(/^(\d{4}-\d{2}-\d{2})/)?.[1];
+if (pageDate && pageDate < CONTRACT_SINCE && !argv.includes('--all')) { console.log(`– skipped: ${relative(process.cwd(), pagePath) || pagePath} predates the page contract (${CONTRACT_SINCE}); pass --all to lint it`); process.exit(0); }
 const mdPath = resolve(opt('--md') || pagePath.replace(/\.html?$/, '.md'));
 const root = opt('--root') ? resolve(opt('--root').replace(/^~(?=\/)/, process.env.HOME)) : null;
 
@@ -66,14 +70,15 @@ if (!byClass('lede').length) warn('no .lede sentence under the h1');
 
 const reply = byClass('reply')[0];
 const decide = byClass('decide')[0];
-if (decide) {
+if (!decide) { err('no .decide card — "For you to decide" with the reply bar, even when no question is open'); if (reply) err('a .reply bar outside a .decide card'); }
+else {
   if (!reply) err('the decide card has no .reply bar');
   else { const t = text(reply).replace(/\s+/g, ' ').trim(); if (!/^Reply "approved"/.test(t)) warn(`.reply does not carry the contract sentence (Reply "approved" …) — got "${t.slice(0, 70)}"`); }
   const dt = text(decide);
   const tracker = dt.match(/\b(In Progress|Unassigned|Backlog|To Do|Todo|Done|Blocked|In Review|Sprint \d+)\b/g);
   if (tracker) err(`tracker status in the decide card: ${[...new Set(tracker)].join(', ')} — it holds spec decisions and questions only`);
   for (const li of all(decide, (n) => n.tag === 'li' && n.parent && has(n.parent, 'qs'))) { const t = text(li); if (!/I recommend/i.test(t)) warn(`decide question without "I recommend …": "${t.replace(/\s+/g, ' ').trim().slice(0, 60)}"`); }
-} else if (reply) err('a .reply bar outside a .decide card');
+}
 
 const foot = byClass('foot')[0];
 if (!foot) err('no .foot line with the .md path');
@@ -145,7 +150,8 @@ for (const m of html.matchAll(/<svg\b[\s\S]*?<\/svg>/gi)) {
 if (/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(text(doc))) warn('emoji in the page text — the contract uses none');
 
 /* ── cited paths: real over drawn ── */
-const PATH_RE = /(?:^|[\s(])((?:[\w.@-]+\/)+[\w.@-]+\.(?:[cm]?[jt]sx?|sql|py|rb|go|rs|swift|kt|java|css|scss|html|md|json|ya?ml|toml|sh|mjs|cjs|prisma|graphql|proto))(?::(\d+))?(?=$|[\s),.;])/g;
+// a segment is a plain name, a Next.js route group "(auth)" or a dynamic segment "[id]"
+const PATH_RE = /(?:^|[\s(])((?:(?:[\w.@-]+|\([\w.-]+\)|\[[\w.-]+\])\/)+[\w.@-]+\.(?:[cm]?[jt]sx?|sql|py|rb|go|rs|swift|kt|java|css|scss|html|md|json|ya?ml|toml|sh|mjs|cjs|prisma|graphql|proto))(?::(\d+))?(?=$|[\s),.;])/g;
 const citeHosts = [...byClass('blk'), ...chg.map((n) => els(n).pop() || n), ...all(doc, (n) => has(n, 'words') || has(n, 'risk-row'))];
 const cites = new Map();
 for (const host of citeHosts) for (const c of all(host, (n) => n.tag === 'code')) for (const m of text(c).matchAll(PATH_RE)) cites.set(`${m[1]}${m[2] ? ':' + m[2] : ''}`, { file: m[1], line: m[2] ? +m[2] : null });

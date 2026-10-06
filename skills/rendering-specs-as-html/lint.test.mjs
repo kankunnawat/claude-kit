@@ -44,6 +44,24 @@ try {
   const pathErrs = errorsOf(r.out).filter((l) => /cited path not found/.test(l));
   assert.equal(pathErrs.length, 1, r.out);
   assert.match(pathErrs[0], /src\/missing\.ts:3/);
+
+  // 4. Route-group and dynamic segments are real paths too.
+  const grouped = card.replace('[path/to/file.ts:12]', 'app/(auth)/[id]/page.tsx:1').replace('[path/to/file.ts:40]', 'app/(auth)/gone.tsx:1');
+  writeFileSync(join(dir, 'topic.html'), grouped);
+  mkdirSync(join(dir, 'app', '(auth)', '[id]'), { recursive: true }); writeFileSync(join(dir, 'app', '(auth)', '[id]', 'page.tsx'), 'export {}\n');
+  const g = lint(join(dir, 'topic.html'), '--root', dir);
+  const gErrs = errorsOf(g.out).filter((l) => /cited path not found/.test(l));
+  assert.equal(gErrs.length, 1, g.out);
+  assert.match(gErrs[0], /\(auth\)\/gone\.tsx:1/);
+
+  // 5. A page without a decide card fails; a page dated before the contract is skipped unless --all.
+  writeFileSync(join(dir, 'topic.html'), card.replace(/<section class="card decide">[\s\S]*?<\/section>/, ''));
+  const nd = lint(join(dir, 'topic.html'));
+  assert.equal(nd.code, 1); assert.ok(errorsOf(nd.out).some((l) => /no \.decide card/.test(l)), nd.out);
+  writeFileSync(join(dir, '2026-09-01-old.md'), md); writeFileSync(join(dir, '2026-09-01-old.html'), '<h1>Old page</h1>');
+  const old = lint(join(dir, '2026-09-01-old.html'));
+  assert.equal(old.code, 0, old.out); assert.match(old.out, /skipped: .*predates the page contract/);
+  assert.equal(lint(join(dir, '2026-09-01-old.html'), '--all').code, 1, 'old page with --all should lint and fail');
 } finally { rmSync(dir, { recursive: true, force: true }); }
 
 console.log('lint.test.mjs: ok');

@@ -95,6 +95,7 @@
   .blocks { display: flex; flex-wrap: wrap; gap: 6px; }
   .blk { font-size: 13.5px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); }
   .blk::before { font: 600 13px var(--mono); margin-right: 6px; }
+  .blk code { font-size: 12px; padding: 0 4px; background: transparent; color: var(--muted); }
   .blk.new { border-color: var(--green); background: var(--green-bg); } .blk.new::before { content: "+"; color: var(--green); }
   .blk.hit { border-color: var(--accent); background: var(--accent-bg); } .blk.hit::before { content: "~"; color: var(--accent); }
   .blk.gone { border-color: var(--red); background: var(--red-bg); text-decoration: line-through; } .blk.gone::before { content: "\2212"; color: var(--red); }
@@ -222,7 +223,7 @@
     <div class="kicker">4 &middot; Where it goes</div>
     <h2>[What the change touches]</h2>
     <div class="map" role="img" aria-label="[what the change touches and what stays]">
-      <div class="kind"><b>[kind]<span>[count]</span></b><div class="blocks"><span class="blk new">[added]</span><span class="blk hit">[changed]</span></div></div>
+      <div class="kind"><b>[kind]<span>[count]</span></b><div class="blocks"><span class="blk new">[added]</span><span class="blk hit">[changed] <code>[path/to/file.ts:12]</code></span></div></div>
       <div class="kind"><b>Unchanged<span>[count]</span></b><div class="blocks"><span class="blk same">[stays]</span></div></div>
       <div class="legend"><span>+ new</span><span>~ changed</span><span>&minus; removed</span><span>= unchanged</span></div>
     </div>

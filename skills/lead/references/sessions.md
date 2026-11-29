@@ -7,7 +7,7 @@ True for every area. Read before the first launch or send.
 - Start: `scripts/cos-launch.sh --repo <area checkout or lane worktree>`,
   which runs `~/.t3/bin/t3 thread start` from that folder, so the session
   lands in the area's t3 project. Every start passes `--provider`,
-  `--model` and `--option` for effort: Claude Opus 5.5, effort high, unless
+  `--model` and `--option` for effort: Claude Opus 5.5, effort xhigh, unless
   `--provider`, `--model` or `--effort` name others (the provider an area's
   roster row names, or the second provider for a lane the owner routed
   there).

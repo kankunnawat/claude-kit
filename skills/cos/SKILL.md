@@ -96,7 +96,7 @@ three: which to hold?".
   way. The owner's yes stands; do not ask for it again.
   Otherwise start one thread in the area's checkout, on the provider the
   row names, with the model and effort named in the launch (Claude Opus
-  5.5, effort high, unless the owner names another), never the session
+  5.5, effort xhigh, unless the owner names another), never the session
   default, and read the setting back before reporting. Send the message "Be the lead for this area: follow the lead
   skill's `/lead` table." The lead writes its own thread id into the row.
 - **A lead thread that cannot answer**: its status is failed or

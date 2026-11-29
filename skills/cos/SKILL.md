@@ -204,8 +204,9 @@ this thread. Each run:
    flight, oldest ask. An area on hold gets "on hold since <date>" and
    nothing else. A batch area with its own report gets a link to it.
    An active area whose lead cell is empty or names a stopped thread, and
-   that has two or more unsettled top-level threads or an open PR of the
-   owner's, gets "busy with no lead: type /lead in its checkout". An
+   that has two or more unsettled top-level threads that fail the done
+   test of `unblock-all` step 5, or an open PR of the owner's that is not
+   parked, gets "busy with no lead: type /lead in its checkout". An
    active area whose lead's last status says idle (the lead skill's
    "Stand down") gets "idle lead: stand it down?". Relay a yes to the
    lead, quoted; the lead clears its own cell. Never start a lead for

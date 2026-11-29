@@ -81,6 +81,8 @@ Say what you did not run and why.
 Visible change: capture <routes, states, viewports, languages> into
 <local folder>/artifacts/<name>/ before you report, and list anything odd
 you see in them.
+A defect you can see and name is not a known gap: fix it before you
+report, or report not done.
 
 Push the branch, no force. Open the PR the way the repo's close-out says,
 against <base branch>. Never merge. Never arm auto-merge.

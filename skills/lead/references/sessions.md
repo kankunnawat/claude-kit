@@ -4,12 +4,13 @@ True for every area. Read before the first launch or send.
 
 ## Sessions
 
-- Start: `scripts/cos-launch.sh`, which wraps
-  `~/.t3/bin/t3 thread start --title .. [--worktree <full sha>] --json . -`.
-  The plain form runs the t3 default model; the script refuses it when
-  that default is not `--model` (Claude Opus 5.5 unless given).
-  `--provider P --model M` starts the session
-  on the provider an area's roster row names.
+- Start: `scripts/cos-launch.sh --repo <area checkout or lane worktree>`,
+  which runs `~/.t3/bin/t3 thread start` from that folder, so the session
+  lands in the area's t3 project. Every start passes `--provider`,
+  `--model` and `--option` for effort: Claude Opus 5.5, effort high, unless
+  `--provider`, `--model` or `--effort` name others (the provider an area's
+  roster row names, or the second provider for a lane the owner routed
+  there).
 - The script reads the machine budget first and refuses a start with no
   room. Pass this machine's flags from the roster after `--`.
 - Thread ids carry the `mcp:` prefix in `t3 thread show` and

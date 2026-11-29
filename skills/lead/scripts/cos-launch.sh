@@ -3,22 +3,24 @@
 # Usage:
 #   cos-launch.sh --title T --brief FILE --bucket implement|review \
 #     --task TEXT --record RECORD.md \
-#     [--worktree FULL_SHA] [--repo DIR] [--provider P] [--model ID] \
-#     [--dry-run] [-- CAPACITY_FLAGS...]
+#     --repo DIR [--worktree FULL_SHA] [--provider P] [--model ID] \
+#     [--effort E] [--dry-run] [-- CAPACITY_FLAGS...]
 # The machine budget comes from capacity.sh next to this file; a start is
 # refused when it prints slots=0. Flags after -- go to capacity.sh (the
 # machine's numbers from the roster, --quiet-hours).
-# --model only labels the ledger row unless --provider is given; then both go
-# to the thread start, for an area whose roster row names a provider.
-# An implement lane needs --worktree (new lane) or --repo (a fix round in the
-# lane's existing worktree), so it never starts in the shared checkout.
+# Every start names its provider, model and effort (default claudeAgent,
+# claude-opus-5-5, high), so no session runs on a project default.
+# --repo is required: the area checkout, or a lane's own worktree. The thread
+# starts in that folder's t3 project, never in the folder the script ran from.
+# An implement lane needs --worktree (new lane) or --repo set to the lane's
+# existing worktree (a fix round), so it never starts in the shared checkout.
 # Exits non-zero if a check or the start fails. A start that returns no
 # thread id may still have left a thread: check `t3 thread list`.
 # Once the thread runs, a ledger or log failure only warns; thread= is always printed.
 set -euo pipefail
 
-title="" brief="" bucket="" task="" record="" worktree="" repo="$PWD" repo_set=0
-model="claude-opus-5-5" provider="" dry=0
+title="" brief="" bucket="" task="" record="" worktree="" repo="" repo_set=0 model_set=0
+model="claude-opus-5-5" provider="claudeAgent" effort="high" dry=0
 capacity_flags=()
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -29,8 +31,9 @@ while [ $# -gt 0 ]; do
     --record) record="$2"; shift 2 ;;
     --worktree) worktree="$2"; shift 2 ;;
     --repo) repo="$2"; repo_set=1; shift 2 ;;
-    --model) model="$2"; shift 2 ;;
+    --model) model="$2"; model_set=1; shift 2 ;;
     --provider) provider="$2"; shift 2 ;;
+    --effort) effort="$2"; shift 2 ;;
     --) shift; capacity_flags=("$@"); break ;;
     --dry-run) dry=1; shift ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
@@ -43,11 +46,20 @@ fail() { echo "cos-launch: $1" >&2; exit 1; }
 [ -s "$brief" ] || fail "brief missing or empty: $brief"
 [ -f "$record" ] || fail "record not found: $record"
 case "$bucket" in implement|review) ;; *) fail "bucket must be implement or review" ;; esac
+[ "$repo_set" -eq 1 ] || fail "--repo is required: the area checkout or the lane's worktree"
+case "$provider" in
+  claudeAgent|claudeWork) option_key=effort ;;
+  codex) option_key=reasoningEffort ;;
+  antigravity) option_key=thought_level ;;
+  cursor) option_key="" ;;
+  *) fail "no effort option known for provider '$provider'" ;;
+esac
+case "$provider" in
+  claudeAgent|claudeWork) ;;
+  *) [ "$model_set" -eq 1 ] || fail "--provider $provider needs --model" ;;
+esac
 if [ -n "$worktree" ] && ! [[ "$worktree" =~ ^[0-9a-f]{40}$ ]]; then
   fail "--worktree needs a full 40-character sha"
-fi
-if [ "$bucket" = implement ] && [ -z "$worktree" ] && [ "$repo_set" -eq 0 ]; then
-  fail "an implement lane needs --worktree, or --repo set to its existing worktree"
 fi
 [ -d "$repo" ] || fail "repo not found: $repo"
 git -C "$repo" rev-parse --git-dir > /dev/null 2>&1 || fail "not a git repo: $repo"
@@ -72,16 +84,10 @@ fi
 load=$(printf '%s' "$budget" | sed -n 's/.* load=\([0-9.]*\) .*/\1/p')
 free=$(printf '%s' "$budget" | sed -n 's/.* free=\([0-9]*\)GiB .*/\1/p')
 
-# The plain form runs the t3 default model; refuse when it is not the model
-# the ledger row will name, so no session starts on a model nobody chose.
-if [ -z "$provider" ]; then
-  t3_default=$(jq -r '.defaultModelSelection.model // empty' "$HOME/.t3/userdata/settings.json" 2> /dev/null || true)
-  [ "$t3_default" = "$model" ] || fail "t3 default model is '${t3_default:-unreadable}', not $model; set the t3 default or pass --provider and --model"
-fi
-
 args=(thread start --title "$title")
 [ -n "$worktree" ] && args+=(--worktree "$worktree")
-[ -n "$provider" ] && args+=(--provider "$provider" --model "$model")
+args+=(--provider "$provider" --model "$model")
+if [ -n "$option_key" ]; then args+=(--option "$option_key=$effort"); fi
 args+=(--json . -)
 out=$(cd "$repo" && "$HOME/.t3/bin/t3" "${args[@]}" < "$brief") || fail "thread start failed"
 thread=$(printf '%s' "$out" | jq -r '.threadId // empty')
@@ -89,7 +95,7 @@ thread=$(printf '%s' "$out" | jq -r '.threadId // empty')
 
 echo "thread=$thread"
 
-ledger=$(cd "$repo" && "$HOME/.local/bin/ledger-log" start --bucket "$bucket" --model "$model" --effort high --task "$task" | tail -n 1) || ledger=""
+ledger=$(cd "$repo" && "$HOME/.local/bin/ledger-log" start --bucket "$bucket" --model "$model" --effort "$effort" --task "$task" | tail -n 1) || ledger=""
 [ -n "$ledger" ] || echo "cos-launch: WARNING no ledger id; open the row by hand for $thread" >&2
 
 line=$(mktemp) || {

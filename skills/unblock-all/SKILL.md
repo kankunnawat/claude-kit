@@ -185,6 +185,7 @@ As soon as the user answers:
   `pendingRequestCount` and triage (done or not, and its ask in a few
   words). Read such a thread again only when one of those two fields
   changed.
+- A lead settles the threads it launched, as the lead skill's Tick says.
 - Any other session never settles on its own judgment. It lists the
   threads that pass the done test and asks the user before settling any.
   It settles only the ones they name, with `t3_thread_organize` action

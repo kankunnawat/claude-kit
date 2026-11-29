@@ -24,7 +24,7 @@ These steps wrap the lead skill's "What a lead does".
    the fresh trunk, regenerates every generated file once, runs the heavy
    proof, and opens the one PR.
 6. **Close.** Make the tracker moves a written standing approval covers,
-   ask the owner to settle finished threads (never settle one unasked), and
+   settle the lane threads as the lead skill's Tick says, and
    list every write in the next report.
 
 Two rules the brief templates carry, because both cost a round:

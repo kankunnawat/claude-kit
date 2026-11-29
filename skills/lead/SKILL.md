@@ -158,8 +158,16 @@ Every wake is a tick.
    arrives on hold gets one Log line and no reply to the worker.
 2. **Verify.** Fetch the trunk. Read the live state of the area's open PRs
    and running sessions. Never act on the record alone.
+   Keep it cheap: ask `gh` only for the fields the step needs, and read a
+   worker's report line and report file, not its thread. Read the thread
+   only when the report is missing or odd: one item, at most 800
+   characters.
 3. **Act.** The smallest set of moves that unblocks the most, inside the
-   machine budget.
+   machine budget. Then settle each scout, worker, reviewer and fix-round
+   thread this lead launched, once its report is recorded and it passes
+   the done test of `unblock-all` step 5, without that test's 2-hour wait
+   (Kan, 2026-11-29). A lane thread settles once the integration PR is
+   open. Never settle a thread this lead did not launch.
 4. **Write.** Append one Log line, with the budget line when you
    considered a launch. Rewrite CURRENT STATE when it changed.
 5. **Reply.** If nothing changed, one line.

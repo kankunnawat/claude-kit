@@ -55,9 +55,11 @@ The rules shared with `cos`, `lead`, `merge-agent`, `land-pr` and
   - send each bucket 6 item back to its thread; never file it as a to-do,
     and count them in one "sent back for evidence: n" line of the list
     (outside the 8 lines; left out when n is 0);
-  - count the threads that look finished, by the test of step 5 minus its
-    never-settle list, in one "looks finished: n" line that names each in
-    a few words (outside the 8 lines); settle none of them;
+  - when the chief of staff runs the pass, settle the threads that pass
+    the done test of step 5, minus its never-settle list, and name each in
+    one "settled: n" line (outside the 8 lines). Any other session settles
+    none. Count the rest that look finished in one "looks finished: n"
+    line that names each in a few words (outside the 8 lines);
   - ask nothing and never call `AskUserQuestion`;
   - end with one "Needs you" list across every area. It is the owner's one
     queue. Order: what blocks running work first, then reviews that are
@@ -89,6 +91,8 @@ Do this before asking anything.
   `runLimit: 1`. Positions follow `itemCount`, so this lands on the last
   messages. If the last item is a short progress line, read a few items
   further on.
+  Skip the read for a thread whose `updatedAt` and `pendingRequestCount`
+  match the last pass: reuse its triage from the local file of step 5.
 - A thread whose newest user message is under 15 minutes old is being
   driven by the user right now. List it as "you are in it" and ask nothing
   about it.
@@ -166,10 +170,25 @@ As soon as the user answers:
 
 - Log each decision in the session's progress record: time, thread, question,
   answer, who decided.
-- Never settle a thread on your own judgment. List the threads that look
-  finished (work done, no open question or pending request, no PR waiting on
-  the thread's own next step) and ask the user before settling any. Settle
-  only the ones they name, with `t3_thread_organize` action `settle`.
+- The done test: the thread is not running, has no pending request, owns
+  no open PR, has not moved for 2 hours, and its last message asks nothing
+  and names no next step for anyone.
+- The chief of staff settles every top-level thread that passes the done
+  test, at every tick and every pass, under the owner's standing approval
+  (Kan, 2026-11-29: "On every tick"). It names each settle in its record
+  and in one "settled: n" line. A thread it is unsure about stays
+  unsettled and goes in the "looks finished: n" line.
+- Keep that sweep cheap. Filter on the thread list alone first (status,
+  pending requests, `updatedAt`, roster names, the never-settle list), and
+  read only the threads that pass: one item each, at most 800 characters.
+  Keep a local file with one line per thread read: its id, `updatedAt`,
+  `pendingRequestCount` and triage (done or not, and its ask in a few
+  words). Read such a thread again only when one of those two fields
+  changed.
+- Any other session never settles on its own judgment. It lists the
+  threads that pass the done test and asks the user before settling any.
+  It settles only the ones they name, with `t3_thread_organize` action
+  `settle`.
 - Never settle: a thread still running or waiting, a recurring loop (a cleanup
   or watch thread that ticks), a thread whose PR still needs its capture, fix
   or report, a thread on hold for someone else, a thread a roster row names

@@ -175,7 +175,9 @@ As soon as the user answers:
   and names no next step for anyone.
 - The chief of staff settles every top-level thread that passes the done
   test, at every tick and every pass, under the owner's standing approval
-  (Kan, 2026-11-29: "On every tick"). It names each settle in its record
+  (Kan, 2026-11-29: "On every tick"). A tick less than 30 minutes after
+  the last sweep skips it (Kan: "Cap at 30 min"); a pass never skips it.
+  The time of the last sweep goes in the local file. It names each settle in its record
   and in one "settled: n" line. A thread it is unsure about stays
   unsettled and goes in the "looks finished: n" line.
 - Keep that sweep cheap. Filter on the thread list alone first (status,

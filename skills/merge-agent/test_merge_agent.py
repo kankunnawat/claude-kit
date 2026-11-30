@@ -56,18 +56,28 @@ class GateHeadingTest(unittest.TestCase):
 
     def test_reports_file_and_line(self):
         hits = ma.find_gate_headings("intro\n\n## pr GATE\n", "AGENTS.md")
-        self.assertEqual(hits, [{"file": "AGENTS.md", "heading": "pr GATE", "line": 3, "points_to": []}])
+        self.assertEqual(hits, [{"file": "AGENTS.md", "heading": "pr GATE", "line": 3, "points_to": [], "held_patterns": [], "list_refs": []}])
+
+    def test_close_out_bullet_takes_its_continuation_lines(self):
+        text = "\n".join([
+            "- Close-out: branch, PR, review.",
+            "  Agents land PRs with `.agents/skills/land/SKILL.md`; a general merge skill hands over to it.",
+            "- Review: read `docs/review.md`.",
+            "  More review text in `docs/more.md`.",
+        ])
+        hits = ma.find_gate_headings(text, "CLAUDE.md")
+        self.assertEqual(hits[0]["points_to"], [".agents/skills/land/SKILL.md"])
 
     def test_files_a_gate_section_points_at_are_gate_files(self):
-        text = "\n".join([
-            "## Setup",
-            "See `docs/setup.md`.",
-            "### Integration and close-out",
-            "PR work: `docs/guides/merge-lane.md`; promotion: [branching](docs/guides/branching.md).",
-            "## Notes",
-            "Read `docs/notes.md`.",
-            "- Close-out: follow `docs/close.md`.",
-        ])
+        text = (
+            "## Setup\n"
+            "See `docs/setup.md`.\n"
+            "### Integration and close-out\n"
+            "PR work: `docs/guides/merge-lane.md`; promotion: [branching](docs/guides/branching.md).\n"
+            "## Notes\n"
+            "Read `docs/notes.md`.\n"
+            "- Close-out: follow `docs/close.md`."
+        )
         files = ma.gate_files(ma.find_gate_headings(text, "AGENTS.md"))
         self.assertEqual(files, ["AGENTS.md", "docs/close.md", "docs/guides/branching.md", "docs/guides/merge-lane.md"])
 
@@ -91,6 +101,73 @@ class GateHeadingTest(unittest.TestCase):
         text = "@AGENTS.md\n@~/.claude/x.md\n@/abs/y.md\n@../outside.md\nsee @inline.md\n"
         self.assertEqual(ma.find_imports(text, "CLAUDE.md"), ["AGENTS.md"])
         self.assertEqual(ma.find_imports("@rules.md\n", "docs/CLAUDE.md"), ["docs/rules.md"])
+
+
+class HeldPatternTest(unittest.TestCase):
+    CLOSE_OUT = (
+        "- Close-out: PR, review, merge.\n"
+        "  The approval covers a PR that changes no `db/migrations/**` file, nothing under `docs/runbooks/` or `.superpowers`,\n"
+        "  and no path in the \"infra and gates\" list of `rules/routing.md` section 1.\n"
+        "  Run `pnpm test` from `apps/`.\n"
+        "## Setup\n"
+        "Nothing under `tmp/` is held here."
+    )
+
+    def test_hold_lines_in_the_gate_section_give_patterns_and_list_refs(self):
+        hit = ma.find_gate_headings(self.CLOSE_OUT, "CLAUDE.md")[0]
+        self.assertEqual(hit["held_patterns"], [".superpowers", "db/migrations/**", "docs/runbooks/"])
+        self.assertEqual(hit["list_refs"], [["infra and gates", "rules/routing.md"]])
+        self.assertIn("rules/routing.md", hit["points_to"])
+
+    def test_named_list_patterns_come_only_from_lines_that_name_the_list(self):
+        text = (
+            "T2 patterns, data: `src/server/**`.\n"
+            "T2 patterns, Infra and Gates: `.github/**`, `scripts/**`, `**/package.json`, `vercel.json`, `/slash-command`."
+        )
+        self.assertEqual(ma.list_patterns(text, "infra and gates"), ["**/package.json", ".github/**", "scripts/**", "vercel.json"])
+
+    def test_resolved_patterns_read_each_listed_file_once(self):
+        hits = ma.find_gate_headings(self.CLOSE_OUT, "CLAUDE.md")
+        reads = []
+
+        def read(path):
+            reads.append(path)
+            return "infra and gates: `scripts/**`"
+
+        patterns = ma.held_patterns(hits, read)
+        self.assertEqual(patterns, [".superpowers", "db/migrations/**", "docs/runbooks/", "scripts/**"])
+        self.assertEqual(reads, ["rules/routing.md"])
+
+    def test_patterns_hold_matching_paths(self):
+        patterns = ["scripts/**", "docs/runbooks/", "**/package.json", "**/tsconfig*.json", "vercel.json", ".superpowers"]
+        for path in (
+            "scripts/gates/ci-scope.test.ts",
+            "docs/runbooks/self-hosted-runner.md",
+            "Docs/Runbooks/A.md",
+            "package.json",
+            "apps/web/package.json",
+            "tsconfig.base.json",
+            "apps/web/tsconfig.json",
+            "vercel.json",
+            ".superpowers/notes.md",
+        ):
+            self.assertTrue(ma.is_held_file(path, (), patterns), path)
+        for path in ("scriptsx/a.ts", "src/scripts/a.ts", "vercel.json.bak", "docs/runbook.md", "apps/web/package.jsonc"):
+            self.assertFalse(ma.is_held_file(path, (), patterns), path)
+
+
+class HandOverTest(unittest.TestCase):
+    def test_a_line_that_hands_merging_to_a_repo_skill(self):
+        text = (
+            "- Close-out: PR, review.\n"
+            "  Agents use the `land` skill (`.agents/skills/land/SKILL.md`); a general merge skill hands over to it.\n"
+            "Release with `.agents/skills/release/SKILL.md`.\n"
+            "```\n"
+            "a general merge skill hands over to `.claude/skills/fake/SKILL.md`\n"
+            "```"
+        )
+        found = ma.find_hand_over(text, "CLAUDE.md")
+        self.assertEqual([(hit["file"], hit["line"], hit["skill"]) for hit in found], [("CLAUDE.md", 2, ".agents/skills/land")])
 
 
 class HeldFileTest(unittest.TestCase):
@@ -300,6 +377,22 @@ class GithubReadTest(unittest.TestCase):
         out = ma.doctor(ma.build_parser().parse_args(["doctor", "--repo", "o/r"]))
         self.assertEqual(out["gate_files"], ["docs/land.md", "docs/rules.md"])
         self.assertEqual(out["default_branch"], "dev")
+
+    def test_doctor_reports_hand_over_and_held_patterns_and_precheck_uses_them(self):
+        answers = self.pr_answers(files=[{"filename": "scripts/gates/x.test.ts"}, {"filename": "docs/runbooks/r.md"}])
+        claude = (
+            b"- Close-out: PR, review, merge.\n"
+            b"  The approval covers a PR that changes nothing under `docs/runbooks/` and no path in the \"infra and gates\" list of `rules/routing.md`.\n"
+            b"  Agents use `.agents/skills/land/SKILL.md`; a general merge skill hands over to it."
+        )
+        answers[1] = ("contents/CLAUDE.md", {"type": "file", "content": base64.b64encode(claude).decode()})
+        routing = base64.b64encode(b"T2 patterns, infra and gates: `scripts/**`.\n").decode()
+        answers.insert(1, ("contents/rules/routing.md", {"type": "file", "content": routing}))
+        self.fake(answers)
+        out = ma.doctor(ma.build_parser().parse_args(["doctor", "--repo", "o/r"]))
+        self.assertEqual([hit["skill"] for hit in out["hand_over"]], [".agents/skills/land"])
+        self.assertEqual(out["held_patterns"], ["docs/runbooks/", "scripts/**"])
+        self.assertEqual(self.precheck()["held_files"], ["docs/runbooks/r.md", "scripts/gates/x.test.ts"])
 
     def queue_answers(self):
         listed = [

@@ -28,7 +28,7 @@ This file keeps only the merge agent's own job.
 Never `cd` into the skill directory first: without `--repo`, the script reads the repo of the working directory.
 It prints JSON. On failure it prints `error` and `next`; do what `next` says.
 
-- `doctor [--repo owner/name]`: the default branch, the gate guide (file, heading, line, files it points to), a `review_rules_hint`, the verification skill, the guardrails lines that name this repo, and whether the merge guard exists.
+- `doctor [--repo owner/name]`: the default branch, the gate guide (file, heading, line, files it points to), `held_patterns` (the paths the guide holds, from its hold lines and the named lists it points at), `hand_over` (lines that hand merging to a repo skill), a `review_rules_hint`, the verification skill, the guardrails lines that name this repo, and whether the merge guard exists.
 - `queue [--repo]`: your open PRs, oldest first, with full head SHA, base, draft state, labels, checks on the head, `held_files` and `hold_reasons`.
 - `precheck <pr> [--repo] [--reviewed-head <full SHA>] [--approved-author LOGIN]`: state, author, head, base, checks on that exact head, held files, labels, and `ok_to_proceed` with its `reasons` and `warnings`.
 
@@ -47,14 +47,14 @@ You type every write yourself, so the merge guard judges it.
    ```text
    Gate guide: <file> "<heading>" on origin/<branch>
    Verification skill: <path>, or none found (proof is limited to tests and CI)
-   Merging here: allowed by your guardrails, <how the guide merges>, or not named: stop at merge-ready
+   Merging here: allowed by your guardrails, <how the guide merges>; hands over to <skill>; or not named: stop at merge-ready
    Queue: <n> of your PRs open. <k> ready to review, <m> held (<reason>)
    ```
 
    - `guardrails_name_repo` false or `"unknown"`, or `guard_present` false: the agent does not merge here. Every PR stops at merge-ready.
    - `guardrails_name_repo` true is a hint. Open the guardrails file at each line number in `guardrails_lines` and read the whole rule around it, with every limit it lists.
      The rule says whether an agent may merge here, into which branch, how, and for which PRs. A rule that refuses the repo means stop at merge-ready.
-   - The guide or the guardrails say this repo lands through its own lane tool or skill: hand over to that skill now and stop. Run none of the steps below, and name no command.
+   - `hand_over` is not empty, or the guide or the guardrails say this repo lands through its own lane tool or skill: hand over to that skill now and stop. Run none of the steps below, and name no command.
    - `review_rules_hint` true with no gate guide: show what you found and ask where the gate lives. Do not draft over it.
    - No verification skill: warn once, and name in each report what was not proven by running the change.
      Offer the pstack create-verification-skill skill (`~/.agents/pstack/skills/create-verification-skill/SKILL.md`). Do not create it unasked.

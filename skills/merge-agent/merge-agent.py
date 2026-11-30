@@ -38,6 +38,14 @@ IMPORT_LINE = re.compile(r"^@(\S+)\s*$")
 DOC_PATH = re.compile(r"[`(]([A-Za-z0-9_.\-/]+\.md)[`)#]")
 FULL_SHA = re.compile(r"^[0-9a-f]{40}$")
 REVIEW_WORD = re.compile(r"\breview", re.IGNORECASE)
+BACKTICK = re.compile(r"`([^`\s]+)`")
+PATH_TOKEN = re.compile(r"^[A-Za-z0-9_.*][A-Za-z0-9_.\-/*]*$")
+# A gate line that says what holds a PR: its backticked paths are held patterns.
+HOLD_CONTEXT = re.compile(r"\b(held|holds?|exclud\w*|changes no|nothing under|no path)\b", re.IGNORECASE)
+# 'the "infra and gates" list of `rules/routing.md`': the lines of that file that name the list hold their paths.
+LIST_REF = re.compile(r'"([^"]+)" list (?:of|in) `([A-Za-z0-9_.\-/]+\.md)`', re.IGNORECASE)
+HAND_OVER = re.compile(r"\bhands?\s+(?:over|off)\s+to\b", re.IGNORECASE)
+SKILL_REF = re.compile(r"((?:\.agents|\.claude)/skills/[A-Za-z0-9_.\-]+)/SKILL\.md")
 MERGE_WORD = re.compile(r"\bmerg", re.IGNORECASE)
 
 CHECK_PASS = {"SUCCESS", "NEUTRAL", "SKIPPED"}
@@ -54,36 +62,111 @@ class Failure(Exception):
 # ---------------------------------------------------------------- pure parts
 
 
+def is_path_pattern(token):
+    return bool(PATH_TOKEN.match(token)) and any(char in token for char in "/*.")
+
+
+def new_hit(file, heading, number):
+    return {"file": file, "heading": heading, "line": number, "points_to": [], "held_patterns": [], "list_refs": []}
+
+
+def add_gate_line(hit, line):
+    """Fold one line of a gate section into its hit: files it points at, held patterns, named lists."""
+    refs = [[name, os.path.normpath(path)] for name, path in LIST_REF.findall(line)]
+    ref_files = {path for _, path in LIST_REF.findall(line)}
+    paths = {os.path.normpath(path) for path in DOC_PATH.findall(line) if not path.startswith(("/", "~", ".."))}
+    hit["points_to"] = sorted(set(hit["points_to"]) | paths)
+    if HOLD_CONTEXT.search(line):
+        tokens = {token for token in BACKTICK.findall(line) if is_path_pattern(token) and token not in ref_files}
+        hit["held_patterns"] = sorted(set(hit["held_patterns"]) | tokens)
+    for ref in refs:
+        if ref not in hit["list_refs"]:
+            hit["list_refs"].append(ref)
+
+
+def indent(line):
+    return len(line) - len(line.lstrip())
+
+
 def find_gate_headings(text, file):
     """Gate headings and Close-out lines in one Markdown file, outside code fences.
 
-    Each hit lists the Markdown files its section points at: they are part of the gate.
+    A Close-out bullet takes the more-indented lines under it. Each hit lists the Markdown
+    files its section points at (they are part of the gate), the path patterns its hold lines
+    name, and the named lists in other files that it holds.
     """
     found = []
     in_fence = False
     open_hit = None
     open_level = 0
+    bullet_hit = None
+    bullet_indent = 0
     for number, line in enumerate(text.splitlines(), start=1):
         if FENCE.match(line):
             in_fence = not in_fence
             continue
         if in_fence:
             continue
+        if bullet_hit is not None and not (line.strip() and indent(line) > bullet_indent):
+            bullet_hit = None
         heading = HEADING.match(line)
         if heading:
             level = len(heading.group(1))
             if open_hit is not None and level <= open_level:
                 open_hit = None
             if GATE_HEADING.search(heading.group(2)):
-                open_hit = {"file": file, "heading": heading.group(2), "line": number, "points_to": []}
+                open_hit = new_hit(file, heading.group(2), number)
                 open_level = level
                 found.append(open_hit)
             continue
-        paths = [os.path.normpath(path) for path in DOC_PATH.findall(line) if not path.startswith(("/", "~", ".."))]
         if CLOSE_OUT_LINE.match(line):
-            found.append({"file": file, "heading": "Close-out:", "line": number, "points_to": sorted(set(paths))})
+            bullet_hit = new_hit(file, "Close-out:", number)
+            bullet_indent = indent(line)
+            found.append(bullet_hit)
+            add_gate_line(bullet_hit, line)
+        elif bullet_hit is not None:
+            add_gate_line(bullet_hit, line)
         elif open_hit is not None:
-            open_hit["points_to"] = sorted(set(open_hit["points_to"]) | set(paths))
+            add_gate_line(open_hit, line)
+    return found
+
+
+def list_patterns(text, name):
+    """Path patterns on the lines of one file that name the list."""
+    lowered = name.lower()
+    return sorted({
+        token
+        for line in text.splitlines()
+        if lowered in line.lower()
+        for token in BACKTICK.findall(line)
+        if is_path_pattern(token)
+    })
+
+
+def held_patterns(gate_guide, read):
+    """Every path pattern the gate guide holds. read(path) returns a file's text or None."""
+    patterns = {pattern for hit in gate_guide for pattern in hit["held_patterns"]}
+    texts = {}
+    for hit in gate_guide:
+        for name, path in hit["list_refs"]:
+            if path not in texts:
+                texts[path] = read(path) or ""
+            patterns |= set(list_patterns(texts[path], name))
+    return sorted(patterns)
+
+
+def find_hand_over(text, file):
+    """Lines, outside code fences, that hand merging over to a repo skill."""
+    found = []
+    in_fence = False
+    for number, line in enumerate(text.splitlines(), start=1):
+        if FENCE.match(line):
+            in_fence = not in_fence
+            continue
+        if in_fence or not HAND_OVER.search(line):
+            continue
+        for skill in SKILL_REF.findall(line):
+            found.append({"file": file, "line": number, "skill": skill, "text": line.strip()})
     return found
 
 
@@ -112,18 +195,51 @@ def find_imports(text, file):
     return paths
 
 
-def is_held_file(path, gate_files=()):
+def glob_regex(pattern):
+    """A path glob as a regex: `**/` is any number of folders, `*` stays inside one."""
+    out, index = [], 0
+    while index < len(pattern):
+        if pattern.startswith("**/", index):
+            out.append("(?:.*/)?")
+            index += 3
+        elif pattern.startswith("**", index):
+            out.append(".*")
+            index += 2
+        elif pattern[index] == "*":
+            out.append("[^/]*")
+            index += 1
+        else:
+            out.append(re.escape(pattern[index]))
+            index += 1
+    return "".join(out)
+
+
+def matches_pattern(path, pattern):
+    """Case-insensitive: `dir/` and `dir/**` hold the folder, a glob matches the whole path, else the path or its folder."""
+    path, pattern = path.lower(), pattern.lower()
+    if pattern.endswith("/**"):
+        pattern = pattern[:-2]
+    if pattern.endswith("/") and "*" not in pattern:
+        return path.startswith(pattern)
+    if "*" in pattern:
+        return re.fullmatch(glob_regex(pattern), path) is not None
+    return path == pattern or path.startswith(pattern + "/")
+
+
+def is_held_file(path, gate_files=(), patterns=()):
     """A changed file that holds the PR for the owner."""
     parts = path.lower().split("/")
     if any(part in HELD_DIRS for part in parts):
         return True
     if any(fnmatch.fnmatchcase(parts[-1], pattern) for pattern in HELD_BASENAMES):
         return True
+    if any(matches_pattern(path, pattern) for pattern in patterns):
+        return True
     return path.lower() in {gate_file.lower() for gate_file in gate_files}
 
 
-def held_files(paths, gate_files=()):
-    return sorted({path for path in paths if is_held_file(path, gate_files)})
+def held_files(paths, gate_files=(), patterns=()):
+    return sorted({path for path in paths if is_held_file(path, gate_files, patterns)})
 
 
 def hold_labels(labels):
@@ -324,6 +440,10 @@ def discover(repo, branch):
     return texts, gate_guide
 
 
+def guide_patterns(repo, branch, texts, gate_guide):
+    return held_patterns(gate_guide, lambda path: texts.get(path) or remote_text(repo, branch, path))
+
+
 def doctor(args):
     repo, branch = resolve_repo(args.repo)
     texts, gate_guide = discover(repo, branch)
@@ -340,6 +460,8 @@ def doctor(args):
         "instruction_files_read": sorted(texts),
         "gate_guide": gate_guide,
         "gate_files": gate_files(gate_guide),
+        "held_patterns": guide_patterns(repo, branch, texts, gate_guide),
+        "hand_over": [hit for name, text in texts.items() for hit in find_hand_over(text, name)],
         "review_rules_hint": review_rules_hint(list(texts.values()), gate_guide),
         "verification_skill": verification,
         "guardrails_name_repo": named,
@@ -366,7 +488,8 @@ def gate_files(gate_guide):
 def queue(args):
     repo, branch = resolve_repo(args.repo)
     login = resolve_login(None)
-    _, gate_guide = discover(repo, branch)
+    texts, gate_guide = discover(repo, branch)
+    patterns = guide_patterns(repo, branch, texts, gate_guide)
     fields = "number,title,headRefOid,baseRefName,isDraft,labels,mergeable,statusCheckRollup,author,createdAt"
     prs = gh_json(
         ["pr", "list", "--repo", repo, "--author", login, "--state", "open", "--limit", "500", "--json", fields],
@@ -376,7 +499,7 @@ def queue(args):
     rows = []
     for pr in mine:
         labels = [label["name"] for label in pr["labels"]]
-        held = held_files(changed_files(repo, pr["number"]), gate_files(gate_guide))
+        held = held_files(changed_files(repo, pr["number"]), gate_files(gate_guide), patterns)
         reasons = []
         if pr["isDraft"]:
             reasons.append("draft")
@@ -416,7 +539,8 @@ def precheck(args):
         raise Failure("--reviewed-head must be the full 40-character commit SHA", "copy the full SHA from the verdict")
     repo, branch = resolve_repo(args.repo)
     login = resolve_login(None)
-    _, gate_guide = discover(repo, branch)
+    texts, gate_guide = discover(repo, branch)
+    patterns = guide_patterns(repo, branch, texts, gate_guide)
     pr = gh_json(
         ["pr", "view", str(args.pr), "--repo", repo, "--json", "number,state,author,headRefOid,isDraft,mergeable,baseRefName,labels"],
         "check the PR number and `gh auth status`",
@@ -436,7 +560,7 @@ def precheck(args):
         "base": pr["baseRefName"],
         "base_is_default": pr["baseRefName"] == branch,
         "checks_on_head": checks_on_head(repo, head),
-        "held_files": held_files(changed_files(repo, pr["number"]), gate_files(gate_guide)),
+        "held_files": held_files(changed_files(repo, pr["number"]), gate_files(gate_guide), patterns),
         "labels": [label["name"] for label in pr["labels"]],
     }
     reasons = proceed_reasons(facts)

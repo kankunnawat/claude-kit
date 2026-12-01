@@ -220,11 +220,16 @@ this thread. Each run:
 5. Add the queue.
 6. Add this machine's budget line from `../lead/scripts/capacity.sh`, and
    any work that has waited through a report as "waiting for the machine".
-7. In the evening, run the retro.
-8. Update the queue page in place. Build the page and the record's CURRENT
+7. In the morning, add one job-health line (Kan, 2026-12-01): each
+   scheduled job whose last run failed, by name, from `launchctl list`
+   (a `com.kan*` agent with a non-zero last exit) and the t3 scheduled
+   tasks; "jobs: all ok" when none fail. Report only; never fix, reload
+   or unload a job.
+8. In the evening, run the retro.
+9. Update the queue page in place. Build the page and the record's CURRENT
    STATE with scripts/queue_page.py and an items file; it refuses on a
    banned string.
-9. Commit and push the record in each brain that changed.
+10. Commit and push the record in each brain that changed.
 
 The report is the last message of the turn. It opens with the next
 action for the owner, as the owner contract's "Status reply" says. A ping goes out only where an

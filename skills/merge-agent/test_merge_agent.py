@@ -220,6 +220,46 @@ class ChecksTest(unittest.TestCase):
         ]
         self.assertEqual(ma.summarize_checks(items), {"pass": 3, "fail": 2, "pending": 2, "total": 7})
 
+    def test_newer_run_of_a_check_replaces_the_older_one(self):
+        # PR 137: pr-gate failed, then passed twice after body edits, on the same head.
+        items = [
+            {"name": "pr-gate", "app": {"slug": "github-actions"}, "id": 3, "status": "completed",
+             "conclusion": "success", "started_at": "2026-12-02T10:12:19Z"},
+            {"name": "pr-gate", "app": {"slug": "github-actions"}, "id": 1, "status": "completed",
+             "conclusion": "failure", "started_at": "2026-12-02T09:56:34Z"},
+            {"name": "pr-gate", "app": {"slug": "github-actions"}, "id": 2, "status": "completed",
+             "conclusion": "success", "started_at": "2026-12-02T10:04:01Z"},
+            {"name": "check", "app": {"slug": "github-actions"}, "id": 4, "status": "completed",
+             "conclusion": "success", "started_at": "2026-12-02T09:56:34Z"},
+        ]
+        self.assertEqual(ma.summarize_checks(items), {"pass": 2, "fail": 0, "pending": 0, "total": 2})
+
+    def test_newer_failure_still_fails(self):
+        items = [
+            {"name": "pr-gate", "workflowName": "pr-gate", "status": "COMPLETED", "conclusion": "SUCCESS",
+             "startedAt": "2026-12-02T09:00:00Z"},
+            {"name": "pr-gate", "workflowName": "pr-gate", "status": "COMPLETED", "conclusion": "FAILURE",
+             "startedAt": "2026-12-02T10:00:00Z"},
+        ]
+        self.assertEqual(ma.summarize_checks(items), {"pass": 0, "fail": 1, "pending": 0, "total": 1})
+
+    def test_unstarted_rerun_counts_as_pending(self):
+        items = [
+            {"name": "check", "workflowName": "check", "status": "COMPLETED", "conclusion": "FAILURE",
+             "startedAt": "2026-12-02T09:00:00Z"},
+            {"name": "check", "workflowName": "check", "status": "QUEUED", "conclusion": "", "startedAt": None},
+        ]
+        self.assertEqual(ma.summarize_checks(items), {"pass": 0, "fail": 0, "pending": 1, "total": 1})
+
+    def test_same_name_in_two_workflows_counts_twice(self):
+        items = [
+            {"name": "test", "workflowName": "app", "status": "COMPLETED", "conclusion": "SUCCESS",
+             "startedAt": "2026-12-02T10:00:00Z"},
+            {"name": "test", "workflowName": "portal", "status": "COMPLETED", "conclusion": "FAILURE",
+             "startedAt": "2026-12-02T09:00:00Z"},
+        ]
+        self.assertEqual(ma.summarize_checks(items), {"pass": 1, "fail": 1, "pending": 0, "total": 2})
+
 
 class ProceedTest(unittest.TestCase):
     def test_clean_pr_may_proceed(self):

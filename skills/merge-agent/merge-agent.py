@@ -246,10 +246,35 @@ def hold_labels(labels):
     return [label for label in labels if "flag" in label.lower() or "hold" in label.lower()]
 
 
-def summarize_checks(items):
-    """Count pass, fail and pending over check runs and commit statuses."""
-    counts = {"pass": 0, "fail": 0, "pending": 0}
+def latest_runs(items):
+    """Keep only the newest run of each named check run.
+
+    A re-run, or a workflow that runs again when the PR body is edited, adds a run with the
+    same name on the same commit, and only the newest one judges the commit, as in GitHub's
+    required checks. Runs are keyed by workflow (or app) and name; a run that has not started
+    counts as the newest. Commit statuses and unnamed items pass through unchanged: the
+    combined status already keeps one state per context.
+    """
+    newest = {}
+    rest = []
     for item in items:
+        name = item.get("name")
+        if ("state" in item and "status" not in item) or not name:
+            rest.append(item)
+            continue
+        owner = item.get("workflowName") or (item.get("app") or {}).get("slug") or ""
+        started = item.get("startedAt") or item.get("started_at") or "~"
+        rank = (started, item.get("id") or 0)
+        key = (owner, name)
+        if key not in newest or rank >= newest[key][0]:
+            newest[key] = (rank, item)
+    return [item for _, item in newest.values()] + rest
+
+
+def summarize_checks(items):
+    """Count pass, fail and pending over the newest check runs and the commit statuses."""
+    counts = {"pass": 0, "fail": 0, "pending": 0}
+    for item in latest_runs(items):
         if "state" in item and "status" not in item:
             state = (item.get("state") or "").upper()
             outcome = "pass" if state == "SUCCESS" else "fail" if state in CHECK_FAIL else "pending"

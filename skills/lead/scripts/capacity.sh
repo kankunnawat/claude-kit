@@ -43,7 +43,7 @@ if [ -n "${CAPACITY_READINGS:-}" ]; then
 else
   cores=$(sysctl -n hw.ncpu)
   load=$(sysctl -n vm.loadavg | awk '{print $2}')
-  swap_pct=$(sysctl -n vm.swapusage | awk '{t=$3; u=$6; sub(/M/,"",t); sub(/M/,"",u); print (t > 0) ? int(u * 100 / t) : 0}')
+  swap_pct=$(sysctl -n vm.swapusage | awk '{t=$3; u=$6; sub(/M/,"",t); sub(/M/,"",u); print (t+0 > 0) ? int(u * 100 / t) : 0}')
   mem_free=$(memory_pressure | awk '/free percentage/ {sub(/%/,"",$NF); print $NF}')
   free=$(df -g / | awk 'NR==2 {print $4}')
   if command -v verify-lane > /dev/null 2>&1; then

@@ -34,6 +34,27 @@ else
   echo "  ok   an unreadable load exits non-zero"
 fi
 
+# A machine with no swap at all reports "total = 0.00M"; the live read must
+# give 0%, not divide by zero. Every tool the live read calls is faked here.
+FAKE="$NIGHT_DIR/bin"; mkdir -p "$FAKE"
+cat > "$FAKE/sysctl" << 'SH'
+#!/bin/sh
+case "$2" in
+  hw.ncpu) echo 10 ;;
+  vm.loadavg) echo "{ 1.50 1.50 1.50 }" ;;
+  vm.swapusage) echo "total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)" ;;
+esac
+SH
+printf '#!/bin/sh\necho "System-wide memory free percentage: 60%%"\n' > "$FAKE/memory_pressure"
+printf '#!/bin/sh\necho "Filesystem 1G-blocks Used Available"; echo "/dev/disk 460 400 60"\n' > "$FAKE/df"
+printf '#!/bin/sh\nexit 0\n' > "$FAKE/verify-lane"
+chmod +x "$FAKE"/*
+out=$(PATH="$FAKE:$PATH" "$HERE/capacity.sh" 2>&1)
+case "$out" in
+  "slots=4 "*" swap=0% "*) echo "  ok   a machine with no swap reads 0%" ;;
+  *) echo "  FAIL a machine with no swap: want slots=4 and swap=0%, got: $out"; fails=$((fails+1)) ;;
+esac
+
 # n <name> <expected night_mode> <file content, or "missing">
 n() {
   local name="$1" want="$2" content="$3" out got

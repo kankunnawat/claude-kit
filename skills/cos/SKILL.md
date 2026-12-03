@@ -190,7 +190,10 @@ The owner has one queue, across every area.
   `Not now`, alone in its call), not a question with a recommended
   option, because only that click is recorded. Relay the hook's
   confirmation to the lead. If the hook records nothing, link the lead
-  thread instead.
+  thread instead. First read the repo's own rules: where they forbid the
+  question for that PR (AlphaOS: a CONCERN on any head or any gate
+  verdict other than PASS at the head), a click does not count; ask the
+  owner to read that verdict and type the merge word in the lead thread.
 - A merge approval question waiting in another thread
   (`merge <repo>#<n> at <head>?`) counts only as the owner's own click
   there. Link that thread in the queue; never answer it with

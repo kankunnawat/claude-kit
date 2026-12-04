@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Send one owner-approved message to a Telegram group topic as a bot.
 
-  tg_send.py --chat -100123 --topic 45 --file msg.md [--dry]
+  tg_send.py --chat -100123 [--topic 45] --file msg.md [--dry]
 
 Plain text only, no parse mode, link previews off. Refuses empty text and
 text over Telegram's 4096-character cap. The bot token comes from the
@@ -32,7 +32,7 @@ def token(env_path):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--chat', required=True, help='group chat id, e.g. -100123')
-    p.add_argument('--topic', required=True, type=int, help='forum topic id')
+    p.add_argument('--topic', type=int, help='forum topic id; leave out for a direct chat')
     p.add_argument('--file', required=True)
     p.add_argument('--dry', action='store_true', help='check only, send nothing')
     a = p.parse_args()
@@ -49,12 +49,14 @@ def main():
 
     env_path = os.path.expanduser(os.environ.get('TG_ENV', '~/.hermes/.env'))
     url = f'https://api.telegram.org/bot{token(env_path)}/sendMessage'
-    body = urllib.parse.urlencode({
+    fields = {
         'chat_id': a.chat,
-        'message_thread_id': a.topic,
         'text': text,
         'link_preview_options': json.dumps({'is_disabled': True}),
-    }).encode()
+    }
+    if a.topic is not None:
+        fields['message_thread_id'] = a.topic
+    body = urllib.parse.urlencode(fields).encode()
     try:
         with urllib.request.urlopen(url, data=body, timeout=20) as r:
             res = json.load(r)
@@ -64,11 +66,14 @@ def main():
         sys.exit(f'send failed: {res.get("description")}')
 
     msg = res['result']
-    link = f'https://t.me/c/{a.chat.removeprefix("-100")}/{a.topic}/{msg["message_id"]}'
+    link = f'https://t.me/c/{a.chat.removeprefix("-100")}/{a.topic}/{msg["message_id"]}' if a.topic else 'direct chat'
     if msg.get('text') != text:
         sys.exit(f'sent as message {msg["message_id"]} ({link}) but the stored text differs from the file')
-    topic = (msg.get('reply_to_message') or {}).get('forum_topic_created', {}).get('name', '?')
-    print(f'sent: message {msg["message_id"]} in topic "{topic}", text matches the file, {link}')
+    where = ''
+    if a.topic:
+        topic = (msg.get('reply_to_message') or {}).get('forum_topic_created', {}).get('name', '?')
+        where = f' in topic "{topic}"'
+    print(f'sent: message {msg["message_id"]}{where}, text matches the file, {link}')
 
 
 if __name__ == '__main__':

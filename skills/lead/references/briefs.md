@@ -1,6 +1,7 @@
 # Brief templates
 
 Fill every `<blank>`. Keep every fixed line. One brief per session.
+Pass an owner approval as recorded (who, which head, which route); never say it covers a check.
 A brief is self-contained: the session knows nothing else.
 
 ## Lines every brief carries

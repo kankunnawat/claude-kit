@@ -124,6 +124,8 @@ launches, no asks, no relays that start work.
 - **Open asks lead every reply.** After the "▶ YOU:" line, list at most
   three things still waiting on the owner, from the top of the queue, each
   answerable in a word. An ask buried in a long reply is an ask not made.
+  Re-read each ask's live state (thread, PR, machine, board) right before
+  listing it, and drop one the owner already settled (retro, 2026-12-04).
 - **An ask is asked at once while the owner is here.** The owner talks to
   the other sessions through this thread. When a lead reports an ask and
   the owner's newest message in this thread is under 15 minutes old, ask
@@ -183,7 +185,9 @@ The owner has one queue, across every area.
   status. An answer about the roster is acted on here.
 - A merge approval that names its repo and is typed alone on a line
   (`merge <repo>#<n>`) is recorded from this thread. Relay it to the
-  session that merges; never merge here.
+  session that merges; never merge here. When the owner is to type a
+  merge word here, give it in that repo-named form; a bare `merge #<n>`
+  counts only in a thread that runs in that repo (retro, 2026-12-04).
 - When an owner ask is whether to land a PR that needs the owner's own
   word, ask the exact approval question here
   (`merge <repo>#<n> at <full head>?`, options `Approve merge #<n>` and

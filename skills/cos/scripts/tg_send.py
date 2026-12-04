@@ -67,7 +67,8 @@ def main():
     link = f'https://t.me/c/{a.chat.removeprefix("-100")}/{a.topic}/{msg["message_id"]}'
     if msg.get('text') != text:
         sys.exit(f'sent as message {msg["message_id"]} ({link}) but the stored text differs from the file')
-    print(f'sent: message {msg["message_id"]}, text matches the file, {link}')
+    topic = (msg.get('reply_to_message') or {}).get('forum_topic_created', {}).get('name', '?')
+    print(f'sent: message {msg["message_id"]} in topic "{topic}", text matches the file, {link}')
 
 
 if __name__ == '__main__':

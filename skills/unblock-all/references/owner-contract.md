@@ -26,6 +26,11 @@ A rule that two of them need lives here, once.
   merge agent's "Review" step, `land-pr` step 5); otherwise they review
   again. A batch lead reviews lane
   heads, not the integration head, so the merge agent reviews its PR.
+- **The higher tier binds** (owner, 2026-12-06). When two fresh reviews
+  of one head name different risk tiers, the higher tier's gate applies
+  before the merge. A session the owner drives directly tells the area's
+  lead before it merges, and merges only after the lead answers with the
+  tier and any proof still owed.
 - **Merging.** Only the merge agent and `land-pr`, only where the owner's
   guardrails name the repo, always pinned to the reviewed commit.
 - **Tracker writes after a merge.** The coordinator (the area's `lead`)
@@ -79,8 +84,20 @@ A rule that two of them need lives here, once.
   own and reports to the inbox, not to the owner's thread.
 - **Only the last message of a turn is visible.** Everything the owner
   needs is in it.
-- **Open asks lead.** At most three, oldest first, each answerable in a
-  word. They follow the first line of a status reply.
+- **Open asks lead.** At most three, oldest first, each numbered and
+  answerable in a word or a number. They follow the first line of a
+  status reply. When one bare "yes" meets several open asks, the reply
+  names by number what it was taken to cover (owner, 2026-12-06).
+- **Cut narration, never facts** (owner, 2026-12-06). A reply has no
+  line cap. It drops the recap, the steps taken and the restated
+  request. It always keeps the next action, what changed, any risk,
+  miss or failed check, and a link to the evidence, because the owner
+  judges from them.
+- **`phone`** (owner, 2026-12-06). When the owner types `phone` in a
+  thread, that thread's replies keep the same facts in a flat layout
+  until the owner types `desk`: no tables, no nested bullets, one ask
+  per reply, detail behind links. A gate, a risk rating, a failed check
+  or a merge warning is never shortened.
 - **Plain words.** Write to the owner in everyday words, with plain words
   next to every PR or ticket number. When the owner answers "I don't
   understand", the message failed: say it again once in everyday words,
@@ -104,7 +121,9 @@ The answer to a status question. A report opens with the same first line.
 
 - The first line is the one next action for the owner, or "nothing needs
   you".
-- At most six lines. No headers. Blockers only when real.
+- At most six lines. No headers. Blockers only when real. A fact the
+  owner needs to judge is never cut to fit; the skill's own lines fold
+  instead.
 - Each skill names what its other lines hold. Open asks are never
   folded; the skill's own lines fold first to stay within six.
 

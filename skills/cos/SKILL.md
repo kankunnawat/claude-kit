@@ -163,7 +163,11 @@ report.
    lead's report too (owner, 2026-12-06). Nothing else.
 4. **Write.** Append one Log line to today's record. Rewrite CURRENT STATE
    when it changed.
-5. **Reply.** If nothing changed, one line.
+5. **Reply.** If nothing changed, one line. A lead's report that went as
+   expected (landed, settled, started; no miss, no risk, no deviation, no
+   decision, no ask) gets its Log line and a one-line reply, and reaches
+   the owner in the next scheduled report. Anything else reaches the
+   owner in the same turn, with its facts (owner, 2026-12-06).
 
 Do not poll between wakes.
 

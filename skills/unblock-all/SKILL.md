@@ -86,6 +86,8 @@ Do this before asking anything.
   to a file; filter it with jq, never read it whole:
   `jq -s '[.[].threads[]] | map(select(.parentThreadId == null))'`.
   Only top-level threads carry asks. Child threads belong to their parent.
+  Run the same list on every linked machine (`t3_environment_links`, then
+  `environmentId`); the settle sweep covers them too (owner, 2026-12-06).
 - For each top-level thread, read the tail: `t3_thread_read` with
   `afterPosition: itemCount - 15`, `limit: 3`, `maxCharsPerItem: 4000`,
   `runLimit: 1`. Positions follow `itemCount`, so this lands on the last
@@ -175,7 +177,9 @@ As soon as the user answers:
   no open PR, has not moved for 2 hours, and its last message asks nothing
   and names no next step for anyone. The 2-hour wait holds only for a
   thread the owner started; a thread an agent started skips it once its
-  final report is recorded (owner, 2026-12-06).
+  final report is recorded (owner, 2026-12-06). A finished worker or
+  fix-round thread that a lead launched passes even while its PR is
+  open, once the lead has its report: the lead owns that PR.
 - The chief of staff settles every top-level thread that passes the done
   test, at every tick and every pass, under the owner's standing approval
   (Kan, 2026-11-29: "On every tick"). A tick less than 30 minutes after

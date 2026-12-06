@@ -41,10 +41,12 @@ A rule that two of them need lives here, once.
   merged or whose head moved is reported, not acted on.
 - **Settling finished threads** (owner, 2026-12-06). A lead settles each
   thread it launched (scout, worker, reviewer, fix round, merge agent,
-  proof run) as soon as it has read that thread's final report and the
-  thread owns no open PR, with no wait. The chief of staff runs the settle
-  sweep at every tick, a tick that only relays too, as the backstop. The
-  2-hour wait of the done test holds only for a thread the owner started.
+  proof run) as soon as it has read that thread's final report, with no
+  wait. A worker or fix-round thread whose PR is still open settles all
+  the same: the lead owns that PR from then on. The chief of staff runs
+  the settle sweep at every tick, a tick that only relays too, as the
+  backstop, on this machine and on every linked machine. The 2-hour wait
+  of the done test holds only for a thread the owner started.
 
 ## Authority
 

@@ -191,9 +191,12 @@ The owner has one queue, across every area.
   status. An answer about the roster is acted on here.
 - A merge approval that names its repo and is typed alone on a line
   (`merge <repo>#<n>`) is recorded from this thread. Relay it to the
-  session that merges; never merge here. When the owner is to type a
-  merge word here, give it in that repo-named form; a bare `merge #<n>`
-  counts only in a thread that runs in that repo (retro, 2026-12-04).
+  session that merges; never merge here. A bare `merge #<n>` counts only
+  in a thread that runs in that repo (retro, 2026-12-04).
+- When an owner ask is whether to land a PR the merge guard lets an agent
+  merge, ask in plain words and relay any clear yes ("go", "approve");
+  never ask the owner to type a merge word or send them to another thread
+  to type one (owner, 2026-12-06).
 - When an owner ask is whether to land a PR that needs the owner's own
   word, ask the exact approval question here
   (`merge <repo>#<n> at <full head>?`, options `Approve merge #<n>` and

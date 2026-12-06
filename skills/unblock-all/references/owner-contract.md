@@ -43,6 +43,15 @@ A rule that two of them need lives here, once.
   never consent.
 - Approval covers the exact action, target and scope named. Ask for items
   by key.
+- **Asking the owner to land a PR** (owner, 2026-12-06). When the merge
+  guard lets an agent merge the PR, any clear yes to the ask that names it
+  ("go", "approve", "yes") is the approval; relay it. Never ask the owner
+  to type an exact phrase, or to type it in another thread. When the guard
+  keeps the PR for the owner (`review:flagged`, a held path, another
+  author), ask the one-click approval question in the thread the owner is
+  in (`merge <repo>#<n> at <full head>?`, options `Approve merge #<n>` and
+  `Not now`, alone in its call), so one click is the approval. Ask for a
+  typed merge word only where the repo's own rules forbid that click.
 - A standing approval is written in the area's manual, with its date and
   its exact scope: for a batch area its manual text, for a watch area a
   section "Standing approvals" of the area file. It is the owner's own

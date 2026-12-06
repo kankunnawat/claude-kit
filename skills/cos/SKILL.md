@@ -159,7 +159,8 @@ report.
    lead thread. Never act on the record alone.
 3. **Act.** Relay an answer, change a row, or build a report. Then settle
    the threads that pass the done test of `unblock-all` step 5, in the
-   cheap way it describes. Nothing else.
+   cheap way it describes, at every tick, a tick that only relays a
+   lead's report too (owner, 2026-12-06). Nothing else.
 4. **Write.** Append one Log line to today's record. Rewrite CURRENT STATE
    when it changed.
 5. **Reply.** If nothing changed, one line.

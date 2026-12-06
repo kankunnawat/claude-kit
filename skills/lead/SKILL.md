@@ -163,11 +163,12 @@ Every wake is a tick.
    only when the report is missing or odd: one item, at most 800
    characters.
 3. **Act.** The smallest set of moves that unblocks the most, inside the
-   machine budget. Then settle each scout, worker, reviewer and fix-round
-   thread this lead launched, once its report is recorded and it passes
-   the done test of `unblock-all` step 5, without that test's 2-hour wait
-   (Kan, 2026-11-29). A lane thread settles once the integration PR is
-   open. Never settle a thread this lead did not launch.
+   machine budget. Then settle each scout, worker, reviewer, fix-round,
+   merge-agent and proof-run thread this lead launched, as soon as its
+   report is recorded and it passes the done test of `unblock-all` step 5,
+   without that test's 2-hour wait (Kan, 2026-11-29; merge agents and
+   proof runs, 2026-12-06). A lane thread settles once the integration PR
+   is open. Never settle a thread this lead did not launch.
 4. **Write.** Append one Log line, with the budget line when you
    considered a launch. Rewrite CURRENT STATE when it changed.
 5. **Reply.** If nothing changed, one line.

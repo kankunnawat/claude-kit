@@ -173,7 +173,9 @@ As soon as the user answers:
   answer, who decided.
 - The done test: the thread is not running, has no pending request, owns
   no open PR, has not moved for 2 hours, and its last message asks nothing
-  and names no next step for anyone.
+  and names no next step for anyone. The 2-hour wait holds only for a
+  thread the owner started; a thread an agent started skips it once its
+  final report is recorded (owner, 2026-12-06).
 - The chief of staff settles every top-level thread that passes the done
   test, at every tick and every pass, under the owner's standing approval
   (Kan, 2026-11-29: "On every tick"). A tick less than 30 minutes after

@@ -34,6 +34,12 @@ A rule that two of them need lives here, once.
   tracker. An area with no lead lists the move for the owner.
 - **Before flagging a PR to anyone,** read its live state. A PR that has
   merged or whose head moved is reported, not acted on.
+- **Settling finished threads** (owner, 2026-12-06). A lead settles each
+  thread it launched (scout, worker, reviewer, fix round, merge agent,
+  proof run) as soon as it has read that thread's final report and the
+  thread owns no open PR, with no wait. The chief of staff runs the settle
+  sweep at every tick, a tick that only relays too, as the backstop. The
+  2-hour wait of the done test holds only for a thread the owner started.
 
 ## Authority
 

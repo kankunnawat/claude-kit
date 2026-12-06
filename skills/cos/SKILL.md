@@ -133,8 +133,14 @@ launches, no asks, no relays that start work.
   recommendation, and relay the answer with the question and option text.
   Never hold it for the morning; "hold for the morning" is for an owner
   who has gone quiet.
+  The same holds for the chief of staff's own asks, a send under D178
+  included: show the exact text, then ask with the question tool (retro,
+  2026-12-05).
 - **Approval covers the exact action, target and scope named.** Ask for
   items by key.
+- **Check before you offer.** Before an option names work for a lead,
+  read the live facts it rests on; an option built on a guess is not
+  ready to ask (retro, 2026-12-05).
 - **Spend is the owner's.** Relay an ask for a fix round past the lead
   skill's two with the recommendation "no, it stays at BLOCK", whatever
   the lead recommends, and say how many reviews the round would start.

@@ -70,6 +70,9 @@ A rule that two of them need lives here, once.
   next to every PR or ticket number. When the owner answers "I don't
   understand", the message failed: say it again once in everyday words,
   with a concrete example.
+- **A private secret form is announced first.** The session tells the
+  chief of staff in one line, so the owner hears it in the thread the
+  owner is in (retro, 2026-12-05).
 - **One queue for the owner, across every area.** Every session's held
   items reach it through `unblock-all` flag mode. No session keeps a private ask
   list.

@@ -4,6 +4,9 @@
 Usage: cos-log.py <record.md> <text-file>
        cos-log.py --rotate <record.md> [days]
 The text file holds the line without a time. Newlines collapse to spaces.
+When a file `.cos-log-banned` sits beside the record, each of its non-empty
+lines that does not start with "#" is a regular expression, matched without
+case; a line that matches one is refused (exit 3) and nothing is written.
 --rotate moves Log lines older than <days> (default 7) to
 <record-stem>.log-<YYYY-MM>.md beside the record, by each line's own month,
 appending, and prints each archive path. It reads only the Log section, up to
@@ -95,6 +98,13 @@ def main() -> int:
     if not text:
         print("empty log line", file=sys.stderr)
         return 2
+    banned = record.with_name(".cos-log-banned")
+    if banned.is_file():
+        patterns = [p for p in banned.read_text().splitlines() if p.strip() and not p.startswith("#")]
+        hits = [p for p in patterns if re.search(p, text, re.IGNORECASE)]
+        if hits:
+            print(f"banned pattern in log line, nothing written: {', '.join(hits)}", file=sys.stderr)
+            return 3
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%MZ")
     with record.open("a") as handle:
         handle.write(f"- {stamp} {text}\n")

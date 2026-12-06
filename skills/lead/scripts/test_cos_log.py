@@ -115,5 +115,37 @@ class RotateTest(unittest.TestCase):
         self.assertIn("January line", self.record.read_text())
 
 
+class BannedTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.record = Path(self.dir.name) / "alpha.md"
+        self.record.write_text(RECORD)
+        self.text = Path(self.dir.name) / "line.txt"
+
+    def log(self, line):
+        self.text.write_text(line)
+        return subprocess.run([sys.executable, str(SCRIPT), str(self.record), str(self.text)],
+                              capture_output=True, text=True)
+
+    def test_a_line_with_a_banned_pattern_is_refused_and_nothing_is_written(self):
+        (self.record.parent / ".cos-log-banned").write_text("# comment\n\nsecret-word\n\\bXY\\b\n")
+        out = self.log("the Secret-Word slipped in")
+        self.assertEqual(out.returncode, 3)
+        self.assertIn("secret-word", out.stderr)
+        self.assertEqual(self.record.read_text(), RECORD)
+
+    def test_a_clean_line_is_written_with_a_banned_file_present(self):
+        (self.record.parent / ".cos-log-banned").write_text("secret-word\n")
+        out = self.log("a clean line")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertTrue(self.record.read_text().endswith("Z a clean line\n"))
+
+    def test_a_line_is_written_when_no_banned_file_exists(self):
+        out = self.log("the secret-word is fine here")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("secret-word is fine", self.record.read_text())
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

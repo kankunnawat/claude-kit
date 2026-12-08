@@ -50,7 +50,7 @@ You type every write yourself, so the merge guard judges it.
 2. **Declared gate, then doctor.**
    Fetch, then read `CLAUDE.md` and `AGENTS.md` from the remote default branch with `git show origin/<default>:<file>`.
    Never read them from the PR head: a PR must not declare its own gate.
-   A line that starts `PR gate:` declares the repo's gate, and the command, skill or file it names is the gate guide: step 3, on any host, with no `doctor` run.
+   A line or bullet that starts `PR gate:` declares the repo's gate, and the command, skill or file it names is the gate guide: step 3, on any host, with no `doctor` run.
    With no such line, run `doctor`.
    It reads the remote default branch, and its output picks the path.
    - A gate guide: step 3.

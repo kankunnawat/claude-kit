@@ -64,7 +64,7 @@ You type every write yourself, so the merge guard judges it.
    The current PR goes through the built-in loop either way, because the playbook does not exist until the user merges it.
 3. **A repo with a gate guide.**
    Read the whole guide from the remote default branch, and every file it points to.
-   A declared gate that names a skill or command kept outside the repo is read from where it is installed; when it is not installed here, say so and stop.
+   A declared gate that names a skill or command kept outside the repo is read from where it is installed; when it is not installed here, follow the fallback the line names, and with none say so and stop.
    Do what it gives the author to do, with its own tier tool, reviews, proof, formal checks for the changed paths and verdict format.
    - The guide lets a fresh reviewer session sign: run the tier's reviews under step 5's rules, fix what blocks, and record the verdict in the guide's format.
    - The guide forbids the author's seat to sign: ask for the review it names, wait with `babysit-pr`, fix each blocking item and push. The reviewer's seat signs.

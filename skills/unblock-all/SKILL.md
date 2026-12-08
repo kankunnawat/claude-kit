@@ -88,6 +88,8 @@ Do this before asking anything.
   Only top-level threads carry asks. Child threads belong to their parent.
   Run the same list on every linked machine (`t3_environment_links`, then
   `environmentId`); the settle sweep covers them too (owner, 2026-12-06).
+- Also read every thread a roster row names as lead or holder, whether it
+  is settled or not (owner, 2026-12-08).
 - For each top-level thread, read the tail: `t3_thread_read` with
   `afterPosition: itemCount - 15`, `limit: 3`, `maxCharsPerItem: 4000`,
   `runLimit: 1`. Positions follow `itemCount`, so this lands on the last

@@ -68,9 +68,10 @@ resolve without the `superpowers:` prefix — same skills, same order.
    fix wave. With `final: false` every task gets a task review. When it
    returns, append its `ledgerLines` to the ledger. Rule on each
    `needsController` item as a ledgered `Ruling:`. Re-invoke it with the
-   remaining tasks. A stopped run that returns `unreviewed` still owes
-   those tasks the final review: re-invoke with `carry` set to the returned
-   `carried`, and with `tasks: []` when no task remains. Without the Workflow tool or the saved workflow, run the
+   remaining tasks. A run that stops before the final review still owes
+   it the returned `unreviewed` tasks and `carried` items: re-invoke with
+   `carry` set to the returned `carried`, and with `tasks: []` when no
+   task remains. Without the Workflow tool or the saved workflow, run the
    skill's loop by hand.
 4. **Self review** — use the configured supported runtime mechanism on the full
    branch diff (`git diff <base>...HEAD`); apply confirmed in-scope fixes. Skip

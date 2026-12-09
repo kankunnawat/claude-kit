@@ -46,8 +46,8 @@ resolve without the `superpowers:` prefix — same skills, same order.
    Invoking /ship does not pick the runner. In the runner question, ask
    the user to choose the saved `sdd-run` workflow or the skill's loop run
    by hand, with a short comparison for this plan and one recommendation:
-   - `sdd-run`: one combined review per task, automatic fix rounds (round 3
-     escalates), main loop idle. Fits many tasks with self-contained briefs,
+   - `sdd-run`: one combined review for each task marked risky, automatic
+     fix rounds (round 3 escalates), main loop idle. Fits many tasks with self-contained briefs,
      a clean pre-flight scan, and no expected rulings.
    - By hand: separate spec and quality reviews, controller judgment
      between tasks (skip or merge reviews on trivial tasks, stop drift
@@ -57,18 +57,21 @@ resolve without the `superpowers:` prefix — same skills, same order.
    Record the pick in the ledger and in any handoff. For `sdd-run`, call
    `Workflow({name: 'sdd-run', args:
    {worktree, plan, spec, sdd, constraints, base, mergeBase, tasks: [{n,
-   model}], reviewModel, finalReviewModel, escalateModel, finalFixModel,
+   model, risky}], reviewModel, finalReviewModel, escalateModel, finalFixModel,
    notes}})`, with the repo's gate and forbidden commands in `notes`.
    Supply all stage pins, even for final-only or resumed runs; missing pins stop before dispatch.
    Each pin inherits the current selection unless the user explicitly selects that stage's model.
-   It runs every task through implement, task review, and up to 3 fix
-   rounds, then the final whole-branch review with one fix wave. When it
+   Set `risky: true` on a task that touches a migration, RLS, auth or
+   money. It implements every task, runs the task review and up to 3 fix
+   rounds only for risky tasks, then the final whole-branch review with one
+   fix wave. When it
    returns, append its `ledgerLines` to the ledger. Rule on each
    `needsController` item as a ledgered `Ruling:`. Re-invoke it with the
    remaining tasks. Without the Workflow tool or the saved workflow, run the
    skill's loop by hand.
 4. **Self review** — use the configured supported runtime mechanism on the full
-   branch diff (`git diff <base>...HEAD`); apply confirmed in-scope fixes. This
+   branch diff (`git diff <base>...HEAD`); apply confirmed in-scope fixes. Skip
+   it when the `sdd-run` final whole-branch review passed at this head. This
    self-review cannot substitute for any independently required review.
 5. **Verification evidence** — capture proof the change works (screenshots /
    command output, via the repo's verification harness) and attach it to the PR

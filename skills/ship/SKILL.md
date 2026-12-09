@@ -47,8 +47,9 @@ resolve without the `superpowers:` prefix — same skills, same order.
    the user to choose the saved `sdd-run` workflow or the skill's loop run
    by hand, with a short comparison for this plan and one recommendation:
    - `sdd-run`: one combined review for each task marked risky, automatic
-     fix rounds (round 3 escalates), main loop idle. Fits many tasks with self-contained briefs,
-     a clean pre-flight scan, and no expected rulings.
+     fix rounds (round 3 escalates), main loop idle. Fits many tasks with
+     self-contained briefs, a clean pre-flight scan, and no expected
+     rulings.
    - By hand: separate spec and quality reviews, controller judgment
      between tasks (skip or merge reviews on trivial tasks, stop drift
      early), the user sees each step, main-loop context grows. Fits few
@@ -64,14 +65,18 @@ resolve without the `superpowers:` prefix — same skills, same order.
    Set `risky: true` on a task that touches a migration, RLS, auth or
    money. It implements every task, runs the task review and up to 3 fix
    rounds only for risky tasks, then the final whole-branch review with one
-   fix wave. When it
+   fix wave. With `final: false` every task gets a task review. When it
    returns, append its `ledgerLines` to the ledger. Rule on each
    `needsController` item as a ledgered `Ruling:`. Re-invoke it with the
-   remaining tasks. Without the Workflow tool or the saved workflow, run the
+   remaining tasks. A stopped run that returns `unreviewed` still owes
+   those tasks the final review: re-invoke with `tasks: []` when no task
+   remains. Without the Workflow tool or the saved workflow, run the
    skill's loop by hand.
 4. **Self review** — use the configured supported runtime mechanism on the full
    branch diff (`git diff <base>...HEAD`); apply confirmed in-scope fixes. Skip
-   it when the `sdd-run` final whole-branch review passed at this head. This
+   it only when `sdd-run` returned `complete`, its returned `head` is HEAD
+   and its `final` has no `fixCommits` (the whole-branch reviewer saw this
+   head). This
    self-review cannot substitute for any independently required review.
 5. **Verification evidence** — capture proof the change works (screenshots /
    command output, via the repo's verification harness) and attach it to the PR

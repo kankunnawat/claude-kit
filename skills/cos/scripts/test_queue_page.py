@@ -2,6 +2,7 @@
 """Tests for queue_page.py. Run: python3 skills/cos/scripts/test_queue_page.py"""
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -61,11 +62,17 @@ class QueuePage(unittest.TestCase):
             f.write(text)
         return p
 
-    def run_script(self, data, *extra, banned=None):
+    def run_script(self, data, *extra, banned=None, name="items.json"):
         return subprocess.run(
-            [sys.executable, SCRIPT, "--items", self.path("items.json", json.dumps(data)), "--record", self.record,
+            [sys.executable, SCRIPT, "--items", self.path(name, json.dumps(data)), "--record", self.record,
              "--page", self.page, "--banned", banned or self.banned, *extra],
-            capture_output=True, text=True)
+            capture_output=True, text=True, check=False)
+
+    def earlier(self, date, hm, report, **over):
+        """An earlier report's items file, named the way the chief of staff names them."""
+        d = items(2, date=date, report=report, stamp=f"{date} {hm} Bangkok", **over)
+        kind = report.split()[0].lower()
+        self.path(f"{date}-{kind}-items.json", json.dumps(d))
 
     def read(self, p):
         with open(p, encoding="utf-8") as f:
@@ -75,9 +82,12 @@ class QueuePage(unittest.TestCase):
         r = self.run_script(items(10))
         self.assertEqual(r.returncode, 0, r.stderr)
         page = self.read(self.page)
-        self.assertEqual(page.count("<li>"), 8)
-        self.assertIn("<b>10</b> waiting on you, 8 shown", page)
-        self.assertIn("about <b>20 min</b> to clear", page)
+        self.assertEqual(page.count("<li>"), 10)
+        self.assertEqual(page.index("More asks"), page.index("More asks <span>2</span>"))
+        self.assertLess(page.index("Item 8 "), page.index("More asks"))
+        self.assertLess(page.index("More asks"), page.index("Item 9 "))
+        self.assertIn("<span><b>30</b> asks</span>", page)
+        self.assertIn("about <b>20</b> min to clear", page)
         self.assertIn("<span>oldest <b>12 h</b></span>", page)
         self.assertIn("Item 1 &lt;b&gt;", page)
         self.assertIn("Say <code>yes</code>.", page)
@@ -109,7 +119,7 @@ class QueuePage(unittest.TestCase):
         for field in ("state_after", "notes"):
             r = self.run_script(items(10, **{field: ["A word from SecretCo."]}))
             self.assertNotEqual(r.returncode, 0)
-            self.assertIn("refuse: banned strings", r.stderr)
+            self.assertIn("refuse: banned strings in the current report", r.stderr)
         self.assertFalse(os.path.exists(self.page))
         self.assertEqual(self.read(self.record), RECORD)
 
@@ -145,6 +155,196 @@ class QueuePage(unittest.TestCase):
         os.remove(self.record)
         self.run_script(items(1))
         self.assertTrue(self.read(self.record).startswith("# Chief of staff record, 2030-01-02\n"))
+
+    def test_page_carries_earlier_reports_of_the_last_days_newest_first(self):
+        self.earlier("2029-12-26", "08:00", "Morning report")  # 8 days before: left off
+        self.earlier("2030-01-01", "23:30", "Evening report")
+        self.earlier("2030-01-02", "08:00", "Morning report")
+        self.earlier("2030-01-03", "08:00", "Morning report")  # after the current report: left off
+        r = self.run_script(items(3), name="2030-01-02-evening-items.json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("reports=3", r.stdout)
+        page = self.read(self.page)
+        ids = ["r-2030-01-02-2330", "r-2030-01-02-0800", "r-2030-01-01-2330"]
+        starts = [page.index(f'<article class="rep" id="{i}">') for i in ids]
+        self.assertEqual(starts, sorted(starts))
+        self.assertEqual(page.count('<span class="snap">snapshot</span>'), 2)
+        self.assertNotIn("snapshot", page[starts[0]:starts[1]])
+        bars = [page.index(f'data-r="{i}"') for i in reversed(ids)]
+        self.assertEqual(bars, sorted(bars))
+        self.assertNotIn("2029-12-26", page)
+        self.assertNotIn("2030-01-03", page)
+
+    def test_days_one_keeps_today_only(self):
+        self.earlier("2030-01-01", "23:30", "Evening report")
+        self.earlier("2030-01-02", "08:00", "Morning report")
+        r = self.run_script(items(3), "--days", "1", name="2030-01-02-evening-items.json")
+        self.assertIn("reports=2", r.stdout)
+        self.assertNotIn("r-2030-01-01-2330", self.read(self.page))
+
+    def test_earlier_report_with_a_banned_string_is_left_off_not_fatal(self):
+        self.earlier("2030-01-01", "23:30", "Evening report", notes=["A word from SecretCo."])
+        self.earlier("2030-01-02", "08:00", "Morning report")
+        r = self.run_script(items(3), name="2030-01-02-evening-items.json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("left off the page, banned strings: 2030-01-01-evening-items.json", r.stderr)
+        page = self.read(self.page)
+        self.assertNotIn("SecretCo", page)
+        self.assertIn("r-2030-01-02-0800", page)
+
+    def test_unreadable_earlier_file_is_left_off_with_a_warning(self):
+        self.path("2030-01-02-morning-items.json", "{not json")
+        r = self.run_script(items(3), name="2030-01-02-evening-items.json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertRegex(r.stderr, r"not a report \(JSONDecodeError.*\): 2030-01-02-morning-items\.json")
+        self.assertIn("reports=1", r.stdout)
+
+    def test_record_ignores_earlier_reports(self):
+        self.run_script(items(10))
+        alone = self.read(self.record)
+        self.record = self.path("record.md", RECORD)
+        self.earlier("2030-01-02", "08:00", "Morning report", state_after=["From the morning."])
+        self.run_script(items(10), name="2030-01-02-evening-items.json")
+        self.assertEqual(alone, self.read(self.record))
+
+    def test_aging_bar_is_marked(self):
+        self.earlier("2030-01-02", "08:00", "Morning report", counts=["oldest **30 h**"])
+        self.run_script(items(1), name="2030-01-02-evening-items.json")
+        page = self.read(self.page)
+        self.assertIn("old", self.bar(page, "r-2030-01-02-0800").get("class", ""))
+        self.assertNotIn("old", self.bar(page, "r-2030-01-02-2330").get("class", ""))
+
+    def bar(self, page, rid):
+        """The attributes of the strip button that opens report `rid`."""
+        m = re.search(rf'<button ([^>]*data-r="{rid}"[^>]*)>', page)
+        self.assertIsNotNone(m, rid)
+        return dict(re.findall(r'([\w-]+)="([^"]*)"', m.group(1)))
+
+    def test_other_reports_are_hidden_even_though_rep_is_flex(self):
+        self.earlier("2030-01-02", "08:00", "Morning report")
+        self.run_script(items(1), name="2030-01-02-evening-items.json")
+        page = self.read(self.page)
+        self.assertRegex(page, r"\.rep\[hidden\]\s*\{\s*display:\s*none")
+        self.assertIn("r.hidden = r.id !== id", page)
+
+    def test_counts_notes_stay_and_open_asks_count_is_not_repeated(self):
+        self.run_script(items(1, counts=["open asks **15**", "oldest **39 h** (board T-114)"]))
+        page = self.read(self.page)
+        self.assertIn("<span>oldest <b>39 h</b> (board T-114)</span>", page)
+        self.assertNotIn("<b>15</b>", page)
+
+    def test_banned_string_split_by_markup_stops_the_run(self):
+        for text in ("Secret**Co**", "`Secret`Co", "[Secret](https://example.org/x)Co"):
+            r = self.run_script(items(1, notes=[text]))
+            self.assertNotEqual(r.returncode, 0, text)
+            self.assertIn("banned strings in the current report", r.stderr)
+            self.assertFalse(os.path.exists(self.page))
+
+    def test_banned_string_in_a_field_the_page_never_shows_stops_the_run(self):
+        data = items(1)
+        data["items"][0]["links"] = [{"text": "thread", "url": "https://example.org/SecretCo"}]
+        r = self.run_script(data)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("refuse: banned strings in the current report", r.stderr)
+        self.assertFalse(os.path.exists(self.page))
+
+    def test_earlier_report_with_banned_string_split_by_markup_is_left_off(self):
+        self.earlier("2030-01-01", "23:30", "Evening report", notes=["Secret**Co**"])
+        r = self.run_script(items(1), name="2030-01-02-evening-items.json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("banned strings: 2030-01-01-evening-items.json", r.stderr)
+        self.assertNotIn("r-2030-01-01-2330", self.read(self.page))
+
+    def test_earlier_file_with_wrong_shape_is_left_off_not_fatal(self):
+        bad = [{"date": "2030-01-02", "stamp": "2030-01-02 08:00 Bangkok"},
+               dict(items(1), stamp="2030-01-02 09:00 Bangkok", items="none"),
+               dict(items(1), stamp="2030-01-02 10:00 Bangkok", counts=[3]),
+               dict(items(1), stamp="2030-13-02 10:00 Bangkok"),
+               ["a", "list"]]
+        for n, d in enumerate(bad):
+            self.path(f"2030-01-02-bad{n}-items.json", json.dumps(d))
+        r = self.run_script(items(1), name="2030-01-02-evening-items.json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stderr.count("not a report"), len(bad), r.stderr)
+        self.assertIn("reports=1", r.stdout)
+
+    def test_bar_labels_sit_inside_their_buttons(self):
+        self.earlier("2030-01-02", "08:00", "Morning report")
+        self.run_script(items(1), name="2030-01-02-evening-items.json")
+        page = self.read(self.page)
+        self.assertIn('<span class="t">Wed<br>am</span></button>', page)
+        self.assertIn('<span class="t">Wed<br>pm</span></button>', page)
+        self.assertNotIn('class="ticks"', page)
+
+    def test_noon_is_pm(self):
+        self.run_script(items(1, stamp="2030-01-02 12:00 Bangkok"))
+        self.assertIn('<span class="t">Wed<br>pm</span>', self.read(self.page))
+
+    def test_unsafe_link_scheme_is_shown_as_text(self):
+        data = items(1, notes=['[x](https://example.org/a"onmouseover="b)'])
+        data["items"][0]["links"] = [{"text": "run me", "url": "javascript:alert(1)"}]
+        r = self.run_script(data)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        page = self.read(self.page)
+        self.assertNotIn("javascript:", page)
+        self.assertIn("run me", page)
+        self.assertNotIn('"onmouseover', page)
+        self.assertIn("&quot;onmouseover=&quot;", page)
+
+    def test_current_stamp_without_a_time_stops_the_run(self):
+        r = self.run_script(items(1, stamp="2030-01-02 Bangkok"))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("no date and time", r.stderr)
+        self.assertFalse(os.path.exists(self.page))
+
+    def test_earlier_stamp_without_a_time_is_left_off_with_a_warning(self):
+        self.path("2030-01-02-morning-items.json", json.dumps(items(1, stamp="2030-01-02 Bangkok")))
+        r = self.run_script(items(1), name="2030-01-02-evening-items.json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("no date and time in its stamp", r.stderr)
+        self.assertIn("reports=1", r.stdout)
+
+    def test_two_earlier_reports_at_the_same_time_keep_one_and_warn(self):
+        self.earlier("2030-01-02", "08:00", "Morning report")
+        self.path("2030-01-02-pass-items.json", json.dumps(items(2, stamp="2030-01-02 08:00 Bangkok")))
+        r = self.run_script(items(1), name="2030-01-02-evening-items.json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("same time as", r.stderr)
+        self.assertIn("reports=2", r.stdout)
+        self.assertEqual(self.read(self.page).count('id="r-2030-01-02-0800"'), 1)
+
+    def test_single_report_page_has_one_bar_and_no_snapshot(self):
+        r = self.run_script(items(1))
+        self.assertIn("reports=1", r.stdout)
+        page = self.read(self.page)
+        self.assertEqual(page.count('<article class="rep"'), 1)
+        self.assertEqual(page.count("<button "), 1)
+        self.assertNotIn('class="snap"', page)
+
+    def test_old_files_outside_the_window_are_skipped_without_a_warning(self):
+        self.path("2029-12-01-evening-items.json", json.dumps(items(1, stamp="2029-12-01 Bangkok")))
+        self.path("2029-12-02-evening-items.json", "{not json")
+        r = self.run_script(items(1), name="2030-01-02-evening-items.json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stderr, "")
+
+    def test_window_follows_the_stamp_date_not_the_date_field(self):
+        self.earlier("2030-01-01", "23:30", "Evening report")
+        r = self.run_script(items(1, date="2 Jan 2030"), "--days", "2", name="2030-01-02-evening-items.json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("r-2030-01-01-2330", self.read(self.page))
+
+    def test_current_stamp_with_an_impossible_date_is_refused_cleanly(self):
+        r = self.run_script(items(1, stamp="2030-02-30 10:00 Bangkok"))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("impossible date", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertFalse(os.path.exists(self.page))
+
+    def test_days_zero_is_refused(self):
+        r = self.run_script(items(1), "--days", "0")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("--days must be 1 or more", r.stderr)
 
 
 if __name__ == "__main__":

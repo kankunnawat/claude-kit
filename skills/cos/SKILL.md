@@ -136,6 +136,10 @@ launches, no asks, no relays that start work.
   The same holds for the chief of staff's own asks, a send under D178
   included: show the exact text, then ask with the question tool (retro,
   2026-12-05).
+- **Old asks are asked while the owner is here.** When the owner messages
+  this thread and a queue item is over 12 hours old, the reply also asks
+  the top three queue items with the question tool, each with a
+  recommendation (retro, 2026-12-10).
 - **Approval covers the exact action, target and scope named.** Ask for
   items by key.
 - **Check before you offer.** Before an option names work for a lead,

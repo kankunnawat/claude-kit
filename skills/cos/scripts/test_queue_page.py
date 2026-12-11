@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests for queue_page.py. Run: python3 skills/cos/scripts/test_queue_page.py"""
+import datetime
 import json
 import os
 import re
@@ -24,6 +25,9 @@ A line the brain adds to its header.
 - 2030-01-02 01:00Z Morning report.
 - 2030-01-02 05:00Z Unblock pass.
 """
+
+
+NOW = "2030-01-02T16:31:00+00:00"  # one minute after the default stamp, 23:30 Bangkok
 
 
 def items(n=10, **over):
@@ -62,10 +66,11 @@ class QueuePage(unittest.TestCase):
             f.write(text)
         return p
 
-    def run_script(self, data, *extra, banned=None, name="items.json"):
+    def run_script(self, data, *extra, banned=None, name="items.json", now=NOW):
+        clock = ["--now", now] if now else []
         return subprocess.run(
             [sys.executable, SCRIPT, "--items", self.path(name, json.dumps(data)), "--record", self.record,
-             "--page", self.page, "--banned", banned or self.banned, *extra],
+             "--page", self.page, "--banned", banned or self.banned, *clock, *extra],
             capture_output=True, text=True, check=False)
 
     def earlier(self, date, hm, report, **over):
@@ -157,22 +162,23 @@ class QueuePage(unittest.TestCase):
         self.assertTrue(self.read(self.record).startswith("# Chief of staff record, 2030-01-02\n"))
 
     def test_page_carries_earlier_reports_of_the_last_days_newest_first(self):
-        self.earlier("2029-12-26", "08:00", "Morning report")  # 8 days before: left off
+        self.earlier("2029-12-19", "08:00", "Morning report")  # 14 days before: left off by the default
+        self.earlier("2029-12-20", "08:00", "Morning report")  # 13 days before: kept by the default
         self.earlier("2030-01-01", "23:30", "Evening report")
         self.earlier("2030-01-02", "08:00", "Morning report")
         self.earlier("2030-01-03", "08:00", "Morning report")  # after the current report: left off
         r = self.run_script(items(3), name="2030-01-02-evening-items.json")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("reports=3", r.stdout)
+        self.assertIn("reports=4", r.stdout)
         page = self.read(self.page)
-        ids = ["r-2030-01-02-2330", "r-2030-01-02-0800", "r-2030-01-01-2330"]
+        ids = ["r-2030-01-02-2330", "r-2030-01-02-0800", "r-2030-01-01-2330", "r-2029-12-20-0800"]
         starts = [page.index(f'<article class="rep" id="{i}">') for i in ids]
         self.assertEqual(starts, sorted(starts))
-        self.assertEqual(page.count('<span class="snap">snapshot</span>'), 2)
+        self.assertEqual(page.count('<span class="snap">snapshot</span>'), 3)
         self.assertNotIn("snapshot", page[starts[0]:starts[1]])
         bars = [page.index(f'data-r="{i}"') for i in reversed(ids)]
         self.assertEqual(bars, sorted(bars))
-        self.assertNotIn("2029-12-26", page)
+        self.assertNotIn("2029-12-19", page)
         self.assertNotIn("2030-01-03", page)
 
     def test_days_one_keeps_today_only(self):
@@ -340,6 +346,46 @@ class QueuePage(unittest.TestCase):
         self.assertIn("impossible date", r.stderr)
         self.assertNotIn("Traceback", r.stderr)
         self.assertFalse(os.path.exists(self.page))
+
+    def test_stamp_more_than_two_minutes_ahead_of_the_clock_stops_the_run(self):
+        r = self.run_script(items(1), now="2030-01-02T16:27:59+00:00")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("ahead of the clock", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertFalse(os.path.exists(self.page))
+        self.assertEqual(self.read(self.record), RECORD)
+
+    def test_stamp_two_minutes_ahead_of_the_clock_is_accepted(self):
+        r = self.run_script(items(1), now="2030-01-02T16:28:00+00:00")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def bangkok_stamp(self, minutes_ahead=0):
+        """A stamp at the real clock's Bangkok minute, moved by minutes_ahead."""
+        t = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=7)))
+        t += datetime.timedelta(minutes=minutes_ahead)
+        return f"{t:%Y-%m-%d %H:%M} Bangkok"
+
+    def test_real_clock_accepts_a_stamp_taken_from_it(self):
+        r = self.run_script(items(1, stamp=self.bangkok_stamp()), now=None)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_real_clock_refuses_a_stamp_ten_minutes_ahead(self):
+        r = self.run_script(items(1, stamp=self.bangkok_stamp(10)), now=None)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("ahead of the clock", r.stderr)
+        self.assertFalse(os.path.exists(self.page))
+
+    def test_now_without_an_offset_is_refused(self):
+        r = self.run_script(items(1), now="2030-01-02T16:31:00")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("needs an offset", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+
+    def test_now_that_is_not_a_time_is_refused(self):
+        r = self.run_script(items(1), now="garbage")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("--now is not an ISO time", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
 
     def test_days_zero_is_refused(self):
         r = self.run_script(items(1), "--days", "0")

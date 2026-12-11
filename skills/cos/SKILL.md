@@ -193,11 +193,12 @@ The owner has one queue, across every area.
   no page yet, create one, private, and write its link into the roster.
   Publish the page with the roster's link as `url`; a publish without it
   makes a second page.
-- The page keeps the reports of the last 7 days as snapshots, picked from
+- The page keeps the reports of the last 14 days as snapshots, picked from
   a strip of bars that shows the asks open at each report (owner,
-  2026-12-10). Its history is the items files in the local folder, so a
-  holder on another machine starts with an empty strip. Keep each ask's
-  item text to one line; the reason goes in its why field.
+  2026-12-10; 14 days since 2026-12-11). Its history is the items files
+  in the local folder, so a holder on another machine starts with an
+  empty strip. Keep each ask's item text to one line; the reason goes in
+  its why field.
 - An item from a work area is one line like any other. The page and this
   thread never carry code, customer data or secrets from any area.
 - The owner clears it in batches here. Relay each answer to the lead that
@@ -267,7 +268,10 @@ this thread. Each run:
    STATE with scripts/queue_page.py and an items file; it refuses on a
    banned string. Name each items file `YYYY-MM-DD-<kind>-items.json` in
    the local folder, and start its stamp with `YYYY-MM-DD HH:MM`, so the
-   page can keep it as an earlier report.
+   page can keep it as an earlier report. Take the stamp in Bangkok time
+   from the clock right before the build
+   (`TZ=Asia/Bangkok date '+%Y-%m-%d %H:%M'`); the builder refuses a
+   stamp more than 2 minutes ahead of the clock (owner, 2026-12-11).
 10. Commit and push the record in each brain that changed.
 
 The report is the last message of the turn. It opens with the next

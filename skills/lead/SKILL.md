@@ -172,8 +172,10 @@ Every wake is a tick.
    (Kan, 2026-12-06). List and settle on every linked machine it launched
    on. A lane thread settles once the integration PR is open. Never
    settle a thread this lead did not launch.
-4. **Write.** Append one Log line, with the budget line when you
-   considered a launch. Rewrite CURRENT STATE when it changed.
+4. **Write.** Append one Log line with `scripts/cos-log.py`, never by
+   hand: it takes the time from the clock, so never type a time yourself
+   (owner, 2026-12-11). Add the budget line when you considered a launch.
+   Rewrite CURRENT STATE when it changed.
 5. **Reply.** If nothing changed, one line.
 
 Do not poll between wakes.

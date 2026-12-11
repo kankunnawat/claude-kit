@@ -8,11 +8,12 @@ picked from a strip of bars; the record carries the current report only.
 Earlier reports are the other `YYYY-MM-DD-*-items.json` files in the
 current items file's folder.
 
-The run stops, writing nothing, when the current report holds a string
-listed in the banned-strings file. An earlier report that holds one is
-left off the page, with a warning. The banned-strings file lives in the
-chief of staff's local folder, never in this repo: it is a list of
-private names.
+The run stops, writing nothing, when the current report's stamp (Bangkok
+time) is more than 2 minutes ahead of the clock, or when the current
+report holds a string listed in the banned-strings file. An earlier
+report that holds one is left off the page, with a warning. The
+banned-strings file lives in the chief of staff's local folder, never in
+this repo: it is a list of private names.
 
 Items file (JSON): date, report, stamp, shown, counts[], notes[], log,
 state_before[], state_after[] (a line that starts with two spaces is kept
@@ -29,15 +30,16 @@ import json
 import os
 import re
 import sys
+from zoneinfo import ZoneInfo
 
 HEAD = '''<title>Chief of Staff Queue</title>
-<meta name="claude:search" content="A private status page that lists what waits on the owner, in order, with a recommendation, a link and the minutes each item takes. A strip of bars shows how many asks were open at each report of the last week; tapping a bar opens that report as a snapshot. Notes, areas and the machine budget fold away under the list. Also called the owner queue, the to-do docket or the chief of staff report.">
+<meta name="claude:search" content="A private status page that lists what waits on the owner, in order, with a recommendation, a link and the minutes each item takes. A strip of bars shows how many asks were open at each report of the last two weeks; tapping a bar opens that report as a snapshot. Notes, areas and the machine budget fold away under the list. Also called the owner queue, the to-do docket or the chief of staff report.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 /* VOICE work: a docket read on a phone between meetings.
    IDEA a dispatcher's day sheet: today's sheet on top, earlier sheets kept on the same clipboard.
-   PICTURE the strip of open asks per report over the last week; each bar opens that report.
+   PICTURE the strip of open asks per report over the last two weeks; each bar opens that report.
    COLOUR white ground, near-black ink, one teal for the report in view, amber for asks that age past a day.
    TYPE Instrument Sans for text, JetBrains Mono for numbers and stamps.
    LAYOUT one 720px column: title and stamp, the strip, the docket of asks, then folded notes, areas and machine. */
@@ -165,6 +167,8 @@ SCRIPT = '''<script>
 '''
 
 STAMP = re.compile(r"(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})")
+BANGKOK = ZoneInfo("Asia/Bangkok")
+AHEAD = datetime.timedelta(minutes=2)  # how far a stamp may run ahead of the clock
 OLDEST = re.compile(r"oldest \*\*(\d+) h\*\*")
 AGING_H = 24
 SAFE_URL = re.compile(r"(?:https?|t3-thread)://")
@@ -422,7 +426,8 @@ def main():
     ap.add_argument("--record", required=True, help="the day's record file, rewritten in place")
     ap.add_argument("--page", required=True, help="where to write the queue page")
     ap.add_argument("--banned", required=True, help="file of strings that stop the run, one per line")
-    ap.add_argument("--days", type=int, default=7, help="days of earlier reports the page keeps (default 7; 1 = today only)")
+    ap.add_argument("--days", type=int, default=14, help="days of earlier reports the page keeps (default 14; 1 = today only)")
+    ap.add_argument("--now", help="the clock as an ISO time with an offset, for tests (default: the real clock)")
     ap.add_argument("--dry", action="store_true", help="build and scan, write nothing")
     a = ap.parse_args()
 
@@ -438,6 +443,16 @@ def main():
         die(f"the current stamp has an impossible date or time: {e}")
     if not stamped:
         die("the current stamp has no date and time (YYYY-MM-DD HH:MM)")
+    try:
+        now = datetime.datetime.fromisoformat(a.now) if a.now else datetime.datetime.now(datetime.timezone.utc)
+    except ValueError as e:
+        die(f"--now is not an ISO time: {e}")
+    if now.tzinfo is None:
+        die("--now needs an offset, such as 2030-01-02T16:30+00:00")
+    local = datetime.datetime.strptime(" ".join(stamped), "%Y-%m-%d %H:%M").replace(tzinfo=BANGKOK)
+    if local - now > AHEAD:
+        die(f"the current stamp {stamped[0]} {stamped[1]} Bangkok is ahead of the clock "
+            f"({now.astimezone(BANGKOK):%Y-%m-%d %H:%M} Bangkok); stamp the report from the clock right before the build")
     banned = load_banned(a.banned)
     old = read(a.record) if os.path.exists(a.record) else ""
     record = build_record(d, old)

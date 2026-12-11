@@ -99,14 +99,14 @@ ledger=$(cd "$repo" && "$HOME/.local/bin/ledger-log" start --bucket "$bucket" --
 [ -n "$ledger" ] || echo "cos-launch: WARNING no ledger id; open the row by hand for $thread" >&2
 
 line=$(mktemp) || {
-  echo "cos-launch: WARNING log line not written; add it by hand for $thread" >&2
+  echo "cos-launch: WARNING log line not written; add it with cos-log.py for $thread" >&2
   echo "ledger=${ledger:-none}"
   exit 0
 }
 printf 'Started "%s" thread %s (ledger %s) at load %s, %s GiB free. Task: %s\n' \
   "$title" "$thread" "${ledger:-none}" "$load" "$free" "$task" > "$line"
 python3 "$(dirname "$0")/cos-log.py" "$record" "$line" > /dev/null ||
-  echo "cos-launch: WARNING log line not written; add it by hand for $thread" >&2
+  echo "cos-launch: WARNING log line not written; add it with cos-log.py for $thread" >&2
 trash "$line" 2>/dev/null || true
 
 echo "ledger=${ledger:-none}"

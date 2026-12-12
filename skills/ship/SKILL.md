@@ -32,9 +32,10 @@ resolve without the `superpowers:` prefix — same skills, same order.
    time once the suites grow. Order tasks so the commit sequence proves
    itself: subtraction before reshape, failing test before fix.
 2. **review-plan** — adversarial gap-check of that plan.
-3. **superpowers:subagent-driven-development** — execute. Never
-   superpowers:executing-plans (main-loop implementation is banned). Implementer
-   dispatch inherits the current session's provider and model.
+3. **superpowers:subagent-driven-development** — execute when the plan splits
+   into sizeable independent tasks. Use superpowers:executing-plans in the main
+   loop when the plan fits one context or each task depends on the last.
+   Implementer dispatch inherits the current session's provider and model.
    Only explicit user selections override a stage.
    Resolve each explicit model pin from live current-session metadata.
    Every claim points at a tool result from the session; name unverified items.

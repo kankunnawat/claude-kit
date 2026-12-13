@@ -4,9 +4,16 @@
 Every fact comes from items files, so a second run with the same files
 writes the same page and record. The page carries the current report and
 the earlier reports of the last few days (`--days`), each as a snapshot
-picked from a strip of bars; the record carries the current report only.
-Earlier reports are the other `YYYY-MM-DD-*-items.json` files in the
-current items file's folder.
+picked from a strip of bars (one per report) or a row of date tabs (one
+per report date, newest first and selected); the record carries the
+current report only. Earlier reports are the other
+`YYYY-MM-DD-*-items.json` files in the current items file's folder.
+
+Each ask shows as one line (area, title, minutes) that opens to the full
+ask, the recommendation and its links, with the reason behind "why". Each
+area shows as one line, with the full text in a fold. An item's optional
+`title` and an area's optional `short` give that line; without them the
+line is the item, or the area text with links as plain labels, cut to fit.
 
 The run stops, writing nothing, when the current report's stamp (Bangkok
 time) is more than 2 minutes ahead of the clock, or when the current
@@ -18,8 +25,8 @@ this repo: it is a list of private names.
 Items file (JSON): date, report, stamp, shown, counts[], notes[], log,
 state_before[], state_after[] (a line that starts with two spaces is kept
 as written, for sub-bullets), machine{name, budget, note},
-areas[{name, state, text}],
-items[{area, item, why, rec, mins, asks, record, links[{text, url}]}].
+areas[{name, state, text, short}],
+items[{area, item, title, why, rec, mins, asks, record, links[{text, url}]}].
 Text fields take `code`, **bold** and [text](url).
 """
 import argparse
@@ -33,16 +40,16 @@ import sys
 from zoneinfo import ZoneInfo
 
 HEAD = '''<title>Chief of Staff Queue</title>
-<meta name="claude:search" content="A private status page that lists what waits on the owner, in order, with a recommendation, a link and the minutes each item takes. A strip of bars shows how many asks were open at each report of the last two weeks; tapping a bar opens that report as a snapshot. Notes, areas and the machine budget fold away under the list. Also called the owner queue, the to-do docket or the chief of staff report.">
+<meta name="claude:search" content="A private status page that lists what waits on the owner, in order, one short line each with the minutes it takes; tapping a line shows the recommendation, links and reason. A strip of bars shows how many asks were open at each report of the last two weeks, and a row of date tabs keeps one tab per report date; tapping a bar or a tab opens that report as a snapshot. Areas show as one line each; notes, areas in full and the machine budget fold away. Also called the owner queue, the to-do docket or the chief of staff report.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 /* VOICE work: a docket read on a phone between meetings.
    IDEA a dispatcher's day sheet: today's sheet on top, earlier sheets kept on the same clipboard.
-   PICTURE the strip of open asks per report over the last two weeks; each bar opens that report.
+   PICTURE the strip of open asks per report over the last two weeks; each bar opens that report, each date tab that day's last one.
    COLOUR white ground, near-black ink, one teal for the report in view, amber for asks that age past a day.
    TYPE Instrument Sans for text, JetBrains Mono for numbers and stamps.
-   LAYOUT one 720px column: title and stamp, the strip, the docket of asks, then folded notes, areas and machine. */
+   LAYOUT one 720px column: title and stamp, the strip, date tabs, the docket of one-line asks, areas one line each, then folds. */
 :root {
   --bg: #ffffff;
   --surface: #f5f8f9;
@@ -89,7 +96,7 @@ a { color: var(--accent); text-underline-offset: 3px; }
 a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
 
 .strip { display: flex; flex-direction: column; gap: 6px; }
-.bars { position: relative; display: flex; align-items: flex-end; gap: 4px; height: 150px; overflow-x: auto; scrollbar-width: none; }
+.bars { position: relative; display: flex; align-items: flex-end; gap: 4px; height: 120px; overflow-x: auto; scrollbar-width: none; }
 .bars button { flex: 1 0 30px; min-width: 30px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 3px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--muted); font: 500 13px var(--font-data); }
 .bars .v { text-align: center; font-variant-numeric: tabular-nums; }
 .bars .b { background: var(--bar); border-radius: 3px 3px 0 0; min-height: 3px; }
@@ -99,28 +106,46 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 .bars button[aria-pressed="true"] .b { background: var(--accent); }
 .strip p { margin: 0; font-size: 13px; color: var(--muted); }
 
-.rep { display: flex; flex-direction: column; gap: 14px; }
+.days { position: relative; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; margin-bottom: -10px; }
+.days button { flex: 0 0 auto; min-width: 64px; display: flex; flex-direction: column; align-items: center; padding: 5px 10px 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--muted); font: 500 12px var(--font-data); cursor: pointer; }
+.days .c { font: 600 18px/1.2 var(--font-data); color: var(--fg); font-variant-numeric: tabular-nums; }
+.days button.old .c { color: var(--age); }
+.days button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.days button[aria-pressed="true"] .c { color: var(--bg); }
+
+.rep { display: flex; flex-direction: column; gap: 10px; }
 .rep[hidden] { display: none; }
-.rep-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-.rep-h h2 { font-size: 20px; line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
+.rep-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.rep-h h2 { font-size: 19px; line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
 .snap { font-size: 12px; padding: 1px 7px; border-radius: 3px; background: var(--hold-soft); color: var(--hold); }
-.sum { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 15px; }
-.sum b { font-family: var(--font-data); font-weight: 500; font-variant-numeric: tabular-nums; }
+.sum { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 14px; color: var(--muted); }
+.sum b { font-family: var(--font-data); font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
 
 ol.docket { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-ol.docket > li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 2px 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.n { font: 500 14px var(--font-data); color: var(--muted); padding-top: 1px; }
-.what { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+ol.docket > li { border-bottom: 1px solid var(--line); }
+ol.docket > li > details > summary { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 10px 0; cursor: pointer; list-style: none; }
+ol.docket > li > details > summary::-webkit-details-marker { display: none; }
+.n { font: 500 13px var(--font-data); color: var(--muted); }
+.what { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+details[open] > summary .what { white-space: normal; }
 .what .item { font-weight: 600; }
-.area { font: 500 12px var(--font-data); color: var(--accent); margin-right: 6px; white-space: nowrap; }
-.rec { font-size: 15px; color: var(--muted); }
-.rec code, .fold code { font-family: var(--font-data); font-size: 13px; background: var(--surface); color: var(--fg); padding: 0 5px; border-radius: 3px; overflow-wrap: anywhere; }
+.area { font: 500 11.5px var(--font-data); color: var(--accent); margin-right: 6px; white-space: nowrap; }
+.mins { font: 500 12.5px var(--font-data); color: var(--muted); white-space: nowrap; }
+.more { margin: -4px 0 0 26px; padding: 0 0 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14.5px; }
+.more p { margin: 0; }
 .rec a { margin-left: 4px; }
-.mins { font: 500 13px var(--font-data); color: var(--muted); white-space: nowrap; padding-top: 2px; }
+.rec code, .fold code, .more code { font-family: var(--font-data); font-size: 12.5px; background: var(--surface); color: var(--fg); padding: 0 5px; border-radius: 3px; overflow-wrap: anywhere; }
+li.next { background: var(--accent-soft); margin: 0 -10px; padding: 0 10px; border-radius: 6px; border-bottom-color: transparent; }
 details.why summary { font-size: 13px; color: var(--muted); cursor: pointer; width: fit-content; list-style: none; }
+details.why summary::-webkit-details-marker { display: none; }
 details.why summary::before { content: "+ "; }
 details.why[open] summary::before { content: "− "; }
-details.why p { margin: 4px 0 0; font-size: 14px; color: var(--muted); max-width: 64ch; }
+details.why p { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); max-width: 64ch; }
+
+ul.areas { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+ul.areas > li { padding: 6px 0; font-size: 14px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.areas .nm { font: 500 12.5px var(--font-data); margin-right: 8px; }
+.areas .state { margin-right: 8px; }
 
 details.fold { border-bottom: 1px solid var(--line); }
 details.fold > summary { padding: 10px 0; cursor: pointer; font-weight: 600; font-size: 15px; list-style: none; }
@@ -131,16 +156,11 @@ details.fold > summary span { font: 13px var(--font-data); color: var(--muted); 
 .fold-body { display: flex; flex-direction: column; gap: 10px; padding: 0 0 14px; font-size: 15px; }
 .fold-body p { margin: 0; max-width: 66ch; }
 .fold ol.docket { border-top: 0; }
-dl.rows { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-dl.rows > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 2px 14px; }
-dl.rows dt { font: 13.5px var(--font-data); display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
-dl.rows dd { margin: 0; min-width: 0; }
 .state { font-size: 12px; padding: 0 6px; border-radius: 3px; border: 1px solid var(--line); color: var(--muted); }
 .state.hold { background: var(--hold-soft); color: var(--hold); border-color: transparent; }
 .budget { font: 13px var(--font-data); overflow-x: auto; white-space: nowrap; color: var(--muted); }
 @media (max-width: 560px) {
   h1 { font-size: 27px; }
-  dl.rows > div { grid-template-columns: minmax(0, 1fr); }
 }
 </style>
 '''
@@ -149,19 +169,26 @@ SCRIPT = '''<script>
 (() => {
   const reps = [...document.querySelectorAll("article.rep")];
   const bars = [...document.querySelectorAll(".bars button")];
+  const tabs = [...document.querySelectorAll(".days button")];
   function show(id, push) {
     if (!reps.some(r => r.id === id)) id = reps[0].id;
     reps.forEach(r => { r.hidden = r.id !== id; });
     bars.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.r === id)));
+    tabs.forEach(t => t.setAttribute("aria-pressed", String(t.dataset.d === id.slice(2, 12))));
     if (push) history.replaceState(null, "", "#" + id);
   }
   bars.forEach(b => b.addEventListener("click", () => show(b.dataset.r, true)));
+  // Reports run newest first, so the first one on a tab's date is that day's last report.
+  tabs.forEach(t => t.addEventListener("click", () => show(reps.find(r => r.id.slice(2, 12) === t.dataset.d).id, true)));
   addEventListener("hashchange", () => show(location.hash.slice(1), false));
   show(location.hash.slice(1), false);
   scrollTo(0, 0);
   const box = document.querySelector(".bars");
   const pressed = document.querySelector('.bars button[aria-pressed="true"]');
   if (box && pressed) box.scrollLeft = pressed.offsetLeft + pressed.offsetWidth - box.clientWidth;
+  const row = document.querySelector(".days");
+  const tab = document.querySelector('.days button[aria-pressed="true"]');
+  if (row && tab) row.scrollLeft = tab.offsetLeft;
 })();
 </script>
 '''
@@ -266,16 +293,16 @@ def link(l):
 
 
 def li(n, it):
+    """One ask on one line (area, title, minutes) that opens to the full ask, the recommendation and links, with the reason behind "why".
+
+    The first ask of a report is marked as the next one."""
     links = " ".join(link(l) for l in it.get("links", []))
-    return f"""      <li>
-        <span class="n">{n}</span>
-        <div class="what">
-          <div><span class="area">{html.escape(it["area"])}</span><span class="item">{inline(it["item"])}</span></div>
-          <div class="rec">{inline(it["rec"])} {links}</div>
-          <details class="why"><summary>why</summary><p>{inline(it["why"])}</p></details>
-        </div>
-        <span class="mins">{it["mins"]} min</span>
-      </li>"""
+    title = it.get("title") or it["item"]
+    full = "" if title == it["item"] else f'<p>{inline(it["item"])}</p>'
+    return f"""      <li{' class="next"' if n == 1 else ''}><details>
+        <summary><span class="n">{n}</span><span class="what"><span class="area">{html.escape(it["area"])}</span><span class="item">{inline(title)}</span></span><span class="mins">{it["mins"]} min</span></summary>
+        <div class="more">{full}<p class="rec">{inline(it["rec"])} {links}</p><details class="why"><summary>why</summary><p>{inline(it["why"])}</p></details></div>
+      </details></li>"""
 
 
 def fold(title, count, body):
@@ -287,6 +314,16 @@ def fold(title, count, body):
     </details>"""
 
 
+def labels(text):
+    """A markup text with each link reduced to its label."""
+    return re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", r"\1", text)
+
+
+def short_count(c):
+    """A count line without its trailing parenthesis: 'oldest **35 h** (work thread)' becomes 'oldest **35 h**'."""
+    return re.sub(r"\s*\(.*\)\s*$", "", c)
+
+
 def build_report(d, current):
     items, shown = d["items"], d.get("shown", 8)
     date, hm = when(d)
@@ -296,7 +333,8 @@ def build_report(d, current):
     if not current:
         head += '<span class="snap">snapshot</span>'
     summary = [f"<span><b>{asks(d)}</b> asks</span>"]
-    summary += [f"<span>{inline(c)}</span>" for c in d.get("counts", []) if not c.lower().startswith("open asks")]
+    counts = [c for c in d.get("counts", []) if not c.lower().startswith("open asks")]
+    summary += [f"<span>{inline(short_count(c))}</span>" for c in counts]
     summary.append(f'<span>about <b>{sum(i["mins"] for i in items)}</b> min to clear</span>')
     nl = "\n"
     parts = [f"""  <article class="rep" id="{rep_id(d)}">
@@ -308,15 +346,25 @@ def build_report(d, current):
     if len(items) > shown:
         rest = nl.join(li(n + 1, it) for n, it in enumerate(items) if n >= shown)
         parts.append(fold("More asks", len(items) - shown, f'        <ol class="docket" start="{shown + 1}">{nl}{rest}{nl}        </ol>'))
-    if d.get("notes"):
-        parts.append(fold("Notes", len(d["notes"]), nl.join(f"        <p>{inline(n)}</p>" for n in d["notes"])))
     areas = nl.join(
-        f"""          <div><dt>{html.escape(a["name"])} <span class="state{' hold' if a["state"] == 'hold' else ''}">{html.escape(a["state"])}</span></dt><dd>{inline(a["text"])}</dd></div>"""
+        f"""      <li><span class="nm">{html.escape(a["name"])}</span>{state(a)}<span>{inline(a.get("short") or labels(a["text"]))}</span></li>"""
         for a in d["areas"])
-    parts.append(fold("Areas", len(d["areas"]), f'        <dl class="rows">{nl}{areas}{nl}        </dl>'))
+    parts.append(f'    <ul class="areas" aria-label="Areas">{nl}{areas}{nl}    </ul>')
+    notes = [c for c in counts if short_count(c) != c] + d.get("notes", [])
+    if notes:
+        parts.append(fold("Notes", len(notes), nl.join(f"        <p>{inline(n)}</p>" for n in notes)))
+    full = nl.join(f'        <p><b>{html.escape(a["name"])}</b>: {inline(a["text"])}</p>' for a in d["areas"])
+    parts.append(fold("Areas in full", len(d["areas"]), full))
     m = d["machine"]
     parts.append(fold(f"Machine {html.escape(m['name'])}", "", f'        <div class="budget">{html.escape(m["budget"])}</div>{nl}        <p>{inline(m["note"])}</p>'))
     return nl.join(parts) + nl + "  </article>"
+
+
+def state(a):
+    """An area's state as a tag; an active area needs none."""
+    if a["state"] == "active":
+        return ""
+    return f'<span class="state{" hold" if a["state"] == "hold" else ""}">{html.escape(a["state"])}</span>'
 
 
 def build_strip(reports, days):
@@ -327,12 +375,28 @@ def build_strip(reports, days):
         title = f"{tick(d)}: {asks(d)} asks" + (f", oldest {o} h" if o is not None else "")
         cls = ' class="old"' if o is not None and o > AGING_H else ""
         bars.append(f'<button type="button" data-r="{rep_id(d)}"{cls} aria-pressed="false" title="{html.escape(title)}">'
-                    f'<span class="v">{asks(d)}</span><span class="b" style="height:{round(asks(d) / top * 62)}%"></span>'
+                    f'<span class="v">{asks(d)}</span><span class="b" style="height:{round(asks(d) / top * 50)}%"></span>'
                     f'<span class="t">{"<br>".join(html.escape(w) for w in tick(d).split())}</span></button>')
     return f"""  <section class="strip" aria-label="Open asks at each report">
     <div class="bars">{"".join(bars)}</div>
-    <p>Open asks at each report over the last {days} days. An amber number means the oldest ask had waited over a day. Tap a bar to open that report.</p>
+    <p>Open asks at each report, last {days} days, amber when the oldest waited over a day. Tap a bar or a date to open its report.</p>
   </section>"""
+
+
+def build_tabs(reports):
+    """One tab per report date, newest first and selected, with the asks open at that date's last report."""
+    last = {}
+    for d in reports:
+        last[when(d)[0]] = d  # reports run oldest first, so the last one of each date wins
+    tabs = []
+    for n, date in enumerate(sorted(last, reverse=True)):
+        d, o = last[date], oldest_h(last[date])
+        label = datetime.date.fromisoformat(date).strftime("%a %-d")
+        title = f"{label}: {asks(d)} asks at the last report" + (f", oldest {o} h" if o is not None else "")
+        cls = ' class="old"' if o is not None and o > AGING_H else ""
+        tabs.append(f'<button type="button" data-d="{date}"{cls} aria-pressed="{"true" if n == 0 else "false"}" title="{html.escape(title)}">'
+                    f'{html.escape(label)}<span class="c">{asks(d)}</span></button>')
+    return f'  <nav class="days" aria-label="Reports by date">{"".join(tabs)}</nav>'
 
 
 def build_page(reports, days):
@@ -348,6 +412,7 @@ def build_page(reports, days):
     <span class="stamp">updated {html.escape(date)} {html.escape(hm)} Bangkok</span>
   </header>
 {build_strip(reports, days)}
+{build_tabs(reports)}
 {body}
 </div>
 """ + SCRIPT
@@ -373,7 +438,7 @@ def load_history(current_path, cur, days, banned):
                 raise ValueError("no date and time in its stamp")
             if not (first <= datetime.date.fromisoformat(when(d)[0]) and when(d) < when(cur)):
                 continue
-            rendered = build_report(d, False) + build_strip([d], days)
+            rendered = build_report(d, False) + build_strip([d], days) + build_tabs([d])
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
             print(f"warning: left off the page, not a report ({type(e).__name__}: {e}): {name}", file=sys.stderr)
             continue

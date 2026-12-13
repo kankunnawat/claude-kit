@@ -87,7 +87,7 @@ class QueuePage(unittest.TestCase):
         r = self.run_script(items(10))
         self.assertEqual(r.returncode, 0, r.stderr)
         page = self.read(self.page)
-        self.assertEqual(page.count("<li>"), 10)
+        self.assertEqual(page.count('<summary><span class="n">'), 10)
         self.assertEqual(page.index("More asks"), page.index("More asks <span>2</span>"))
         self.assertLess(page.index("Item 8 "), page.index("More asks"))
         self.assertLess(page.index("More asks"), page.index("Item 9 "))
@@ -236,7 +236,9 @@ class QueuePage(unittest.TestCase):
     def test_counts_notes_stay_and_open_asks_count_is_not_repeated(self):
         self.run_script(items(1, counts=["open asks **15**", "oldest **39 h** (board T-114)"]))
         page = self.read(self.page)
-        self.assertIn("<span>oldest <b>39 h</b> (board T-114)</span>", page)
+        self.assertIn('<div class="sum"><span><b>3</b> asks</span><span>oldest <b>39 h</b></span>', page)
+        notes = page[page.index("<summary>Notes <span>2</span></summary>"):]
+        self.assertIn("<p>oldest <b>39 h</b> (board T-114)</p>", notes[:notes.index("</details>")])
         self.assertNotIn("<b>15</b>", page)
 
     def test_banned_string_split_by_markup_stops_the_run(self):
@@ -324,7 +326,8 @@ class QueuePage(unittest.TestCase):
         self.assertIn("reports=1", r.stdout)
         page = self.read(self.page)
         self.assertEqual(page.count('<article class="rep"'), 1)
-        self.assertEqual(page.count("<button "), 1)
+        self.assertEqual(page.count('<button type="button" data-r='), 1)
+        self.assertEqual(page.count('<button type="button" data-d='), 1)
         self.assertNotIn('class="snap"', page)
 
     def test_old_files_outside_the_window_are_skipped_without_a_warning(self):
@@ -386,6 +389,69 @@ class QueuePage(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("--now is not an ISO time", r.stderr)
         self.assertNotIn("Traceback", r.stderr)
+
+    def tabs(self, page):
+        """The date tabs in page order, each as (date, attributes, inner HTML)."""
+        nav = re.search(r'<nav class="days"[^>]*>(.*?)</nav>', page)
+        self.assertIsNotNone(nav)
+        return [(m.group(1), dict(re.findall(r'([\w-]+)="([^"]*)"', m.group(2))), m.group(3))
+                for m in re.finditer(r'<button type="button" data-d="([^"]+)"([^>]*)>(.*?)</button>', nav.group(1))]
+
+    def test_one_tab_per_report_date_newest_first_and_selected(self):
+        self.earlier("2029-12-31", "23:30", "Evening report", counts=["oldest **30 h**"])
+        self.earlier("2030-01-01", "08:00", "Morning report")
+        self.earlier("2030-01-01", "23:30", "Evening report", items=items(1)["items"])
+        self.earlier("2030-01-02", "08:00", "Morning report")
+        r = self.run_script(items(3), name="2030-01-02-evening-items.json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("reports=5", r.stdout)
+        tabs = self.tabs(self.read(self.page))
+        self.assertEqual([date for date, _, _ in tabs], ["2030-01-02", "2030-01-01", "2029-12-31"])
+        self.assertEqual([a["aria-pressed"] for _, a, _ in tabs], ["true", "false", "false"])
+        # Each tab counts the asks open at its date's last report: 9 tonight, 3 at the 1 Jan evening report.
+        self.assertEqual([inner for _, _, inner in tabs][:2], ['Wed 2<span class="c">9</span>', 'Tue 1<span class="c">3</span>'])
+        self.assertEqual([a.get("class", "") for _, a, _ in tabs], ["", "", "old"])
+
+    def asks_on_page(self, page):
+        """Each ask of the current report as (li attributes, summary HTML, body HTML)."""
+        return re.findall(r'<li([^>]*)><details([^>]*)>\s*<summary>(.*?)</summary>\s*(.*?)\s*</details></li>', page, re.DOTALL)
+
+    def test_each_ask_is_one_line_with_the_reason_behind_why(self):
+        data = items(2)
+        data["items"][0]["title"] = "Short one"
+        self.run_script(data)
+        page = self.read(self.page)
+        rows = self.asks_on_page(page)
+        self.assertEqual(len(rows), 2)
+        for n, (li_attrs, details_attrs, summary, body) in enumerate(rows, 1):
+            self.assertEqual(details_attrs, "", "an ask starts closed, as its one line")
+            self.assertRegex(summary, rf'^<span class="n">{n}</span><span class="what"><span class="area">alpha</span>'
+                                      r'<span class="item">[^<]*</span></span><span class="mins">2 min</span>$')
+            self.assertTrue(body.startswith('<div class="more">'), body)
+            self.assertIn('<p class="rec">Say <code>yes</code>. <a href="https://example.org/t">thread</a></p>', body)
+            self.assertTrue(body.endswith('<details class="why"><summary>why</summary><p>Because.</p></details></div>'), body)
+        self.assertEqual(rows[0][0], ' class="next"')
+        self.assertIn('<span class="item">Short one</span>', rows[0][2])
+        self.assertIn("<p>Item 1 &lt;b&gt;</p>", rows[0][3])
+        self.assertIn('<span class="item">Item 2 &lt;b&gt;</span>', rows[1][2])
+        self.assertNotIn("Item 2", rows[1][3])
+        self.assertRegex(page, r"\n\.what \{[^}]*white-space: nowrap;[^}]*text-overflow: ellipsis;")
+
+    def test_each_area_is_one_line_with_the_full_text_in_a_fold(self):
+        areas = items(1)["areas"] + [{"name": "gamma", "state": "active", "text": "A long text. More.", "short": "Short line"}]
+        self.run_script(items(1, areas=areas))
+        page = self.read(self.page)
+        ul = re.search(r'<ul class="areas" aria-label="Areas">\s*(.*?)\s*</ul>', page, re.DOTALL)
+        self.assertIsNotNone(ul)
+        self.assertEqual(re.split(r"\s*\n\s*", ul.group(1)), [
+            '<li><span class="nm">alpha</span><span>Lead runs. See PR 1.</span></li>',
+            '<li><span class="nm">beta</span><span class="state hold">hold</span><span>On hold since 2030-01-01.</span></li>',
+            '<li><span class="nm">gamma</span><span>Short line</span></li>'])
+        self.assertRegex(page, r"\nul\.areas > li \{[^}]*white-space: nowrap;[^}]*text-overflow: ellipsis;")
+        fold = page[page.index("<summary>Areas in full <span>3</span></summary>"):]
+        fold = fold[:fold.index("</details>")]
+        self.assertIn('<p><b>alpha</b>: Lead runs. See <a href="https://example.org/1">PR 1</a>.</p>', fold)
+        self.assertIn("<p><b>gamma</b>: A long text. More.</p>", fold)
 
     def test_days_zero_is_refused(self):
         r = self.run_script(items(1), "--days", "0")

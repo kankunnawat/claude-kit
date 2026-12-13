@@ -4,12 +4,43 @@ import datetime
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "queue_page.py")
+
+# Runs the page's own script against a stand-in for the few DOM calls it makes, then clicks one date tab.
+TAB_CLICK = """
+const [script, reports, barIds, tabDays, day] = JSON.parse(process.argv[1]);
+const button = dataset => {
+  const attrs = {}, on = {};
+  return { dataset, offsetLeft: 0, offsetWidth: 0, on, setAttribute: (k, v) => { attrs[k] = v; },
+           getAttribute: k => attrs[k], addEventListener: (e, f) => { on[e] = f; } };
+};
+const reps = reports.map(id => ({ id, hidden: false }));
+const bars = barIds.map(r => button({ r }));
+const tabs = tabDays.map(d => button({ d }));
+const pressed = list => list.find(b => b.getAttribute("aria-pressed") === "true");
+const all = { "article.rep": reps, ".bars button": bars, ".days button": tabs };
+const one = { ".bars": () => ({ clientWidth: 0 }), ".days": () => ({}),
+              '.bars button[aria-pressed="true"]': () => pressed(bars), '.days button[aria-pressed="true"]': () => pressed(tabs) };
+globalThis.document = {
+  querySelectorAll: s => { if (!(s in all)) throw new Error("unexpected selector " + s); return all[s]; },
+  querySelector: s => { if (!(s in one)) throw new Error("unexpected selector " + s); return one[s](); },
+};
+globalThis.location = { hash: "" };
+globalThis.history = { replaceState: (a, b, h) => { location.hash = h; } };
+globalThis.addEventListener = () => {};
+globalThis.scrollTo = () => {};
+eval(script);
+const before = reps.filter(r => !r.hidden).map(r => r.id);
+tabs.find(t => t.dataset.d === day).on.click();
+console.log(JSON.stringify({ before, shown: reps.filter(r => !r.hidden).map(r => r.id), hash: location.hash,
+  bar: pressed(bars).dataset.r, tab: pressed(tabs).dataset.d }));
+"""
 
 RECORD = """# Chief of staff record, 2030-01-02
 
@@ -430,7 +461,7 @@ class QueuePage(unittest.TestCase):
             self.assertTrue(body.startswith('<div class="more">'), body)
             self.assertIn('<p class="rec">Say <code>yes</code>. <a href="https://example.org/t">thread</a></p>', body)
             self.assertTrue(body.endswith('<details class="why"><summary>why</summary><p>Because.</p></details></div>'), body)
-        self.assertEqual(rows[0][0], ' class="next"')
+        self.assertEqual([li_attrs for li_attrs, _, _, _ in rows], [' class="next"', ""])
         self.assertIn('<span class="item">Short one</span>', rows[0][2])
         self.assertIn("<p>Item 1 &lt;b&gt;</p>", rows[0][3])
         self.assertIn('<span class="item">Item 2 &lt;b&gt;</span>', rows[1][2])
@@ -452,6 +483,50 @@ class QueuePage(unittest.TestCase):
         fold = fold[:fold.index("</details>")]
         self.assertIn('<p><b>alpha</b>: Lead runs. See <a href="https://example.org/1">PR 1</a>.</p>', fold)
         self.assertIn("<p><b>gamma</b>: A long text. More.</p>", fold)
+
+    def test_opening_a_tab_shows_that_dates_last_report(self):
+        self.earlier("2030-01-01", "08:00", "Morning report")
+        self.earlier("2030-01-01", "23:30", "Evening report")
+        self.earlier("2030-01-02", "08:00", "Morning report")
+        r = self.run_script(items(1), name="2030-01-02-evening-items.json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        page = self.read(self.page)
+        script = re.search(r"<script>(.*)</script>", page, re.DOTALL).group(1)
+        reports = re.findall(r'<article class="rep" id="([^"]+)">', page)
+        bars = re.findall(r'<button type="button" data-r="([^"]+)"', page)
+        tabs = [date for date, _, _ in self.tabs(page)]
+        node = shutil.which("node")
+        self.assertIsNotNone(node, "this test runs the page script in Node; install Node")
+        out = subprocess.run([node, "-e", TAB_CLICK, json.dumps([script, reports, bars, tabs, "2030-01-01"])],
+                             capture_output=True, text=True, check=False)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(json.loads(out.stdout), {
+            "before": ["r-2030-01-02-2330"], "shown": ["r-2030-01-01-2330"], "hash": "#r-2030-01-01-2330",
+            "bar": "r-2030-01-01-2330", "tab": "2030-01-01"})
+
+    def test_link_markup_that_hides_a_banned_string_until_rendered_stops_the_run(self):
+        areas = [{"name": "alpha", "state": "active", "text": "[[Secret](a)](https://example.org)Co"}]
+        r = self.run_script(items(1, areas=areas))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("refuse: banned strings in the page: ['SecretCo']", r.stderr)
+        self.assertFalse(os.path.exists(self.page))
+        self.assertEqual(self.read(self.record), RECORD)
+
+    def test_earlier_report_that_renders_a_banned_string_is_left_off_not_fatal(self):
+        areas = [{"name": "alpha", "state": "active", "text": "[[Secret](a)](https://example.org)Co"}]
+        self.earlier("2030-01-01", "23:30", "Evening report", areas=areas)
+        r = self.run_script(items(1), name="2030-01-02-evening-items.json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("left off the page, banned strings: 2030-01-01-evening-items.json", r.stderr)
+        self.assertNotIn("r-2030-01-01-2330", self.read(self.page))
+
+    def test_one_line_area_text_is_escaped(self):
+        areas = [{"name": "alpha", "state": "active", "text": "<img onerror=x>"}]
+        r = self.run_script(items(1, areas=areas))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        page = self.read(self.page)
+        self.assertIn('<li><span class="nm">alpha</span><span>&lt;img onerror=x&gt;</span></li>', page)
+        self.assertNotIn("<img", page)
 
     def test_days_zero_is_refused(self):
         r = self.run_script(items(1), "--days", "0")

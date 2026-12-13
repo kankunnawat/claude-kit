@@ -263,6 +263,12 @@ def banned_hits(banned, d, rendered):
     return [b for b in banned if any(b in t for t in texts)]
 
 
+def page_hits(banned, page):
+    """Banned strings in rendered HTML or in the text a reader sees there (tags removed, entities unescaped)."""
+    text = html.unescape(re.sub(r"<[^>]*>", "", page))
+    return [b for b in banned if b in page or b in text]
+
+
 def rep_id(d):
     date, hm = when(d)
     return f"r-{date}-{hm.replace(':', '')}"
@@ -442,7 +448,7 @@ def load_history(current_path, cur, days, banned):
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
             print(f"warning: left off the page, not a report ({type(e).__name__}: {e}): {name}", file=sys.stderr)
             continue
-        if banned_hits(banned, d, rendered):
+        if banned_hits(banned, d, rendered) or page_hits(banned, rendered):
             print(f"warning: left off the page, banned strings: {name}", file=sys.stderr)
             continue
         out.append((name, d))
@@ -526,7 +532,7 @@ def main():
         die(f"banned strings in the current report: {hits}")
     reports = load_history(a.items, d, a.days, banned) + [d]
     page = build_page(reports, a.days)
-    hits = [b for b in banned if b in page]
+    hits = page_hits(banned, page)
     if hits:
         die(f"banned strings in the page: {hits}")
 

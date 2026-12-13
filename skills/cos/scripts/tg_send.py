@@ -10,12 +10,15 @@ right after the text as a reply to it; it must be non-empty and at most
 TELEGRAM_BOT_TOKEN line of the env file (default ~/.hermes/.env, the
 owner's one bot; override with TG_ENV). The token is never printed.
 After sending it checks that Telegram stored exactly the text sent, and
-the document's name and size.
+the document's size. Telegram may rename a document (it drops Thai vowel
+and tone marks, for example); the output then names both.
 """
 import argparse
+import http.client
 import json
 import mimetypes
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -31,7 +34,11 @@ def token(env_path):
         for line in f:
             key, _, value = line.strip().partition('=')
             if key == 'TELEGRAM_BOT_TOKEN':
-                return value.strip().strip('"').strip("'")
+                value = value.strip().strip('"').strip("'")
+                if not re.fullmatch(r'\d+:[\w-]+', value):
+                    sys.exit(f'the TELEGRAM_BOT_TOKEN line in {env_path} is not a bare token '
+                             '(digits, a colon, then letters, digits, _ or -)')
+                return value
     sys.exit(f'no TELEGRAM_BOT_TOKEN line in {env_path}')
 
 
@@ -42,9 +49,9 @@ def post(url, body, content_type, timeout):
         with urllib.request.urlopen(req, timeout=timeout) as r:
             res = json.load(r)
     except urllib.error.HTTPError as e:
-        return None, json.load(e).get('description')
+        return None, json.load(e).get('description') or f'HTTP {e.code}'
     if not res.get('ok'):
-        return None, res.get('description')
+        return None, res.get('description') or 'Telegram answered ok=false'
     return res['result'], None
 
 
@@ -84,6 +91,32 @@ def check_document(path):
     return name, size
 
 
+def send_document(base, a, reply_to, doc_name, doc_size):
+    """Send the document after the text went out. Return a problem line, or None."""
+    rerun = 'never run this again, because it would send the text twice'
+    fields = {'chat_id': a.chat, 'reply_parameters': json.dumps({'message_id': reply_to})}
+    if a.topic is not None:
+        fields['message_thread_id'] = a.topic
+    body, ctype = multipart(fields, a.document)
+    try:
+        doc, err = post(f'{base}/sendDocument', body, ctype, 120)
+    except (OSError, ValueError, http.client.HTTPException) as e:
+        return (f'text sent as message {reply_to}, but the document may or may not have gone out '
+                f'({type(e).__name__}: {e}); check the chat, and {rerun}')
+    if doc is None:
+        return f'text sent as message {reply_to}, but the document failed: {err}; {rerun}'
+    stored = doc.get('document') or {}
+    doc_link = link(a.chat, a.topic, doc['message_id'])
+    if stored.get('file_size') != doc_size:
+        return (f'document sent as message {doc["message_id"]} ({doc_link}) but Telegram stored '
+                f'{stored.get("file_size")} bytes; the file is {doc_size} bytes')
+    shown = stored.get('file_name') or doc_name
+    renamed = f' (renamed by Telegram from {doc_name})' if shown != doc_name else ''
+    print(f'sent: document {shown}{renamed}, {doc_size} bytes, as message {doc["message_id"]}, {doc_link}',
+          flush=True)
+    return None
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--chat', required=True, help='group chat id, e.g. -100123')
@@ -117,7 +150,7 @@ def main():
         fields['message_thread_id'] = a.topic
     msg, err = post(f'{base}/sendMessage', urllib.parse.urlencode(fields).encode(),
                     'application/x-www-form-urlencoded', 20)
-    if err:
+    if msg is None:
         sys.exit(f'send failed: {err}')
 
     msg_link = link(a.chat, a.topic, msg['message_id'])
@@ -129,26 +162,12 @@ def main():
         if a.topic:
             topic = (msg.get('reply_to_message') or {}).get('forum_topic_created', {}).get('name', '?')
             where = f' in topic "{topic}"'
-        print(f'sent: message {msg["message_id"]}{where}, text matches the file, {msg_link}')
+        print(f'sent: message {msg["message_id"]}{where}, text matches the file, {msg_link}', flush=True)
 
     if a.document:
-        fields = {'chat_id': a.chat, 'reply_parameters': json.dumps({'message_id': msg['message_id']})}
-        if a.topic is not None:
-            fields['message_thread_id'] = a.topic
-        body, ctype = multipart(fields, a.document)
-        doc, err = post(f'{base}/sendDocument', body, ctype, 120)
-        if err:
-            problems.append(f'text sent as message {msg["message_id"]}, but the document failed: {err}; '
-                            'never run this again, because it would send the text twice')
-        else:
-            stored = doc.get('document') or {}
-            doc_link = link(a.chat, a.topic, doc['message_id'])
-            if (stored.get('file_name'), stored.get('file_size')) != (doc_name, doc_size):
-                problems.append(f'document sent as message {doc["message_id"]} ({doc_link}) but Telegram stored '
-                                f'{stored.get("file_name")!r}, {stored.get("file_size")} bytes; '
-                                f'the file is {doc_name!r}, {doc_size} bytes')
-            else:
-                print(f'sent: document {doc_name}, {doc_size} bytes, as message {doc["message_id"]}, {doc_link}')
+        problem = send_document(base, a, msg['message_id'], doc_name, doc_size)
+        if problem:
+            problems.append(problem)
 
     if problems:
         sys.exit('\n'.join(problems))

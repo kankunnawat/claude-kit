@@ -20,7 +20,7 @@ This skill was `unblock-decisions` before 2026-11-18 and `unblock-threads`
 before 2026-11-14.
 The Hermes and Grok Bot version of this pass has the same name in
 `~/.secretary-skills`; this one uses the t3code MCP tools from a Claude Code or
-Codex session.
+Codex session, and the `t3` CLI where those tools are missing (step 1).
 Areas are listed in `cos/roster.md` of the brain repos your session's
 rules name; each row names the area's repo, its state and its manual.
 For an area whose manual has an "Unblock pass" section, read that section
@@ -45,6 +45,10 @@ The rules shared with `cos`, `lead`, `merge-agent`, `land-pr` and
   other threads. When the user runs it inside the thread that owns the
   next step (a lead for its own area, the chief of staff for the roster),
   act on that answer there instead of relaying it to yourself.
+  The reply keeps one "risks:" line, left out when it is empty: free disk
+  under the machine row's `--min-free-gib` (`capacity.sh` prints free
+  disk), each `t3` call that timed out or hung, and each PR conflict found
+  in triage, with its files.
 - **flag** (`/unblock-all flag`, or a chief of staff report). Steps 1 and 2
   only, then:
   - answer bucket 1 and act on bucket 2 as usual;
@@ -88,6 +92,27 @@ Do this before asking anything.
   Only top-level threads carry asks. Child threads belong to their parent.
   Run the same list on every linked machine (`t3_environment_links`, then
   `environmentId`); the settle sweep covers them too (owner, 2026-12-06).
+- Without the t3 MCP tools, use the `t3` CLI (`~/.t3/bin/t3`), each call
+  under `timeout 60`:
+  - There is no `t3 project list`. Take the projects from the Areas rows
+    of each roster (the folder a row names, or its repo's checkout on this
+    machine) and from each folder in `~/.t3/projects`.
+  - `t3 thread list --project <path> --json`, keeping `settled == false`
+    and `parentThreadId == null`.
+  - `t3 thread show <id> --json --messages 3` for each kept thread: read
+    its last messages and `.thread.pendingRequestCount`.
+  - The CLI cannot read or answer a pending request: link the thread. It
+    cannot settle: list the threads that pass the done test as "looks
+    finished". It reads this machine only: each linked machine
+    (`t3 environment list`) is not covered, and so is any project that no
+    row or folder names.
+- Also read these sources where this session has a tool for them; a source
+  with no tool, or whose call fails, is not covered:
+  - cloud Claude Code sessions: `list_sessions` from the Claude Code remote
+    tools, keeping `status_bucket` `blocked` or `failed`;
+  - Cowork sessions: the same `list_sessions` with tags `cowork-local` and
+    `cowork-remote`;
+  - Duet tasks and channels, through a Duet tool.
 - Also read every thread a roster row names as lead or holder, whether it
   is settled or not (owner, 2026-12-08).
 - For each top-level thread, read the tail: `t3_thread_read` with
@@ -137,6 +162,10 @@ Do this before asking anything.
 - Count what each source returned before you triage. A source that returns
   nothing (no threads, no to-dos, no PRs) is re-read once another way before
   you treat it as empty.
+- Name each source you could not read (no tool, an error, a timeout, a
+  machine that did not answer) in one "not covered:" line of the reply, in
+  both modes. After a partial sweep, never write "nothing needs you": say
+  what the sweep found, and keep the "not covered:" line.
 
 ## 2. Triage each ask
 
@@ -150,7 +179,14 @@ Follow "Present one batch" in the same file.
 
 As soon as the user answers:
 
-- Send each answer with `t3_thread_send` (mode `auto`) to the thread that owns
+- Just before each send, read the target thread's `pendingRequestCount`
+  again (`t3_thread_list`, or `t3 thread show <id> --json`; the CLI thread
+  list has no such field). When it is above 0, do not send: the thread
+  takes the message as the answer to its pending question, which can be a
+  merge approval. Link the thread for the user instead. Answering through
+  `t3_pending_request`, where step 1 allows it, is a separate path.
+- Send each answer with `t3_thread_send` (mode `auto`), or
+  `t3 thread send <id> -` with the message on stdin, to the thread that owns
   the next step. When a lead or another coordinating thread
   runs the workers, send to it, not to its workers. Tell it about
   anything you changed in its workers' threads (settles, closed to-dos).

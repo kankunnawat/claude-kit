@@ -19,22 +19,54 @@ test).
 """
 import os
 import re
+import shutil
 import sys
+import tempfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 STAMP = re.compile(r"^- (\d{4}-\d{2}-\d{2}) \d{2}:\d{2}Z ")
 
 
+def log_bounds(lines):
+    heading = next((i for i, line in enumerate(lines) if line.rstrip() == "## Log"), None)
+    if heading is None:
+        return None, len(lines)
+    end = next((i for i in range(heading + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+    return heading, end
+
+
+def append_line(record: Path, line: str) -> None:
+    with record.open(newline="") as handle:
+        lines = handle.readlines()
+    heading, end = log_bounds(lines)
+    if heading is None or end == len(lines):
+        if lines and not lines[-1].endswith(("\n", "\r")):
+            line = "\n" + line
+        with record.open("a") as handle:
+            handle.write(line)
+        return
+
+    # Keep the blank separator with the following section.
+    while end > heading + 1 and not lines[end - 1].strip():
+        end -= 1
+    lines.insert(end, line)
+    record = record.resolve()
+    with tempfile.TemporaryDirectory(dir=record.parent) as scratch:
+        temp = Path(scratch) / record.name
+        temp.write_text("".join(lines))
+        shutil.copymode(record, temp)
+        os.replace(temp, record)
+
+
 def rotate(record: Path, days: int) -> int:
     today = date.fromisoformat(os.environ.get("COS_LOG_TODAY") or datetime.now(timezone.utc).date().isoformat())
     cutoff = (today - timedelta(days=days)).isoformat()
     lines = record.read_text().splitlines(keepends=True)
-    heading = next((i for i, line in enumerate(lines) if line.rstrip() == "## Log"), None)
+    heading, end = log_bounds(lines)
     if heading is None:
         print(f"no Log heading in {record}", file=sys.stderr)
         return 2
-    end = next((i for i in range(heading + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
     keep, moved, entry = lines[: heading + 1], {}, None
     for line in lines[heading + 1 : end]:
         match = STAMP.match(line)
@@ -106,8 +138,7 @@ def main() -> int:
             print(f"banned pattern in log line, nothing written: {', '.join(hits)}", file=sys.stderr)
             return 3
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%MZ")
-    with record.open("a") as handle:
-        handle.write(f"- {stamp} {text}\n")
+    append_line(record, f"- {stamp} {text}\n")
     print(stamp)
     return 0
 

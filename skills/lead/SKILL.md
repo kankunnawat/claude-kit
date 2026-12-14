@@ -76,8 +76,22 @@ A lead whose area is put on hold gives status only: no launches, no asks.
    Then run `scripts/capacity.sh` with this machine's
    flags from the roster, plus `--quiet-hours` inside the roster's quiet
    hours and any stricter flags the area's manual names. Start at most the `slots` it prints at this
-   wake. With queued work and room for three, start three. With `slots=0`,
-   start nothing; the next worker report is the wake that tries again.
+   wake. With queued work and room for three, start three. With `slots=0`
+   here and no room on another machine (next lines), start nothing; the
+   next worker report is the wake that tries again.
+   When another row of the roster's Machines table has a `T3
+   environment`, read that machine too: call `t3_environment_read` with
+   that id, save the answer with the Write tool as `machine-<name>.json`
+   in the local folder, and run `scripts/capacity.sh --machine-json
+   <file>` with that row's flags plus the same `--quiet-hours` and area
+   flags. A machine that does not answer has no slots. Count each start
+   of this wake against the slots of its machine, because a new reading
+   does not show a session that just started. Start each session on the machine
+   with more slots left, this one on a tie, only when that machine's
+   `Takes` column allows the session and its `Lacks` column holds nothing
+   the session needs ([references/sessions.md](references/sessions.md),
+   "Another machine"). With `slots=0` on both, start nothing. Work then
+   waits until a machine has room.
    With `night_mode=on`, list each ask in "Open owner asks" as usual, so
    it counts, and state it in this thread's last message, where the
    morning report's flag pass reads it. Send no question and no ping
@@ -92,6 +106,9 @@ A lead whose area is put on hold gives status only: no launches, no asks.
    provider passes it with `--provider` and `--model`; `default` in that
    column means omit `--provider`. In watch mode the worker opens
    the PR the way the repo's own close-out says.
+   On another machine, run it with `--on <machine> --machine-json <file>`,
+   start the session at once with `t3_thread_launch` and the fields it
+   prints, then run it again with `--started <thread id>`.
 4. **Capture before review** for any change the owner can see. A text
    review passes defects a screenshot shows.
 5. **Review.** First run the repo's own tier tool, from its PR gate
@@ -157,11 +174,13 @@ Every wake is a tick.
    on the owner's "resume", trash the hold file. A worker report that
    arrives on hold gets one Log line and no reply to the worker.
 2. **Verify.** Fetch the trunk. Read the live state of the area's open PRs
-   and running sessions. Never act on the record alone.
+   and running sessions, on every machine this lead launched on. Never act
+   on the record alone.
    Keep it cheap: ask `gh` only for the fields the step needs, and read a
    worker's report line and report file, not its thread. Read the thread
    only when the report is missing or odd: one item, at most 800
-   characters.
+   characters. A session on another machine has no report file here:
+   read its whole final reply.
 3. **Act.** The smallest set of moves that unblocks the most, inside the
    machine budget. Then settle each scout, worker, reviewer, fix-round,
    merge-agent and proof-run thread this lead launched, as soon as its
@@ -201,8 +220,11 @@ A lead keeps its state where a new session, on any machine, can pick it up.
   CURRENT STATE changes, not at every tick.
 - **Local:** briefs, review reports, captures and the list of worker
   thread ids go in a folder on this machine, which the area file names.
-  Thread ids mean nothing on another machine and stay out of the area
-  file. A manual may name its own record
+  Thread ids of sessions on this machine mean nothing on another machine
+  and stay out of the area file. A session on another linked machine is
+  the exception: CURRENT STATE lists its machine and thread id until its
+  report is recorded, because the t3 tools reach it from every linked
+  machine. A manual may name its own record
   home; then use that.
 - Worker reports go to the area's inbox when its manual names one,
   otherwise to this thread.
@@ -230,11 +252,14 @@ settled.
 
 - `scripts/capacity.sh` prints `slots=N`, the readings behind it and
   `night_mode=on|off`. It reads the whole machine, so every area shares
-  one budget.
+  one budget. `--machine-json <file>` reads another machine from its
+  `t3_environment_read` answer instead.
   `scripts/test-capacity.sh` checks it against recorded readings.
 - `scripts/cos-launch.sh` starts a session. It calls `capacity.sh` and
   refuses when there is no room. Run it with `--dry-run` first when the
-  brief or the machine state is new.
+  brief or the machine state is new. With `--on` it starts nothing and
+  prints the `t3_thread_launch` fields for the other machine.
+  `scripts/test-cos-launch.sh` checks it with a fake t3 and ledger.
 - `scripts/cos-log.py <record> <text-file>` appends one timed Log line.
   `--rotate <record> [days]` moves Log lines older than seven days, or
   `days`, to a monthly archive beside the record.

@@ -262,7 +262,9 @@ this thread. Each run:
    lead has finished another item.
    With more than three active areas, add the over-three line of "Areas".
 5. Add the queue.
-6. Add this machine's budget line from `../lead/scripts/capacity.sh`, and
+6. Add this machine's budget line from `../lead/scripts/capacity.sh`, one
+   line for each other machine with a T3 environment in the roster (its
+   `t3_environment_read` answer through `capacity.sh --machine-json`), and
    any work that has waited through a report as "waiting for the machine".
 7. In the morning, add one job-health line (Kan, 2026-12-01): each
    scheduled job whose last run failed, by name, from `launchctl list`

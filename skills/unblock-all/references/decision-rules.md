@@ -23,12 +23,14 @@ Put every ask in exactly one bucket:
    running a capture or a re-check, queueing, closing a to-do whose target is
    gone, opening a feature branch and a PR for approved work where the
    user's rules let agents open PRs (it stops at the open PR), closing a
-   ticket, task or row that merged work or a later item replaced, when a
-   written standing approval allows it and this session owns that tracker
-   write (see "Authority", and "Tracker writes after a merge" under "Who
-   owns what", in [the owner contract](owner-contract.md); never closing a
-   PR or deleting data). A session that does not own the write tells the
-   area's lead; in an area with no lead, it lists the close for the user.
+   ticket, task or row whose work merged or that a later item replaced,
+   when a written standing approval allows it and this session owns that
+   tracker write (see "Authority", and "Tracker writes after a merge" under
+   "Who owns what", in [the owner contract](owner-contract.md); never
+   closing a PR or deleting data).
+   If no session owns the close, list it for the user.
+   If another session owns it, tell the area's lead.
+   If you are that lead or the area has none, list it for the user instead.
    Decide, tell the thread, and list the call in one line of the user
    reply.
 3. **The user's decision.** Product scope, architecture, anything written to an

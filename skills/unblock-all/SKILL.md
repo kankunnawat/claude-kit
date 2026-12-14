@@ -164,7 +164,7 @@ As soon as the user answers:
   arrived; otherwise write "in this pass".
 - Log each decision once in the area's decision record, as "Log the
   answer" in [the decision rules](references/decision-rules.md) says, and
-  give the lead its number, so it does not log it again.
+  give the lead the line's time stamp, so it does not log it again.
 - Keep one area's content out of another area's record.
 - A decision that becomes a standing rule goes into the project's
   standing-decision index when that file is in your write scope; otherwise list

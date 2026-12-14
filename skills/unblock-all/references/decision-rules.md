@@ -137,8 +137,14 @@ Unless the manual names its own tool, append with
 It appends at the end of the file, where the Log section is. The line
 names the thread, the question in a few words, the
 answer, and who decided: the user, in their words, or the standing
-decision you cited. When `cos-log.py` exits 3, a word in the record's
-banned list matched: reword the line without it, and never edit the list.
+decision you cited.
+
+When `cos-log.py` exits 3, the line matched a pattern in the record's banned list.
+First check that the item belongs in this record and brain.
+If it does not, log the decision in the right record and brain.
+If both are right, reword the line only if the match is a name you can drop.
+Otherwise, leave the line out and name it in your reply as not logged.
+Never edit the banned list.
 When it exits 2 with "record not found", leave the record alone and name
 the line in your reply as not logged, so the session that keeps the
 record can add it.

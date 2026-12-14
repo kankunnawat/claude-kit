@@ -129,8 +129,9 @@ Do this before asking anything.
   - Duet tasks and channels, through a Duet tool.
 - An ask from a `list_sessions` row or a Duet task goes in bucket 5 in
   both modes: link it for the user to answer there, with the answer that a
-  standing decision or your own call gives. This skill sends nothing to
-  those sessions.
+  standing decision or your own call gives. When it fails the bucket 6
+  test, name the evidence it lacks in the same line. This skill sends
+  nothing to those sessions.
 - Also read every thread a roster row names as lead or holder, whether it
   is settled or not (owner, 2026-12-08).
 - For each top-level thread, read the tail: `t3_thread_read` with

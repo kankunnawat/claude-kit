@@ -57,14 +57,15 @@ A rule that two of them need lives here, once.
 - Approval covers the exact action, target and scope named. Ask for items
   by key.
 - **A send can answer a pending question.** Just before any
-  `t3_thread_send` or `t3 thread send`, read the target thread's
-  `pendingRequestCount` again (`t3_thread_list`, or
-  `t3 thread show <id> --json`; the CLI thread list has no such field).
-  When it is above 0, do not send: the thread takes the message as the
-  answer to its pending question, which can be a merge approval. Link the
-  thread for the owner instead, and say "not sent yet: <thread> waits on
-  its own question". Answering through `t3_pending_request`, where a
-  skill allows it, is a separate path.
+  `t3_thread_send` or `t3 thread send`, read the target thread again with
+  `t3_thread_read` (`limit` 1) or `t3 thread show <id> --json`, and check
+  `.thread.pendingRequestCount`. Thread list rows do not carry it. When
+  the count is above 0, or the read fails or lacks the field, do not
+  send: `t3 thread send` gives a waiting thread the message as the answer
+  to its question, which can be a merge approval. Link the thread for the
+  owner instead, and say "not sent yet: <thread> waits on its own
+  question". Answering through `t3_pending_request`, where a skill allows
+  it, is a separate path.
 - **Asking the owner to land a PR** (owner, 2026-12-06). When the merge
   guard lets an agent merge the PR, any clear yes to the ask that names it
   ("go", "approve", "yes") is the approval; relay it. Never ask the owner

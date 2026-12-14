@@ -31,7 +31,9 @@ id> "<fixed report line>"
 On another machine (`cos-launch.sh --on`), replace the "End with exactly one
 message" line and the `t3 thread send` command after it with
 `End with the report line as your final reply, then stop.` From there,
-`t3 thread send` cannot reach this machine. Local paths mean nothing there
+`t3 thread send` cannot reach this machine. The script refuses a brief
+without that exact line, and one that still holds a send command. Local
+paths mean nothing there
 either. Paste a local file the session must read into the brief, and have it
 put a report file's content in its final reply, above the report line. The lead
 saves that content to the record folder. The "Machine rule" line uses that

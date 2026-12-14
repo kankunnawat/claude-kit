@@ -44,13 +44,18 @@ linked machine.
   `message`, `environmentId` from the roster and `projectId` from
   `t3_project_list` on that machine. Never use `delegate_task` there. On
   a linked machine it runs in the owner's own checkout. When the launch
-  fails or its reply is lost, retry once with the same `clientRequestId`.
-  Before starting the session anywhere else, look for its title in
-  `t3_thread_list` on that machine. A thread that is there gets step 3.
+  fails or its reply is lost, call it once more with the same
+  `clientRequestId`, as the tool asks, so a lost start is not doubled.
+  Never take a thread as this session's by its title: another thread can
+  have the same one. When that call fails too, log the failure with its
+  `clientRequestId` and start nothing more for it this wake. The next
+  start of that work runs step 1 again and calls with the old
+  `clientRequestId`.
 - Step 3: run the step 1 command again with `--started <threadId>`, the
   thread id the launch returned. It opens the ledger row and writes the
-  log line with the machine and thread id, which the area's next lead
-  needs.
+  log line with the machine and thread id. List the machine and thread id
+  in the area file's CURRENT STATE until the report is recorded, so the
+  area's next lead finds the session from any machine.
 - The session always gets a new worktree there, from the `--worktree` sha
   or origin's default branch, so it never touches the owner's own
   checkout. The script refuses an implement start whose brief does not
@@ -60,10 +65,11 @@ linked machine.
   once when its first run ends, best effort. The tick's Verify step reads
   the sessions this lead runs on that machine at every wake. After a lost
   wake, the report waits for this lead's next wake, such as an owner
-  message, a relayed answer or another worker's report. Read the reply with `t3_thread_read`, its
-  `environmentId` and thread id. When the area's manual names an inbox,
-  send that report there with `t3 thread send`. A lead that takes over
-  finds the thread id in the log.
+  message, a relayed answer or another worker's report. Read the whole
+  final reply with `t3_thread_read`, its `environmentId` and thread id.
+  When the area's manual names an inbox, send that report there with
+  `t3 thread send`. A lead that takes over finds the machine and thread
+  id in CURRENT STATE.
 - Keep on this machine: a merge agent or merge lane, work whose captures
   the lead reads from its local folder, and work under another account.
   For brief paths and report files, see the note under "Lines every brief

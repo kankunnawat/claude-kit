@@ -27,7 +27,7 @@
 # with t3_thread_launch (delegate_task cannot give a session on a linked
 # machine its own worktree), then runs the same command again with --started
 # and the thread id it returned: that run opens the ledger row and writes the
-# log line, and reads no budget. Such a session always gets a new worktree
+# log line, and reads no budget or brief. Such a session always gets a new worktree
 # there, from the --worktree sha or origin's default branch; an implement
 # start needs --worktree with a sha that origin already has and that the
 # brief names; the brief ends with the report as its final reply, because
@@ -63,7 +63,7 @@ done
 fail() { echo "cos-launch: $1" >&2; exit 1; }
 
 [ -n "$title" ] && [ -n "$bucket" ] && [ -n "$task" ] || fail "--title, --bucket and --task are required"
-[ -s "$brief" ] || fail "brief missing or empty: $brief"
+[ -n "$started" ] || [ -s "$brief" ] || fail "brief missing or empty: $brief"
 [ -f "$record" ] || fail "record not found: $record"
 case "$bucket" in implement|review) ;; *) fail "bucket must be implement or review" ;; esac
 [ "$repo_set" -eq 1 ] || fail "--repo is required: the area checkout or the lane's worktree"
@@ -87,25 +87,35 @@ if [ -z "$on" ] && [ "$bucket" = implement ] && [ -z "$worktree" ] &&
   [ "$(git -C "$repo" rev-parse --path-format=absolute --git-dir)" = "$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir)" ]; then
   fail "--repo is the shared checkout; an implement lane needs its own worktree"
 fi
-brief=$(cd "$(dirname "$brief")" && pwd -P)/$(basename "$brief")
+[ -n "$started" ] || brief=$(cd "$(dirname "$brief")" && pwd -P)/$(basename "$brief")
 record=$(cd "$(dirname "$record")" && pwd -P)/$(basename "$record")
+# The machine is chosen with --on; a reading after -- would replace its budget.
+for flag in ${capacity_flags[@]+"${capacity_flags[@]}"}; do
+  case "$flag" in
+    --machine-json|--machine-json=*) fail "--machine-json goes before --, with --on; after -- it would replace the machine's budget" ;;
+  esac
+done
 if [ -n "$on" ] || [ -n "$machine_json" ] || [ -n "$started" ]; then
   [ -n "$on" ] && [ -n "$machine_json" ] || fail "--on and --machine-json go together, and --started needs both"
   [ "$provider" != claudeWork ] || fail "claudeWork sessions stay on this machine"
   [ "$dry" -eq 0 ] || [ -z "$started" ] || fail "--started records a session that runs; it does not go with --dry-run"
   # A session that already runs is recorded whatever changed since the start.
   if [ -z "$started" ]; then
-    if grep -q 'End with exactly one message' "$brief" || grep -q 't3/bin/t3 thread send' "$brief"; then
+    report_line='End with the report line as your final reply, then stop.'
+    if grep -q 'End with exactly one message' "$brief" || grep -q 't3/bin/t3 thread send' "$brief" ||
+      grep -Eq "t3 thread send[[:space:]]+[^[:space:]]+[[:space:]]+[\"']" "$brief"; then
       fail "brief for $on ends with a t3 thread send, which cannot reach this machine; end it with the report as the final reply"
     fi
-    grep -q 'final reply' "$brief" || fail "brief for $on has no report line (the report as the final reply)"
+    grep -qF "$report_line" "$brief" || fail "brief for $on lacks the report line: $report_line"
     if [ "$bucket" = implement ] && [ -z "$worktree" ]; then
       fail "an implement start on $on needs --worktree with a full sha that origin has"
     fi
     if [ -n "$worktree" ]; then
       grep -qF "$worktree" "$brief" || fail "brief for $on does not name $worktree; name the sha the session starts from"
+      # Refresh first: a cached origin branch may be gone from origin.
+      git -C "$repo" fetch --quiet --prune origin 2> /dev/null || fail "could not fetch origin in $repo; $on starts from origin"
       [ -n "$(git -C "$repo" branch -r --list 'origin/*' --contains "$worktree" 2> /dev/null)" ] ||
-        fail "origin has no branch with $worktree (fetch first if it was sent from elsewhere); $on starts from origin"
+        fail "origin has no branch with $worktree; $on starts from origin"
     fi
     base="$worktree"
     if [ -z "$base" ]; then

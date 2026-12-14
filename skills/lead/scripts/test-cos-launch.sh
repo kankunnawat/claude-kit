@@ -37,6 +37,9 @@ printf 'Scout brief.\nEnd with the report line as your final reply, then stop.\n
 printf 'Scout brief.\nEnd with exactly one message:\n~/.t3/bin/t3 thread send x "done"\n' > "$T/local-brief.md"
 printf 'Review a change that drops t3 thread send from a brief.\nEnd with the report line as your final reply, then stop.\n' > "$T/mention-brief.md"
 printf 'Scout brief.\nWhen done, send one message:\n~/.t3/bin/t3 thread send abc "done"\nYour final reply is short.\n' > "$T/reworded-brief.md"
+printf 'Scout brief.\nUse t3 thread send example "done" and keep your final reply short.\n' > "$T/short-send-brief.md"
+printf 'Scout brief.\nPut the report in your final reply.\n' > "$T/loose-brief.md"
+: > "$T/empty-brief.md"
 printf '%s' '{"machine":{"pressure":{"memory":"none","cpu":"none"},"cpuCount":8,"cpuUsedPercent":25,"memoryAvailableGb":6.3,"memoryTotalGb":17.2,"diskFreeGb":102.5}}' > "$T/calm.json"
 printf '%s' '{"machine":{"pressure":{"memory":"elevated","cpu":"severe"},"cpuCount":8,"cpuUsedPercent":100,"memoryAvailableGb":4.1,"memoryTotalGb":17.2,"diskFreeGb":101.9}}' > "$T/busy.json"
 
@@ -70,11 +73,25 @@ c "remote brief with a reworded send line refuses" fail "cannot reach this machi
   --brief "$T/reworded-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json"
 c "remote brief with t3 thread send refuses" fail "cannot reach this machine" -- \
   --brief "$T/local-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json"
+c "remote brief with a short send command refuses" fail "cannot reach this machine" -- \
+  --brief "$T/short-send-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json"
+c "remote brief without the exact report line refuses" fail "lacks the report line" -- \
+  --brief "$T/loose-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json"
+c "local start with a reading after -- refuses" fail "goes before --" -- \
+  --brief "$T/local-brief.md" --bucket review -- --machine-json "$T/calm.json"
+c "remote start with a second reading after -- refuses" fail "goes before --" -- \
+  --brief "$T/remote-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/busy.json" -- --machine-json "$T/calm.json"
 c "remote implement without a sha refuses" fail "needs --worktree" -- \
   --brief "$T/remote-brief.md" --bucket implement --on Kans-MacBook-Pro --machine-json "$T/calm.json"
 c "remote brief that does not name the sha refuses" fail "does not name $on_origin" -- \
   --brief "$T/remote-brief.md" --bucket implement --worktree "$on_origin" --on Kans-MacBook-Pro --machine-json "$T/calm.json"
 c "remote sha origin lacks refuses" fail "origin has no branch with $local_only" -- \
+  --brief "$T/brief-$local_only.md" --bucket implement --worktree "$local_only" --on Kans-MacBook-Pro --machine-json "$T/calm.json"
+# A branch deleted on origin still shows here until a fetch prunes it.
+git -C "$T/repo" push -q origin "$local_only:refs/heads/temp" 2> /dev/null
+git -C "$T/repo" fetch -q origin
+git -C "$T/origin.git" branch -q -D temp
+c "remote sha on a branch origin deleted refuses" fail "origin has no branch with $local_only" -- \
   --brief "$T/brief-$local_only.md" --bucket implement --worktree "$local_only" --on Kans-MacBook-Pro --machine-json "$T/calm.json"
 c "remote claudeWork refuses" fail "claudeWork sessions stay on this machine" -- \
   --brief "$T/remote-brief.md" --bucket review --provider claudeWork --on Kans-MacBook-Pro --machine-json "$T/calm.json"
@@ -119,6 +136,15 @@ if [ "$code" -eq 0 ] && [ ! -e "$T/t3-called" ] && printf '%s\n' "$out" | grep -
   echo "  ok   remote --started opens the ledger row and logs the thread"
 else
   echo "  FAIL remote --started: exit $code, out: $out, record: $(tail -n 1 "$T/record.md")"; fails=$((fails+1))
+fi
+
+# --started records a running session even when its brief was emptied since.
+out=$(launch --brief "$T/empty-brief.md" --bucket review --on Kans-MacBook-Pro \
+  --machine-json "$T/calm.json" --started mcp:launch:def); code=$?
+if [ "$code" -eq 0 ] && grep -q 'Started "scout-x" on Kans-MacBook-Pro thread mcp:launch:def (ledger L-1). Task: scout x$' "$T/record.md"; then
+  echo "  ok   remote --started records with an empty brief"
+else
+  echo "  FAIL remote --started with an empty brief: exit $code, out: $out"; fails=$((fails+1))
 fi
 
 # A local start still runs t3 thread start and logs as before.

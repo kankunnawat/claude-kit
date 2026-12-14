@@ -179,7 +179,8 @@ Every wake is a tick.
    Keep it cheap: ask `gh` only for the fields the step needs, and read a
    worker's report line and report file, not its thread. Read the thread
    only when the report is missing or odd: one item, at most 800
-   characters.
+   characters. A session on another machine has no report file here:
+   read its whole final reply.
 3. **Act.** The smallest set of moves that unblocks the most, inside the
    machine budget. Then settle each scout, worker, reviewer, fix-round,
    merge-agent and proof-run thread this lead launched, as soon as its
@@ -219,8 +220,11 @@ A lead keeps its state where a new session, on any machine, can pick it up.
   CURRENT STATE changes, not at every tick.
 - **Local:** briefs, review reports, captures and the list of worker
   thread ids go in a folder on this machine, which the area file names.
-  Thread ids mean nothing on another machine and stay out of the area
-  file. A manual may name its own record
+  Thread ids of sessions on this machine mean nothing on another machine
+  and stay out of the area file. A session on another linked machine is
+  the exception: CURRENT STATE lists its machine and thread id until its
+  report is recorded, because the t3 tools reach it from every linked
+  machine. A manual may name its own record
   home; then use that.
 - Worker reports go to the area's inbox when its manual names one,
   otherwise to this thread.

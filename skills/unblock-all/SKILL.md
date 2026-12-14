@@ -108,8 +108,9 @@ Do this before asking anything.
     its last messages and `.thread.pendingRequestCount`. CLI messages carry
     no time, so a thread counts as "you are in it" only when its newest
     message has role `user` and its `updatedAt` is under 15 minutes old.
-  - The CLI cannot read or answer a pending request: link the thread. It
-    cannot settle: list the threads that pass the done test as "looks
+  - The CLI cannot show a pending request's question or pick its options.
+    Link the thread. The CLI cannot settle threads.
+    List the threads that pass the done test as "looks
     finished". It reads this machine only: each linked machine
     (`t3 environment list`) is not covered, and so is any project that no
     row, folder or named thread leads to.

@@ -22,7 +22,7 @@ Put every ask in exactly one bucket:
    not reserved to the user: retry order, which of two equivalent approaches,
    running a capture or a re-check, queueing, closing a to-do whose target is
    gone, opening a feature branch and a PR for approved work where the
-   owner's rules let agents open PRs (it stops at the open PR), closing a
+   user's rules let agents open PRs (it stops at the open PR), closing a
    ticket, task or row that merged work or a later item replaced when a
    written standing approval allows it (see "Authority" in
    [the owner contract](owner-contract.md); never closing a PR or deleting
@@ -40,8 +40,8 @@ Put every ask in exactly one bucket:
 5. **Action for the user.** A review, a click in a UI, a setting only they can
    change. List it with the exact place to go; it is not a question.
    A secret a thread needs is in this bucket: the user enters it on that
-   machine, in the thread's own secret form or a file read with `read -rs`,
-   never in a message.
+   machine, in the thread's own secret form or by typing it into a file
+   with `read -rs`, never in a message.
 6. **Not ready to ask.** The ask rests on a claim nobody has measured or
    checked. Send it back to its thread for the measurement. It reaches the
    user only with the evidence attached. A review of a change the user can
@@ -130,8 +130,9 @@ the decision already. "Once" is per record: a session's own progress
 record (step 5 of `unblock-all`) is separate, and when it is the same file
 the one line is enough.
 Unless the manual names its own tool, append with
-[`cos-log.py`](../../lead/scripts/cos-log.py) `<record> <text-file>`. It appends at the end of the file, where the Log
-section is. The line names the thread, the question in a few words, the
+[`cos-log.py`](../../lead/scripts/cos-log.py) `<record> <text-file>`.
+It appends at the end of the file, where the Log section is. The line
+names the thread, the question in a few words, the
 answer, and who decided: the user, in their words, or the standing
 decision you cited. When `cos-log.py` exits 3, a word in the record's
 banned list matched: reword the line without it, and never edit the list.

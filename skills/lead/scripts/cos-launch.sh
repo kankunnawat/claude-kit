@@ -93,22 +93,25 @@ if [ -n "$on" ] || [ -n "$machine_json" ] || [ -n "$started" ]; then
   [ -n "$on" ] && [ -n "$machine_json" ] || fail "--on and --machine-json go together, and --started needs both"
   [ "$provider" != claudeWork ] || fail "claudeWork sessions stay on this machine"
   [ "$dry" -eq 0 ] || [ -z "$started" ] || fail "--started records a session that runs; it does not go with --dry-run"
-  if grep -q 'End with exactly one message' "$brief"; then
-    fail "brief for $on ends with a t3 thread send, which cannot reach this machine; end it with the report as the final reply"
-  fi
-  grep -q 'final reply' "$brief" || fail "brief for $on has no report line (the report as the final reply)"
-  if [ "$bucket" = implement ] && [ -z "$worktree" ]; then
-    fail "an implement start on $on needs --worktree with a full sha that origin has"
-  fi
-  if [ -n "$worktree" ]; then
-    grep -qF "$worktree" "$brief" || fail "brief for $on does not name $worktree; name the sha the session starts from"
-    [ -n "$(git -C "$repo" branch -r --list 'origin/*' --contains "$worktree" 2> /dev/null)" ] ||
-      fail "origin has no branch with $worktree (fetch first if it was sent from elsewhere); $on starts from origin"
-  fi
-  base="$worktree"
-  if [ -z "$base" ]; then
-    base=$(git -C "$repo" symbolic-ref --quiet --short refs/remotes/origin/HEAD) ||
-      fail "origin has no default branch here; run git remote set-head origin --auto in $repo"
+  # A session that already runs is recorded whatever changed since the start.
+  if [ -z "$started" ]; then
+    if grep -q 'End with exactly one message' "$brief" || grep -q 't3/bin/t3 thread send' "$brief"; then
+      fail "brief for $on ends with a t3 thread send, which cannot reach this machine; end it with the report as the final reply"
+    fi
+    grep -q 'final reply' "$brief" || fail "brief for $on has no report line (the report as the final reply)"
+    if [ "$bucket" = implement ] && [ -z "$worktree" ]; then
+      fail "an implement start on $on needs --worktree with a full sha that origin has"
+    fi
+    if [ -n "$worktree" ]; then
+      grep -qF "$worktree" "$brief" || fail "brief for $on does not name $worktree; name the sha the session starts from"
+      [ -n "$(git -C "$repo" branch -r --list 'origin/*' --contains "$worktree" 2> /dev/null)" ] ||
+        fail "origin has no branch with $worktree (fetch first if it was sent from elsewhere); $on starts from origin"
+    fi
+    base="$worktree"
+    if [ -z "$base" ]; then
+      base=$(git -C "$repo" symbolic-ref --quiet --short refs/remotes/origin/HEAD) ||
+        fail "origin has no default branch here; run git remote set-head origin --auto in $repo"
+    fi
   fi
   capacity_flags=(--machine-json "$machine_json" ${capacity_flags[@]+"${capacity_flags[@]}"})
 else
@@ -157,12 +160,13 @@ if [ -n "$on" ]; then
   request="cos-$title-$(date -u +%Y%m%dT%H%M%S)"
   jq -cn --arg title "$title" --arg provider "$provider" --arg model "$model" \
     --argjson options "$options" --arg base "$base" --arg request "$request" \
-    '{title: $title, clientRequestId: $request, message: "the brief file, word for word",
+    --rawfile message "$brief" \
+    '{title: $title, clientRequestId: $request, message: $message,
       modelSelection: {instanceId: $provider, model: $model, options: $options},
       workspaceStrategy: {type: "worktree", baseRef: $base, startFromOrigin: true},
       notifyOnCompletion: true}' |
     sed 's/^/launch=/'
-  echo "next: t3_thread_launch with these fields, plus environmentId (the roster's T3 environment for $on) and projectId (this repo's project there, from t3_project_list); on a failure or a lost reply, retry once with the same clientRequestId; then run this command again with --started <the threadId it returns>"
+  echo "next: t3_thread_launch with these fields as printed (message is the brief), plus environmentId (the roster's T3 environment for $on) and projectId (this repo's project there, from t3_project_list); on a failure or a lost reply, retry once with the same clientRequestId; then run this command again with --started <the threadId it returns>"
   exit 0
 fi
 

@@ -36,6 +36,7 @@ printf '# Record\n\n## Log\n' > "$T/record.md"
 printf 'Scout brief.\nEnd with the report line as your final reply, then stop.\n' > "$T/remote-brief.md"
 printf 'Scout brief.\nEnd with exactly one message:\n~/.t3/bin/t3 thread send x "done"\n' > "$T/local-brief.md"
 printf 'Review a change that drops t3 thread send from a brief.\nEnd with the report line as your final reply, then stop.\n' > "$T/mention-brief.md"
+printf 'Scout brief.\nWhen done, send one message:\n~/.t3/bin/t3 thread send abc "done"\nYour final reply is short.\n' > "$T/reworded-brief.md"
 printf '%s' '{"machine":{"pressure":{"memory":"none","cpu":"none"},"cpuCount":8,"cpuUsedPercent":25,"memoryAvailableGb":6.3,"memoryTotalGb":17.2,"diskFreeGb":102.5}}' > "$T/calm.json"
 printf '%s' '{"machine":{"pressure":{"memory":"elevated","cpu":"severe"},"cpuCount":8,"cpuUsedPercent":100,"memoryAvailableGb":4.1,"memoryTotalGb":17.2,"diskFreeGb":101.9}}' > "$T/busy.json"
 
@@ -65,6 +66,8 @@ c "remote brief that mentions t3 thread send is accepted" 0 "dry run: nothing st
   --brief "$T/mention-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json" --dry-run
 c "--started with --dry-run refuses" fail "does not go with --dry-run" -- \
   --brief "$T/remote-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json" --started mcp:x --dry-run
+c "remote brief with a reworded send line refuses" fail "cannot reach this machine" -- \
+  --brief "$T/reworded-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json"
 c "remote brief with t3 thread send refuses" fail "cannot reach this machine" -- \
   --brief "$T/local-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json"
 c "remote implement without a sha refuses" fail "needs --worktree" -- \
@@ -91,7 +94,8 @@ fields=$(printf '%s\n' "$out" | sed -n 's/^launch=//p')
 if [ "$code" -eq 0 ] && [ ! -e "$T/t3-called" ] && [ "$(cat "$T/record.md")" = "$before" ] &&
   ! printf '%s\n' "$out" | grep -q '^ledger=' &&
   [ "$(printf '%s' "$fields" | jq -r '[.workspaceStrategy.type, .workspaceStrategy.baseRef, .workspaceStrategy.startFromOrigin, .modelSelection.instanceId, .modelSelection.model, .modelSelection.options.effort, .notifyOnCompletion] | join(" ")')" = "worktree $on_origin true claudeAgent claude-opus-5-5 xhigh true" ] &&
-  printf '%s' "$fields" | jq -e '.clientRequestId | startswith("cos-scout-x-")' > /dev/null; then
+  printf '%s' "$fields" | jq -e '.clientRequestId | startswith("cos-scout-x-")' > /dev/null &&
+  [ "$(printf '%s' "$fields" | jq -j .message)" = "$(cat "$T/brief-$on_origin.md")" ]; then
   echo "  ok   remote first run prints launch fields and records nothing"
 else
   echo "  FAIL remote first run: exit $code, t3 called: $([ -e "$T/t3-called" ] && echo yes || echo no), out: $out"; fails=$((fails+1))
@@ -105,9 +109,10 @@ else
   echo "  FAIL remote review with no sha: exit $code, out: $out"; fails=$((fails+1))
 fi
 
-# Second run with --started: opens the ledger row and logs, even on a busy reading.
+# Second run with --started: opens the ledger row and logs, even on a busy reading
+# and with a sha that origin no longer shows.
 rm -f "$T/t3-called"
-out=$(launch --brief "$T/brief-$on_origin.md" --bucket implement --worktree "$on_origin" \
+out=$(launch --brief "$T/brief-$on_origin.md" --bucket implement --worktree "$local_only" \
   --on Kans-MacBook-Pro --machine-json "$T/busy.json" --started mcp:launch:abc --model claude-opus-5-5 --effort xhigh); code=$?
 if [ "$code" -eq 0 ] && [ ! -e "$T/t3-called" ] && printf '%s\n' "$out" | grep -q '^ledger=L-1$' &&
   grep -q 'Started "scout-x" on Kans-MacBook-Pro thread mcp:launch:abc (ledger L-1). Task: scout x$' "$T/record.md"; then

@@ -18,7 +18,7 @@ True for every area. Read before the first launch or send.
 - Send: `~/.t3/bin/t3 thread send <id> - < <file>`. Read the reply
   ("Sent." or "Queued."). A busy thread gets it as its next turn; nothing
   is interrupted.
-- Workers report with one `t3 thread send`, in the fixed format the brief
+- Workers on this machine report with one `t3 thread send`, in the fixed format the brief
   gives, to the area's inbox thread when its manual names one, otherwise to
   the lead's thread.
 - Reuse a lane's thread for a fix round only when state lives in its
@@ -34,7 +34,7 @@ linked machine.
   may run (`all`, or a list such as `reviewers, scouts`; empty: none);
   `Lacks`, the repos and tools it does not have.
 - Pick the machine by budget, as the lead skill's step 2 says. Read the
-  other machine right before each start: its reading is one CPU sample,
+  other machine right before each start. Its reading is one CPU sample,
   and `capacity.sh` refuses a reading older than 10 minutes.
 - Start, step 1: `scripts/cos-launch.sh ... --on <machine> --machine-json
   <file> -- <that machine's flags, plus --quiet-hours and the area's flags
@@ -58,8 +58,9 @@ linked machine.
   stay here.
 - It reports in its final reply. `notifyOnCompletion` wakes this thread
   once when its first run ends, best effort. The tick's Verify step reads
-  the sessions this lead runs on that machine at every wake, so a lost
-  wake costs time and no report. Read the reply with `t3_thread_read`, its
+  the sessions this lead runs on that machine at every wake. After a lost
+  wake, the report waits for this lead's next wake, such as an owner
+  message, a relayed answer or another worker's report. Read the reply with `t3_thread_read`, its
   `environmentId` and thread id. When the area's manual names an inbox,
   send that report there with `t3 thread send`. A lead that takes over
   finds the thread id in the log.
@@ -67,7 +68,7 @@ linked machine.
   the lead reads from its local folder, and work under another account.
   For brief paths and report files, see the note under "Lines every brief
   carries" in [briefs.md](briefs.md).
-- List and settle its thread on that machine: the t3 tools take its
+- List and settle its thread on that machine with the t3 tools and its
   `environmentId`.
 
 ## Guard traps

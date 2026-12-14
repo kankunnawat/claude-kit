@@ -99,8 +99,8 @@ A lead whose area is put on hold gives status only: no launches, no asks.
    Run heavy checks once per head after the fix rounds, as
    [night-mode](../night-mode/SKILL.md) says; the pace of other work is
    unchanged. The roster's quiet hours still set `--quiet-hours`.
-3. **Launch.** One worker per item, each a separate session in its own
-   worktree, through `scripts/cos-launch.sh` (budget, thread,
+3. **Launch.** One worker per item, each a separate top-level session in
+   its own worktree, through `scripts/cos-launch.sh` (budget, thread,
    ledger row and log line in one command), with `--repo` set to the area
    checkout or the lane worktree. An area whose roster row names a
    provider passes it with `--provider` and `--model`; `default` in that

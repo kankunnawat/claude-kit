@@ -2,6 +2,10 @@
 
 Shared by `unblock-here` (this thread) and `unblock-all` (every thread).
 A rule both need lives here, once.
+Any session that decides or escalates for the user follows these rules,
+whether or not it runs either skill.
+The user's own dated decisions live in the standing-decision index their
+rules name, not here.
 
 ## Triage each ask
 
@@ -17,16 +21,23 @@ Put every ask in exactly one bucket:
 2. **Yours to decide.** Reversible, inside work the user already approved, and
    not reserved to the user: retry order, which of two equivalent approaches,
    running a capture or a re-check, queueing, closing a to-do whose target is
-   gone. Decide, tell the thread, and list the call in one line of the user
-   reply.
+   gone, opening a feature branch and a PR for approved work (it stops at
+   the open PR). Decide, tell the thread, and list the call in one line of
+   the user reply.
 3. **The user's decision.** Product scope, architecture, anything written to an
    external tracker or posted under the user's name, messages to other people,
-   merges, spending, real customer data, and anything the thread's own rules
-   reserve for the user.
+   merges, production deploys and live writes, spending (prices, quotes,
+   purchases), deleting data, force-pushes, closing a PR, pushes to a
+   protected branch, real customer data, a command that restarts or stops
+   running sessions or the app that hosts them, and anything the thread's
+   own rules reserve for the user.
 4. **Someone else must act.** Draft the message for the user to send (a
    paste-by-hand file, per the user's rules) instead of asking a question.
 5. **Action for the user.** A review, a click in a UI, a setting only they can
    change. List it with the exact place to go; it is not a question.
+   A secret a thread needs is in this bucket: the user enters it on that
+   machine, in the thread's own secret form or a file read with `read -rs`,
+   never in a message.
 6. **Not ready to ask.** The ask rests on a claim nobody has measured or
    checked. Send it back to its thread for the measurement. It reaches the
    user only with the evidence attached. A review of a change the user can
@@ -36,6 +47,9 @@ Put every ask in exactly one bucket:
    bucket until its thread has opened that page with that login and says
    what the user will see there. When no login of the user's works there,
    the thread asks for the yes it needs to run the check itself.
+
+Read an earlier approval for its exact scope. A design-only approval covers
+a proposal for the user to see, not the build.
 
 Check live state before you keep an ask; an old message is not evidence:
 
@@ -92,3 +106,21 @@ Keep every question and option short. The user reads them on a phone.
 The reply around the questions is at most about 8 lines: a count line, the
 actions for the user, "decided by me" one-liners, and what waits on other
 people. No per-thread narration.
+
+## Log the answer
+
+Log each decision once, in the area's decision record:
+
+- the record the area's manual names, the way its "Unblock pass" section
+  says, when it has one;
+- otherwise the Log of the area's file (`cos/areas/<area>.md`) in the brain
+  that lists the area;
+- for an area with no file, or an item in no area, the chief of staff's
+  record of the day (`cos/records/<date>.md`) in that brain.
+
+A work area's decisions stay in the work brain. Search the record first:
+the lead or the chief of staff may have logged the decision already.
+Append with [`cos-log.py`](../../lead/scripts/cos-log.py)
+`<record> <text-file>`. The line names the thread, the question in a few
+words, the answer, and who decided: the user, in their words, or the
+standing decision you cited.

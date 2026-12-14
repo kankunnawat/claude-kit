@@ -116,8 +116,11 @@ launches, no asks, no relays that start work.
   asks, no relays that start work. A lead's report that arrives meanwhile
   gets one log line and a one-line reply. Mark the hold with `hold.md` in
   the local folder, so the scheduled reports see it; trash the file on
-  "resume". This hold is the chief of staff's own. It does not put any area
-  on hold.
+  "resume". The hold also ends when the owner's next message on that topic
+  gives an order ("go", "do it", "file it"); trash the file, act on the
+  order, and say in the reply that the hold ended (retro, 2026-12-14). A
+  new question or pushback sets it again. This hold is the chief of
+  staff's own. It does not put any area on hold.
 - **Only the last message of a turn is visible to the owner.** Put
   everything they need in it. A question from the owner ends the turn with
   its answer and nothing started.
@@ -155,8 +158,9 @@ Every wake is a tick: an owner message, a lead's report or a scheduled
 report.
 
 1. **Hold.** Run `scripts/hold-check.sh` on the local `hold.md` first.
-   On `hold=on`, do nothing else and reply one line. On exit 2, fix the
-   path and run it again; never treat it as off. A lead's report
+   On `hold=on`, run only the settle sweep of step 3, then reply one
+   line (retro, 2026-12-14). On exit 2, fix the path and run it again;
+   never treat it as off. A lead's report
    still gets its one log line, and the owner's own message is still
    answered, as "The owner comes first" says.
 2. **Verify.** Pull the brains. Read the roster and the live state of each
@@ -234,8 +238,9 @@ Two a day, at the times the roster names, each a scheduled task bound to
 this thread. Each run:
 
 1. Run `scripts/hold-check.sh` on the local `hold.md` first. On
-   `hold=on`, do nothing else and reply one line. On exit 2, fix the
-   path and run it again; never treat it as off.
+   `hold=on`, run only the settle sweep of the Tick's step 3, then reply
+   one line. On exit 2, fix the path and run it again; never treat it as
+   off.
 2. Pull the brains and read both rosters. Stop if the holder line names
    another thread.
 3. Run `unblock-all` in flag mode. It skips every area on hold.

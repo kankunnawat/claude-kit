@@ -102,8 +102,9 @@ Do this before asking anything.
     (`t3 thread show <id> --json` gives `.thread.projectId`; `--project`
     takes a project id).
   - `t3 thread list --project <path-or-id> --json`, keeping
-    `settled == false` and `parentThreadId == null`. "No T3 Code project
-    matches" means the folder has no threads; it is not a failure.
+    `settled == false` and `parentThreadId == null`. If the CLI reports
+    "No T3 Code project matches" for a roster folder, name that folder
+    in the "not covered:" line. Do not count it as empty.
   - `t3 thread show <id> --json --messages 3` for each kept thread: read
     its last messages and `.thread.pendingRequestCount`. CLI messages carry
     no time, so a thread counts as "you are in it" only when its newest

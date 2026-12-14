@@ -120,8 +120,9 @@ Do this before asking anything.
     either it carries `post_turn_summary.needs_action`, or its
     `status_bucket` ends in `BLOCKED`, `FAILED` or `REVIEW_READY` and its
     `updated_at` is later than its `created_at`. Read a kept row's last
-    turn with `list_events` (kinds `assistant` and `result`). Skip this
-    session's own row. Page with `after_id` until `has_more` is false;
+    turn with `list_events` (kinds `assistant` and `result`, limit 100).
+    Skip this session's own row. Page with `after_id` until `has_more` is
+    false;
   - Cowork sessions: the same `list_sessions` with tags `cowork-local` and
     `cowork-remote`. The tool refuses that filter for some callers; then
     Cowork is not covered;
@@ -200,6 +201,8 @@ As soon as the user answers:
   the next step. When a lead or another coordinating thread
   runs the workers, send to it, not to its workers. Tell it about
   anything you changed in its workers' threads (settles, closed to-dos).
+- An ask from a Claude Code, Cowork or Duet session gets a link for the
+  user to answer it there. This skill sends nothing to those sessions.
 - An answer that needs no action ("keep", "leave it") still goes to the
   thread that listed the item, so it stops listing it.
 - Include the user's words, the option text they picked, and any limit that

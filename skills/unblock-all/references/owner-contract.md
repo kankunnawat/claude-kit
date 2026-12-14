@@ -62,8 +62,11 @@ A rule that two of them need lives here, once.
   `t3 thread show <id> --json`; the CLI thread list has no such field).
   When it is above 0, do not send: the thread takes the message as the
   answer to its pending question, which can be a merge approval. Link the
-  thread for the owner instead. Answering through `t3_pending_request`,
-  where a skill allows it, is a separate path.
+  thread for the owner instead, and say "not sent yet: <thread> waits on
+  its own question". Record the decision as not sent in the session's
+  progress record, so a later pass sends it once the count is 0. Answering
+  through `t3_pending_request`, where a skill allows it, is a separate
+  path.
 - **Asking the owner to land a PR** (owner, 2026-12-06). When the merge
   guard lets an agent merge the PR, any clear yes to the ask that names it
   ("go", "approve", "yes") is the approval; relay it. Never ask the owner

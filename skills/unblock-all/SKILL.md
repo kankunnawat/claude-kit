@@ -121,12 +121,16 @@ Do this before asking anything.
     `status_bucket` ends in `BLOCKED`, `FAILED` or `REVIEW_READY` and its
     `updated_at` is later than its `created_at`. Read a kept row's last
     turn with `list_events` (kinds `assistant` and `result`, limit 100).
-    Skip this session's own row. Page with `after_id` until `has_more` is
-    false;
+    Skip this session's own row. Page `list_sessions` with `after_id` until
+    `has_more` is false;
   - Cowork sessions: the same `list_sessions` with tags `cowork-local` and
     `cowork-remote`. The tool refuses that filter for some callers; then
     Cowork is not covered;
   - Duet tasks and channels, through a Duet tool.
+- An ask from a `list_sessions` row or a Duet task goes in bucket 5 in
+  both modes: link it for the user to answer there, with the answer that a
+  standing decision or your own call gives. This skill sends nothing to
+  those sessions.
 - Also read every thread a roster row names as lead or holder, whether it
   is settled or not (owner, 2026-12-08).
 - For each top-level thread, read the tail: `t3_thread_read` with
@@ -201,8 +205,6 @@ As soon as the user answers:
   the next step. When a lead or another coordinating thread
   runs the workers, send to it, not to its workers. Tell it about
   anything you changed in its workers' threads (settles, closed to-dos).
-- An ask from a Claude Code, Cowork or Duet session gets a link for the
-  user to answer it there. This skill sends nothing to those sessions.
 - An answer that needs no action ("keep", "leave it") still goes to the
   thread that listed the item, so it stops listing it.
 - Include the user's words, the option text they picked, and any limit that

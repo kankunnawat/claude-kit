@@ -21,10 +21,12 @@ Put every ask in exactly one bucket:
 2. **Yours to decide.** Reversible, inside work the user already approved, and
    not reserved to the user: retry order, which of two equivalent approaches,
    running a capture or a re-check, queueing, closing a to-do whose target is
-   gone, opening a feature branch and a PR for approved work (it stops at
-   the open PR), closing a ticket, task or row that merged work or a later
-   item replaced when a standing decision allows it (never closing a PR or
-   deleting data). Decide, tell the thread, and list the call in one line
+   gone, opening a feature branch and a PR for approved work where the
+   owner's rules let agents open PRs (it stops at the open PR), closing a
+   ticket, task or row that merged work or a later item replaced when a
+   written standing approval allows it (see "Authority" in
+   [the owner contract](owner-contract.md); never closing a PR or deleting
+   data). Decide, tell the thread, and list the call in one line
    of the user reply.
 3. **The user's decision.** Product scope, architecture, anything written to an
    external tracker or posted under the user's name, messages to other people,
@@ -127,8 +129,8 @@ Search the record first: the lead or the chief of staff may have logged
 the decision already. "Once" is per record: a session's own progress
 record (step 5 of `unblock-all`) is separate, and when it is the same file
 the one line is enough.
-Append with [`cos-log.py`](../../lead/scripts/cos-log.py)
-`<record> <text-file>`. It appends at the end of the file, where the Log
+Unless the manual names its own tool, append with
+[`cos-log.py`](../../lead/scripts/cos-log.py) `<record> <text-file>`. It appends at the end of the file, where the Log
 section is. The line names the thread, the question in a few words, the
 answer, and who decided: the user, in their words, or the standing
 decision you cited. When `cos-log.py` exits 3, a word in the record's

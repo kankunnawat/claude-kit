@@ -76,16 +76,17 @@ A lead whose area is put on hold gives status only: no launches, no asks.
    Then run `scripts/capacity.sh` with this machine's
    flags from the roster, plus `--quiet-hours` inside the roster's quiet
    hours and any stricter flags the area's manual names. Start at most the `slots` it prints at this
-   wake. With queued work and room for three, start three. With `slots=0`,
-   start nothing; the next worker report is the wake that tries again.
+   wake. With queued work and room for three, start three. With `slots=0`
+   here and no room on another machine (next lines), start nothing; the
+   next worker report is the wake that tries again.
    When another row of the roster's Machines table has a `T3
    environment`, read that machine too: call `t3_environment_read` with
    that id, save the answer with the Write tool as `machine-<name>.json`
    in the local folder, and run `scripts/capacity.sh --machine-json
    <file>` with that row's flags plus the same `--quiet-hours` and area
    flags. A machine that does not answer has no slots. Count each start
-   of this wake against the slots of its machine: a new reading does not
-   show a session that just started. Start each session on the machine
+   of this wake against the slots of its machine, because a new reading
+   does not show a session that just started. Start each session on the machine
    with more slots left, this one on a tie, only when that machine's
    `Takes` column allows the session and its `Lacks` column holds nothing
    the session needs ([references/sessions.md](references/sessions.md),
@@ -173,7 +174,8 @@ Every wake is a tick.
    on the owner's "resume", trash the hold file. A worker report that
    arrives on hold gets one Log line and no reply to the worker.
 2. **Verify.** Fetch the trunk. Read the live state of the area's open PRs
-   and running sessions. Never act on the record alone.
+   and running sessions, on every machine this lead launched on. Never act
+   on the record alone.
    Keep it cheap: ask `gh` only for the fields the step needs, and read a
    worker's report line and report file, not its thread. Read the thread
    only when the report is missing or odd: one item, at most 800

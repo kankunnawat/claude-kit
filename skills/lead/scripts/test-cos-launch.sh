@@ -35,6 +35,7 @@ local_only=$(git -C "$T/repo" rev-parse HEAD)
 printf '# Record\n\n## Log\n' > "$T/record.md"
 printf 'Scout brief.\nEnd with the report line as your final reply, then stop.\n' > "$T/remote-brief.md"
 printf 'Scout brief.\nEnd with exactly one message:\n~/.t3/bin/t3 thread send x "done"\n' > "$T/local-brief.md"
+printf 'Review a change that drops t3 thread send from a brief.\nEnd with the report line as your final reply, then stop.\n' > "$T/mention-brief.md"
 printf '%s' '{"machine":{"pressure":{"memory":"none","cpu":"none"},"cpuCount":8,"cpuUsedPercent":25,"memoryAvailableGb":6.3,"memoryTotalGb":17.2,"diskFreeGb":102.5}}' > "$T/calm.json"
 printf '%s' '{"machine":{"pressure":{"memory":"elevated","cpu":"severe"},"cpuCount":8,"cpuUsedPercent":100,"memoryAvailableGb":4.1,"memoryTotalGb":17.2,"diskFreeGb":101.9}}' > "$T/busy.json"
 
@@ -60,6 +61,10 @@ c "remote dry run reads that machine" 0 "slots=2 load=2 cores=8 swap=n/a" -- \
   --brief "$T/remote-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json" --dry-run -- --max 2
 c "remote busy machine refuses" fail "no room on Kans-MacBook-Pro now" -- \
   --brief "$T/remote-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/busy.json" -- --max 2
+c "remote brief that mentions t3 thread send is accepted" 0 "dry run: nothing started" -- \
+  --brief "$T/mention-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json" --dry-run
+c "--started with --dry-run refuses" fail "does not go with --dry-run" -- \
+  --brief "$T/remote-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json" --started mcp:x --dry-run
 c "remote brief with t3 thread send refuses" fail "cannot reach this machine" -- \
   --brief "$T/local-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json"
 c "remote implement without a sha refuses" fail "needs --worktree" -- \
@@ -85,7 +90,8 @@ out=$(launch --brief "$T/brief-$on_origin.md" --bucket implement --worktree "$on
 fields=$(printf '%s\n' "$out" | sed -n 's/^launch=//p')
 if [ "$code" -eq 0 ] && [ ! -e "$T/t3-called" ] && [ "$(cat "$T/record.md")" = "$before" ] &&
   ! printf '%s\n' "$out" | grep -q '^ledger=' &&
-  [ "$(printf '%s' "$fields" | jq -r '[.workspaceStrategy.type, .workspaceStrategy.baseRef, .workspaceStrategy.startFromOrigin, .modelSelection.instanceId, .modelSelection.model, .modelSelection.options.effort, .notifyOnCompletion] | join(" ")')" = "worktree $on_origin true claudeAgent claude-opus-5-5 xhigh true" ]; then
+  [ "$(printf '%s' "$fields" | jq -r '[.workspaceStrategy.type, .workspaceStrategy.baseRef, .workspaceStrategy.startFromOrigin, .modelSelection.instanceId, .modelSelection.model, .modelSelection.options.effort, .notifyOnCompletion] | join(" ")')" = "worktree $on_origin true claudeAgent claude-opus-5-5 xhigh true" ] &&
+  printf '%s' "$fields" | jq -e '.clientRequestId | startswith("cos-scout-x-")' > /dev/null; then
   echo "  ok   remote first run prints launch fields and records nothing"
 else
   echo "  FAIL remote first run: exit $code, t3 called: $([ -e "$T/t3-called" ] && echo yes || echo no), out: $out"; fails=$((fails+1))

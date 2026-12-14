@@ -67,11 +67,18 @@ m() {
 }
 mbp_calm='{"environmentId":"b9","machine":{"pressure":{"memory":"none","cpu":"none","io":"none","disk":"none"},"cpuCount":8,"cpuUsedPercent":25,"memoryAvailableGb":6.3,"memoryTotalGb":17.2,"diskFreeGb":102.5}}'
 mbp_busy='{"pressure":{"memory":"elevated","cpu":"severe","io":"none","disk":"none"},"cpuCount":8,"cpuUsedPercent":100,"memoryAvailableGb":4.1,"memoryTotalGb":17.2,"diskFreeGb":101.9}'
+mbp_severe='{"pressure":{"memory":"none","cpu":"severe"},"cpuCount":8,"cpuUsedPercent":10,"memoryAvailableGb":8,"memoryTotalGb":17.2,"diskFreeGb":100}'
 mbp_mem='{"pressure":{"memory":"elevated","cpu":"none"},"cpuCount":8,"cpuUsedPercent":10,"memoryAvailableGb":8,"memoryTotalGb":17.2,"diskFreeGb":100}'
 mbp_low='{"pressure":{"memory":"none","cpu":"none"},"cpuCount":8,"cpuUsedPercent":10,"memoryAvailableGb":2,"memoryTotalGb":17.2,"diskFreeGb":100}'
 m "remote calm reading, capped at 2"     2 "$mbp_calm" --max 2
 m "remote calm reading, own budget"      3 "$mbp_calm"
-m "remote severe CPU stops every start"  0 "$mbp_busy" --max 2
+m "remote busy reading stops every start" 0 "$mbp_busy" --max 2
+m "remote severe CPU stops every start"  0 "$mbp_severe"
+printf '%s' "$mbp_severe" > "$NIGHT_DIR/machine.json"
+case "$("$HERE/capacity.sh" --machine-json "$NIGHT_DIR/machine.json" 2>&1)" in
+  *'reason="cpu pressure severe"') echo "  ok   remote severe CPU names its reason" ;;
+  *) echo "  FAIL remote severe CPU must give reason \"cpu pressure severe\""; fails=$((fails+1)) ;;
+esac
 m "remote memory elevated stops starts"  0 "$mbp_mem"
 m "remote low memory stops every start"  0 "$mbp_low"
 printf '%s' "$mbp_calm" > "$NIGHT_DIR/machine.json"

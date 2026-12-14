@@ -37,13 +37,16 @@ linked machine.
   other machine right before each start: its reading is one CPU sample,
   and `capacity.sh` refuses a reading older than 10 minutes.
 - Start, step 1: `scripts/cos-launch.sh ... --on <machine> --machine-json
-  <file> -- <that machine's flags>`. It checks the brief and the budget
-  and prints `launch=`. It records nothing.
+  <file> -- <that machine's flags, plus --quiet-hours and the area's flags
+  as for this machine>`. It checks the brief and the budget and prints
+  `launch=`. It records nothing.
 - Step 2: call `t3_thread_launch` with those fields, the brief text as
   `message`, `environmentId` from the roster and `projectId` from
-  `t3_project_list` on that machine. Never `delegate_task`: on a linked
-  machine it runs in the owner's own checkout. When the launch fails,
-  nothing is recorded; start the session here or wait.
+  `t3_project_list` on that machine. Never use `delegate_task` there. On
+  a linked machine it runs in the owner's own checkout. When the launch
+  fails or its reply is lost, retry once with the same `clientRequestId`.
+  Before starting the session anywhere else, look for its title in
+  `t3_thread_list` on that machine. A thread that is there gets step 3.
 - Step 3: run the step 1 command again with `--started <threadId>`, the
   thread id the launch returned. It opens the ledger row and writes the
   log line with the machine and thread id, which the area's next lead
@@ -54,11 +57,12 @@ linked machine.
   name its sha, and a sha that origin does not have. `claudeWork` sessions
   stay here.
 - It reports in its final reply. `notifyOnCompletion` wakes this thread
-  once when its first run ends, best effort; read the reply with
-  `t3_thread_read`, its `environmentId` and thread id, also when no wake
-  came. When the area's manual names an inbox, send that report there
-  with `t3 thread send`. A lead that takes over finds the thread id in the
-  log.
+  once when its first run ends, best effort. The tick's Verify step reads
+  the sessions this lead runs on that machine at every wake, so a lost
+  wake costs time and no report. Read the reply with `t3_thread_read`, its
+  `environmentId` and thread id. When the area's manual names an inbox,
+  send that report there with `t3 thread send`. A lead that takes over
+  finds the thread id in the log.
 - Keep on this machine: a merge agent or merge lane, work whose captures
   the lead reads from its local folder, and work under another account.
   For brief paths and report files, see the note under "Lines every brief

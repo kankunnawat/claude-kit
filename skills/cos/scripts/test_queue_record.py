@@ -26,13 +26,18 @@ class QueueRecord(unittest.TestCase):
 
     def test_heading_mentions_stay_in_the_header(self):
         header = b"# Daily\r\nSee ## CURRENT STATE below.\r\nCheck ## Log later.\r\nKeep this handoff.  \r\n\r\n\r\n"
-        self.record.write_bytes(header + b"## CURRENT STATE\r\nold state\r\n## Log\r\n- prior\r\n- new\r\n")
-        result = subprocess.run(self.command, capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        record = self.record.read_bytes()
-        self.assertTrue(record.startswith(header + b"## CURRENT STATE\n"), record)
-        self.assertNotIn(b"old state", record)
-        self.assertTrue(record.endswith(b"## Log\n\n- prior\n- new\n"), record)
+        for headings in [
+            b"## CURRENT STATE\r\nold state\r\n## Log\r\n",
+            b"## CURRENT STATE \r\nold state\r\n## Log\t\r\n",
+        ]:
+            with self.subTest(headings=headings):
+                self.record.write_bytes(header + headings + b"- prior\r\n- new\r\n")
+                result = subprocess.run(self.command, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                record = self.record.read_bytes()
+                self.assertTrue(record.startswith(header + b"## CURRENT STATE\n"), record)
+                self.assertNotIn(b"old state", record)
+                self.assertTrue(record.endswith(b"## Log\n\n- prior\n- new\n"), record)
 
     def test_bad_headings_leave_both_files_untouched(self):
         for old, error in [

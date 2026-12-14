@@ -486,8 +486,8 @@ def build_record(d, old):
         header = d.get("header", f'# Chief of staff record, {d["date"]}\n\nCommitted at each report and at handoff, not at every tick.\n')
         header = header.rstrip("\n") + "\n\n"
     else:
-        state = re.search(r"^## CURRENT STATE\r?$", old, re.MULTILINE)
-        log_heading = re.search(r"^## Log\r?$", old, re.MULTILINE)
+        state = re.search(r"^## CURRENT STATE[ \t]*\r?$", old, re.MULTILINE)
+        log_heading = re.search(r"^## Log[ \t]*\r?$", old, re.MULTILINE)
         if not state:
             die("the record is missing ## CURRENT STATE")
         if not log_heading:

@@ -34,7 +34,8 @@ Put every ask in exactly one bucket:
    Decide, tell the thread, and list the call in one line of the user
    reply.
 3. **The user's decision.** Product scope, architecture, anything written to an
-   external tracker or posted under the user's name, messages to other people,
+   external tracker or posted under the user's name
+   (except what bucket 2 allows), messages to other people,
    merges, production deploys and live writes, spending (prices, quotes,
    purchases), deleting data, force-pushes, closing a PR, pushes to a
    protected branch, real customer data, a command that restarts, stops or

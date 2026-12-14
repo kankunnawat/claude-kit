@@ -22,15 +22,17 @@ Put every ask in exactly one bucket:
    not reserved to the user: retry order, which of two equivalent approaches,
    running a capture or a re-check, queueing, closing a to-do whose target is
    gone, opening a feature branch and a PR for approved work (it stops at
-   the open PR). Decide, tell the thread, and list the call in one line of
-   the user reply.
+   the open PR), closing a ticket, task or row that merged work or a later
+   item replaced when a standing decision allows it (never closing a PR or
+   deleting data). Decide, tell the thread, and list the call in one line
+   of the user reply.
 3. **The user's decision.** Product scope, architecture, anything written to an
    external tracker or posted under the user's name, messages to other people,
    merges, production deploys and live writes, spending (prices, quotes,
    purchases), deleting data, force-pushes, closing a PR, pushes to a
-   protected branch, real customer data, a command that restarts or stops
-   running sessions or the app that hosts them, and anything the thread's
-   own rules reserve for the user.
+   protected branch, real customer data, a command that restarts, stops or
+   reconfigures running sessions or the app that hosts them, and anything
+   the thread's own rules reserve for the user.
 4. **Someone else must act.** Draft the message for the user to send (a
    paste-by-hand file, per the user's rules) instead of asking a question.
 5. **Action for the user.** A review, a click in a UI, a setting only they can
@@ -115,12 +117,19 @@ Log each decision once, in the area's decision record:
   says, when it has one;
 - otherwise the Log of the area's file (`cos/areas/<area>.md`) in the brain
   that lists the area;
-- for an area with no file, or an item in no area, the chief of staff's
-  record of the day (`cos/records/<date>.md`) in that brain.
+- for an area with no file, the chief of staff's record of the day
+  (`cos/records/<date>.md`) in the brain that lists the area;
+- for an item in no area, that record in the brain your rules name. A
+  personal item never goes to the work brain, and a work item never
+  leaves it.
 
-A work area's decisions stay in the work brain. Search the record first:
-the lead or the chief of staff may have logged the decision already.
+Search the record first: the lead or the chief of staff may have logged
+the decision already. "Once" is per record: a session's own progress
+record (step 5 of `unblock-all`) is separate, and when it is the same file
+the one line is enough.
 Append with [`cos-log.py`](../../lead/scripts/cos-log.py)
-`<record> <text-file>`. The line names the thread, the question in a few
-words, the answer, and who decided: the user, in their words, or the
-standing decision you cited.
+`<record> <text-file>`. It appends at the end of the file, where the Log
+section is. The line names the thread, the question in a few words, the
+answer, and who decided: the user, in their words, or the standing
+decision you cited. When `cos-log.py` exits 3, a word in the record's
+banned list matched: reword the line without it, and never edit the list.

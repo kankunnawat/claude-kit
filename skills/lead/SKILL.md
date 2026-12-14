@@ -99,15 +99,14 @@ A lead whose area is put on hold gives status only: no launches, no asks.
    [night-mode](../night-mode/SKILL.md) says; the pace of other work is
    unchanged. The roster's quiet hours still set `--quiet-hours`.
 3. **Launch.** One worker per item, each a separate session in its own
-   worktree (top-level here, a `delegate_task` session on another
-   machine), through `scripts/cos-launch.sh` (budget, thread,
+   worktree, through `scripts/cos-launch.sh` (budget, thread,
    ledger row and log line in one command), with `--repo` set to the area
    checkout or the lane worktree. An area whose roster row names a
    provider passes it with `--provider` and `--model`; `default` in that
    column means omit `--provider`. In watch mode the worker opens
    the PR the way the repo's own close-out says.
    On another machine, run it with `--on <machine> --machine-json <file>`,
-   start the session at once with `delegate_task` and the fields it
+   start the session at once with `t3_thread_launch` and the fields it
    prints, then run it again with `--started <thread id>`.
 4. **Capture before review** for any change the owner can see. A text
    review passes defects a screenshot shows.
@@ -253,7 +252,7 @@ settled.
 - `scripts/cos-launch.sh` starts a session. It calls `capacity.sh` and
   refuses when there is no room. Run it with `--dry-run` first when the
   brief or the machine state is new. With `--on` it starts nothing and
-  prints the `delegate_task` fields for the other machine.
+  prints the `t3_thread_launch` fields for the other machine.
   `scripts/test-cos-launch.sh` checks it with a fake t3 and ledger.
 - `scripts/cos-log.py <record> <text-file>` appends one timed Log line.
   `--rotate <record> [days]` moves Log lines older than seven days, or

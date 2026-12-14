@@ -26,6 +26,8 @@ git -C "$T/repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m one
 git -C "$T/repo" remote add origin "$T/origin.git"
 git -C "$T/repo" push -q origin HEAD:refs/heads/main 2> /dev/null
 git -C "$T/repo" fetch -q origin
+git -C "$T/origin.git" symbolic-ref HEAD refs/heads/main
+git -C "$T/repo" remote set-head origin --auto > /dev/null
 on_origin=$(git -C "$T/repo" rev-parse HEAD)
 git -C "$T/repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m two
 local_only=$(git -C "$T/repo" rev-parse HEAD)
@@ -75,18 +77,26 @@ c "--started alone refuses" fail "--started needs both" -- \
 c "local brief without a send refuses" fail "no report line (t3 thread send)" -- \
   --brief "$T/remote-brief.md" --bucket review
 
-# A remote start, first run: prints the delegate fields; no thread, ledger row or log line.
+# A remote start, first run: prints the launch fields; no thread, ledger row or log line.
 rm -f "$T/t3-called"
 before=$(cat "$T/record.md")
 out=$(launch --brief "$T/brief-$on_origin.md" --bucket implement --worktree "$on_origin" \
   --on Kans-MacBook-Pro --machine-json "$T/calm.json" --model claude-opus-5-5 --effort xhigh -- --max 2); code=$?
-fields=$(printf '%s\n' "$out" | sed -n 's/^delegate=//p')
+fields=$(printf '%s\n' "$out" | sed -n 's/^launch=//p')
 if [ "$code" -eq 0 ] && [ ! -e "$T/t3-called" ] && [ "$(cat "$T/record.md")" = "$before" ] &&
   ! printf '%s\n' "$out" | grep -q '^ledger=' &&
-  [ "$(printf '%s' "$fields" | jq -r '[.isolation, .target.providerInstanceId, .target.model, .target.options.effort] | join(" ")')" = "worktree claudeAgent claude-opus-5-5 xhigh" ]; then
-  echo "  ok   remote first run prints delegate fields and records nothing"
+  [ "$(printf '%s' "$fields" | jq -r '[.workspaceStrategy.type, .workspaceStrategy.baseRef, .workspaceStrategy.startFromOrigin, .modelSelection.instanceId, .modelSelection.model, .modelSelection.options.effort, .notifyOnCompletion] | join(" ")')" = "worktree $on_origin true claudeAgent claude-opus-5-5 xhigh true" ]; then
+  echo "  ok   remote first run prints launch fields and records nothing"
 else
   echo "  FAIL remote first run: exit $code, t3 called: $([ -e "$T/t3-called" ] && echo yes || echo no), out: $out"; fails=$((fails+1))
+fi
+
+# A remote review with no sha starts from origin's default branch.
+out=$(launch --brief "$T/remote-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json"); code=$?
+if [ "$code" -eq 0 ] && [ "$(printf '%s\n' "$out" | sed -n 's/^launch=//p' | jq -r .workspaceStrategy.baseRef)" = origin/main ]; then
+  echo "  ok   remote review with no sha starts from origin/main"
+else
+  echo "  FAIL remote review with no sha: exit $code, out: $out"; fails=$((fails+1))
 fi
 
 # Second run with --started: opens the ledger row and logs, even on a busy reading.

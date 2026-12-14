@@ -23,14 +23,16 @@
 # starts nothing there. First run: it checks, reads the budget from FILE
 # (what t3_environment_read returns for that machine) through
 # capacity.sh --machine-json with that machine's roster flags after --, and
-# prints delegate= with the delegate_task fields. The lead starts the session
-# with delegate_task, then runs the same command again with --started and the
-# thread id it returned: that run opens the ledger row and writes the log line,
-# and reads no budget. Such a session always gets a new worktree there; an
-# implement start needs --worktree with a sha that origin already has and
-# that the brief names; the brief ends with the report as its final reply,
-# because t3 thread send cannot reach this machine; and claudeWork stays on
-# this machine.
+# prints launch= with the t3_thread_launch fields. The lead starts the session
+# with t3_thread_launch (delegate_task cannot give a session on a linked
+# machine its own worktree), then runs the same command again with --started
+# and the thread id it returned: that run opens the ledger row and writes the
+# log line, and reads no budget. Such a session always gets a new worktree
+# there, from the --worktree sha or origin's default branch; an implement
+# start needs --worktree with a sha that origin already has and that the
+# brief names; the brief ends with the report as its final reply, because
+# t3 thread send cannot reach this machine; and claudeWork stays on this
+# machine.
 set -euo pipefail
 
 title="" brief="" bucket="" task="" record="" worktree="" repo="" repo_set=0 model_set=0
@@ -102,6 +104,11 @@ if [ -n "$on" ] || [ -n "$machine_json" ] || [ -n "$started" ]; then
     [ -n "$(git -C "$repo" branch -r --list 'origin/*' --contains "$worktree" 2> /dev/null)" ] ||
       fail "origin has no branch with $worktree (fetch first if it was sent from elsewhere); $on starts from origin"
   fi
+  base="$worktree"
+  if [ -z "$base" ]; then
+    base=$(git -C "$repo" symbolic-ref --quiet --short refs/remotes/origin/HEAD) ||
+      fail "origin has no default branch here; run git remote set-head origin --auto in $repo"
+  fi
   capacity_flags=(--machine-json "$machine_json" ${capacity_flags[@]+"${capacity_flags[@]}"})
 else
   grep -q 't3 thread send' "$brief" || fail "brief has no report line (t3 thread send)"
@@ -147,11 +154,13 @@ free=$(printf '%s' "$budget" | sed -n 's/.* free=\([0-9]*\)GiB .*/\1/p')
 if [ -n "$on" ]; then
   options=$(jq -cn --arg k "$option_key" --arg v "$effort" 'if $k == "" then {} else {($k): $v} end')
   jq -cn --arg title "$title" --arg provider "$provider" --arg model "$model" \
-    --argjson options "$options" \
-    '{title: $title, isolation: "worktree", task: "the brief file, word for word",
-      target: {providerInstanceId: $provider, model: $model, options: $options}}' |
-    sed 's/^/delegate=/'
-  echo "next: delegate_task with these fields, plus target.environmentId (the roster's T3 environment for $on) and target.projectId (this repo's project there, from t3_project_list); then run this command again with --started <the thread id it returns>"
+    --argjson options "$options" --arg base "$base" \
+    '{title: $title, message: "the brief file, word for word",
+      modelSelection: {instanceId: $provider, model: $model, options: $options},
+      workspaceStrategy: {type: "worktree", baseRef: $base, startFromOrigin: true},
+      notifyOnCompletion: true}' |
+    sed 's/^/launch=/'
+  echo "next: t3_thread_launch with these fields, plus environmentId (the roster's T3 environment for $on) and projectId (this repo's project there, from t3_project_list); then run this command again with --started <the threadId it returns>"
   exit 0
 fi
 

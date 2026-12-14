@@ -38,23 +38,27 @@ linked machine.
   and `capacity.sh` refuses a reading older than 10 minutes.
 - Start, step 1: `scripts/cos-launch.sh ... --on <machine> --machine-json
   <file> -- <that machine's flags>`. It checks the brief and the budget
-  and prints `delegate=`. It records nothing.
-- Step 2: call `delegate_task` with those fields, the brief text as
-  `task`, `target.environmentId` from the roster and `target.projectId`
-  from `t3_project_list` on that machine. When it refuses, nothing is
-  recorded; start the session here or wait.
+  and prints `launch=`. It records nothing.
+- Step 2: call `t3_thread_launch` with those fields, the brief text as
+  `message`, `environmentId` from the roster and `projectId` from
+  `t3_project_list` on that machine. Never `delegate_task`: on a linked
+  machine it runs in the owner's own checkout. When the launch fails,
+  nothing is recorded; start the session here or wait.
 - Step 3: run the step 1 command again with `--started <threadId>`, the
-  thread id `delegate_task` returned. It opens the ledger row and writes
-  the log line with the machine and thread id, which the area's next lead
+  thread id the launch returned. It opens the ledger row and writes the
+  log line with the machine and thread id, which the area's next lead
   needs.
-- The session always gets a new worktree there, so it never touches the
-  owner's own checkout. The brief names the full sha to start from; the
-  script refuses a brief that does not, and a sha that origin does not
-  have. `claudeWork` sessions stay here.
-- It reports in its final reply, which `delegate_task` returns to this
-  thread. When the area's manual names an inbox, send that report there
-  with `t3 thread send`. A lead that takes over reads such a session with
-  `t3_thread_read`, its `environmentId` and the thread id from the log.
+- The session always gets a new worktree there, from the `--worktree` sha
+  or origin's default branch, so it never touches the owner's own
+  checkout. The script refuses an implement start whose brief does not
+  name its sha, and a sha that origin does not have. `claudeWork` sessions
+  stay here.
+- It reports in its final reply. `notifyOnCompletion` wakes this thread
+  once when its first run ends, best effort; read the reply with
+  `t3_thread_read`, its `environmentId` and thread id, also when no wake
+  came. When the area's manual names an inbox, send that report there
+  with `t3 thread send`. A lead that takes over finds the thread id in the
+  log.
 - Keep on this machine: a merge agent or merge lane, work whose captures
   the lead reads from its local folder, and work under another account.
   For brief paths and report files, see the note under "Lines every brief

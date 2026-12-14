@@ -130,8 +130,9 @@ A rule that two of them need lives here, once.
 The answer to a status question. A report opens with the same first line.
 
 - The first line is the one next action for the owner, or "nothing needs
-  you" when the sweep behind it read every source (no "not covered:"
-  line).
+  you" when no sweep ran or the sweep read every source. After a partial
+  sweep that found nothing, write "nothing found in what I could read" and
+  keep the "not covered:" line.
 - At most six lines. No headers. Blockers only when real. A fact the
   owner needs to judge is never cut to fit; the skill's own lines fold
   instead.

@@ -47,7 +47,8 @@ The rules shared with `cos`, `lead`, `merge-agent`, `land-pr` and
   act on that answer there instead of relaying it to yourself.
   The reply keeps one "risks:" line, outside the 8 lines and left out
   when it is empty: free disk under the machine row's `--min-free-gib`
-  (`capacity.sh` prints free disk), each `t3` call that timed out or hung,
+  (`../lead/scripts/capacity.sh` with the machine row's flags prints free
+  disk), each `t3` call that timed out or hung,
   and each PR conflict found in triage, with its files.
 - **flag** (`/unblock-all flag`, or a chief of staff report). Steps 1 and 2
   only, then:
@@ -105,7 +106,8 @@ Do this before asking anything.
     matches" means the folder has no threads; it is not a failure.
   - `t3 thread show <id> --json --messages 3` for each kept thread: read
     its last messages and `.thread.pendingRequestCount`. CLI messages carry
-    no time, so the 15-minute test below uses the thread's `updatedAt`.
+    no time, so a thread counts as "you are in it" only when its newest
+    message has role `user` and its `updatedAt` is under 15 minutes old.
   - The CLI cannot read or answer a pending request: link the thread. It
     cannot settle: list the threads that pass the done test as "looks
     finished". It reads this machine only: each linked machine
@@ -113,11 +115,13 @@ Do this before asking anything.
     row, folder or named thread leads to.
 - Also read these sources where this session has a tool for them; a source
   with no tool, or whose call fails or is refused, is not covered:
-  - cloud Claude Code sessions: `list_sessions` from the Claude Code remote
-    tools. Keep rows that are not archived and whose `status_bucket` ends
-    in `BLOCKED`, `FAILED` or `REVIEW_READY`, or that carry
-    `post_turn_summary.needs_action`. Skip this session's own row. Page
-    with `after_id` until `has_more` is false;
+  - Claude Code sessions in `list_sessions` (the Claude Code remote tools),
+    cloud and bridged alike. Keep a row only when it is not archived and
+    either it carries `post_turn_summary.needs_action`, or its
+    `status_bucket` ends in `BLOCKED`, `FAILED` or `REVIEW_READY` and its
+    `updated_at` is later than its `created_at`. Read a kept row's last
+    turn with `list_events` (kinds `assistant` and `result`). Skip this
+    session's own row. Page with `after_id` until `has_more` is false;
   - Cowork sessions: the same `list_sessions` with tags `cowork-local` and
     `cowork-remote`. The tool refuses that filter for some callers; then
     Cowork is not covered;

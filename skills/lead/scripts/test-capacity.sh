@@ -55,6 +55,37 @@ case "$out" in
   *) echo "  FAIL a machine with no swap: want slots=4 and swap=0%, got: $out"; fails=$((fails+1)) ;;
 esac
 
+# m <name> <expected slots> <t3_environment_read JSON> [flags...]
+# Readings from Kan's MacBook Pro, 2026-12-14, through t3_environment_read.
+m() {
+  local name="$1" want="$2" json="$3"; shift 3
+  local out got
+  printf '%s' "$json" > "$NIGHT_DIR/machine.json"
+  out=$("$HERE/capacity.sh" --machine-json "$NIGHT_DIR/machine.json" "$@" 2>&1)
+  got=$(printf '%s' "$out" | sed -n 's/^slots=\([0-9]*\) .*/\1/p')
+  if [ "$got" = "$want" ]; then echo "  ok   $name"; else echo "  FAIL $name: want $want, got: $out"; fails=$((fails+1)); fi
+}
+mbp_calm='{"environmentId":"b9","machine":{"pressure":{"memory":"none","cpu":"none","io":"none","disk":"none"},"cpuCount":8,"cpuUsedPercent":25,"memoryAvailableGb":6.3,"memoryTotalGb":17.2,"diskFreeGb":102.5}}'
+mbp_busy='{"pressure":{"memory":"elevated","cpu":"severe","io":"none","disk":"none"},"cpuCount":8,"cpuUsedPercent":100,"memoryAvailableGb":4.1,"memoryTotalGb":17.2,"diskFreeGb":101.9}'
+mbp_mem='{"pressure":{"memory":"elevated","cpu":"none"},"cpuCount":8,"cpuUsedPercent":10,"memoryAvailableGb":8,"memoryTotalGb":17.2,"diskFreeGb":100}'
+mbp_low='{"pressure":{},"cpuCount":8,"cpuUsedPercent":10,"memoryAvailableGb":2,"memoryTotalGb":17.2,"diskFreeGb":100}'
+m "remote calm reading, capped at 2"     2 "$mbp_calm" --max 2
+m "remote calm reading, own budget"      3 "$mbp_calm"
+m "remote severe CPU stops every start"  0 "$mbp_busy" --max 2
+m "remote memory elevated stops starts"  0 "$mbp_mem"
+m "remote low memory stops every start"  0 "$mbp_low"
+printf '%s' "$mbp_calm" > "$NIGHT_DIR/machine.json"
+case "$("$HERE/capacity.sh" --machine-json "$NIGHT_DIR/machine.json" 2>&1)" in
+  *" swap=n/a "*" verify_lane_busy=n/a "*) echo "  ok   a remote reading shows swap and verify-lane as n/a" ;;
+  *) echo "  FAIL a remote reading must show swap=n/a and verify_lane_busy=n/a"; fails=$((fails+1)) ;;
+esac
+printf '%s' '{"machine":{"cpuCount":8}}' > "$NIGHT_DIR/machine.json"
+if "$HERE/capacity.sh" --machine-json "$NIGHT_DIR/machine.json" > /dev/null 2>&1; then
+  echo "  FAIL a remote reading with missing fields must exit non-zero"; fails=$((fails+1))
+else
+  echo "  ok   a remote reading with missing fields exits non-zero"
+fi
+
 # n <name> <expected night_mode> <file content, or "missing">
 n() {
   local name="$1" want="$2" content="$3" out got

@@ -3,8 +3,14 @@
 # Usage:
 #   capacity.sh [--quiet-hours] [--max N] [--per-session N] [--swap-max PCT]
 #               [--mem-min PCT] [--min-free-gib N] [--max-load N]
+#               [--machine-json FILE]
 # The defaults are the starting numbers; a machine's own numbers come from its
 # row in the roster and are passed as flags.
+# --machine-json reads another machine instead of this one: FILE holds what
+# the t3_environment_read tool returns for it (the whole answer or only its
+# "machine" object). load is cores x CPU used %, one sample, not an average.
+# That machine's swap is not reported, so memory pressure "elevated" or any
+# pressure "severe" gives slots=0 in its place.
 #   slots = floor((cores - load) / per-session), at most --max (1 in quiet hours)
 #   slots = 0 when swap used >= --swap-max, memory free < --mem-min,
 #           free disk < --min-free-gib, or load >= --max-load (an area's own
@@ -19,7 +25,7 @@
 # live readings (for the test).
 set -euo pipefail
 
-max=4 per=2 swap_max=75 mem_min=20 min_free=20 quiet=0 max_load=""
+max=4 per=2 swap_max=75 mem_min=20 min_free=20 quiet=0 max_load="" machine_json=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --quiet-hours) quiet=1; shift ;;
@@ -29,6 +35,7 @@ while [ $# -gt 0 ]; do
     --mem-min) mem_min="$2"; shift 2 ;;
     --min-free-gib) min_free="$2"; shift 2 ;;
     --max-load) max_load="$2"; shift 2 ;;
+    --machine-json) machine_json="$2"; shift 2 ;;
     *) echo "capacity: unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -37,8 +44,21 @@ for n in "$max" "$per" "$swap_max" "$mem_min" "$min_free" ${max_load:+"$max_load
 done
 [ "$per" -gt 0 ] || { echo "capacity: --per-session must be above 0" >&2; exit 2; }
 
-busy="n/a"
-if [ -n "${CAPACITY_READINGS:-}" ]; then
+busy="n/a" swap_shown="" pressure=""
+if [ -n "$machine_json" ]; then
+  [ -f "$machine_json" ] || { echo "capacity: machine reading not found: $machine_json" >&2; exit 2; }
+  command -v jq > /dev/null 2>&1 || { echo "capacity: jq is needed for --machine-json" >&2; exit 1; }
+  # One line "cores load mem_free_pct free_gib|pressure reason"; jq exits
+  # non-zero when a field is missing or not a number.
+  reading=$(jq -er '(.machine // .) as $m
+    | if ([$m.cpuCount, $m.cpuUsedPercent, $m.memoryAvailableGb, $m.memoryTotalGb, $m.diskFreeGb] | all(type == "number")) and $m.memoryTotalGb > 0
+      then "\($m.cpuCount | floor) \(($m.cpuCount * $m.cpuUsedPercent) | round / 100) \($m.memoryAvailableGb * 100 / $m.memoryTotalGb | floor) \($m.diskFreeGb | floor)|\(($m.pressure // {}) | to_entries | map(select(.value == "severe" or (.key == "memory" and .value == "elevated")) | "\(.key) pressure \(.value)") | join(", "))"
+      else error("missing cpuCount, cpuUsedPercent, memoryAvailableGb, memoryTotalGb or diskFreeGb") end' "$machine_json" 2>&1) ||
+    { echo "capacity: could not read the machine reading $machine_json: $reading" >&2; exit 1; }
+  pressure=${reading#*|}
+  read -r cores load mem_free free <<< "${reading%%|*}"
+  swap_pct=0 swap_shown="n/a"
+elif [ -n "${CAPACITY_READINGS:-}" ]; then
   read -r cores load swap_pct mem_free free <<< "$CAPACITY_READINGS"
 else
   cores=$(sysctl -n hw.ncpu)
@@ -65,9 +85,10 @@ fi
 if [ "$swap_pct" -ge "$swap_max" ]; then slots=0; reason="swap ${swap_pct}% used"; fi
 if [ "$mem_free" -lt "$mem_min" ]; then slots=0; reason="memory ${mem_free}% free"; fi
 if [ "$free" -lt "$min_free" ]; then slots=0; reason="disk ${free} GiB free"; fi
+if [ -n "$pressure" ]; then slots=0; reason="$pressure"; fi
 
 night_mode=off
 night_until=$(cat "${VERIFY_LANE_NIGHT:-$HOME/.local/state/night-mode/until}" 2> /dev/null || true)
 if [[ "$night_until" =~ ^[0-9]+$ ]] && [ "$(date +%s)" -lt "$night_until" ]; then night_mode=on; fi
 
-echo "slots=$slots load=$load cores=$cores swap=${swap_pct}% mem_free=${mem_free}% free=${free}GiB verify_lane_busy=$busy night_mode=$night_mode reason=\"$reason\""
+echo "slots=$slots load=$load cores=$cores swap=${swap_shown:-${swap_pct}%} mem_free=${mem_free}% free=${free}GiB verify_lane_busy=$busy night_mode=$night_mode reason=\"$reason\""

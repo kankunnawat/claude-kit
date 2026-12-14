@@ -78,6 +78,14 @@ A lead whose area is put on hold gives status only: no launches, no asks.
    hours and any stricter flags the area's manual names. Start at most the `slots` it prints at this
    wake. With queued work and room for three, start three. With `slots=0`,
    start nothing; the next worker report is the wake that tries again.
+   When the roster's Machines table gives another machine a T3
+   environment, read its budget too: `t3_environment_read` with that id,
+   the answer saved to a file in the local folder, then
+   `scripts/capacity.sh --machine-json <file>` with that machine's flags.
+   Start each session on the machine with more slots, this one on a tie,
+   unless [references/sessions.md](references/sessions.md) "Another
+   machine" keeps it here. With `slots=0` on both, start nothing: that is
+   how work slows down when both machines are busy.
    With `night_mode=on`, list each ask in "Open owner asks" as usual, so
    it counts, and state it in this thread's last message, where the
    morning report's flag pass reads it. Send no question and no ping
@@ -92,6 +100,9 @@ A lead whose area is put on hold gives status only: no launches, no asks.
    provider passes it with `--provider` and `--model`; `default` in that
    column means omit `--provider`. In watch mode the worker opens
    the PR the way the repo's own close-out says.
+   On another machine, run it with `--on <machine> --machine-json <file>`,
+   then start the session at once with `delegate_task` and the fields it
+   prints.
 4. **Capture before review** for any change the owner can see. A text
    review passes defects a screenshot shows.
 5. **Review.** First run the repo's own tier tool, from its PR gate
@@ -230,11 +241,14 @@ settled.
 
 - `scripts/capacity.sh` prints `slots=N`, the readings behind it and
   `night_mode=on|off`. It reads the whole machine, so every area shares
-  one budget.
+  one budget. `--machine-json <file>` reads another machine from its
+  `t3_environment_read` answer instead.
   `scripts/test-capacity.sh` checks it against recorded readings.
 - `scripts/cos-launch.sh` starts a session. It calls `capacity.sh` and
   refuses when there is no room. Run it with `--dry-run` first when the
-  brief or the machine state is new.
+  brief or the machine state is new. With `--on` it starts nothing and
+  prints the `delegate_task` fields for the other machine.
+  `scripts/test-cos-launch.sh` checks it with a fake t3 and ledger.
 - `scripts/cos-log.py <record> <text-file>` appends one timed Log line.
   `--rotate <record> [days]` moves Log lines older than seven days, or
   `days`, to a monthly archive beside the record.

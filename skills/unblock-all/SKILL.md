@@ -122,7 +122,8 @@ Do this before asking anything.
     either it carries `post_turn_summary.needs_action`, or its
     `status_bucket` ends in `BLOCKED`, `FAILED` or `REVIEW_READY` and its
     `updated_at` is later than its `created_at`. Read a kept row's last
-    turn with `list_events` (kinds `assistant` and `result`, limit 100).
+    turn with `list_events` (`session_id` from the row, `limit: 100`).
+    Look for `assistant` and `result` events in the reply.
     Skip this session's own row. Page `list_sessions` with `after_id` until
     `has_more` is false;
   - Cowork sessions: the same `list_sessions` with tags `cowork-local` and

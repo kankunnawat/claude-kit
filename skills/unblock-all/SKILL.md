@@ -199,19 +199,25 @@ Follow "Present one batch" in the same file.
 
 As soon as the user answers:
 
-- Check each target first, as "A send can answer a pending question" in
-  the owner contract says.
-- Send each answer with `t3_thread_send` (mode `auto`), or
-  `t3 thread send <id> -` with the message on stdin, to the thread that owns
-  the next step. When a lead or another coordinating thread
-  runs the workers, send to it, not to its workers. Tell it about
+- Pick the thread that owns the next step for each answer.
+  When a lead or another coordinating thread runs the workers, send
+  to it, not to its workers. Tell it about
   anything you changed in its workers' threads (settles, closed to-dos).
 - An answer that needs no action ("keep", "leave it") still goes to the
   thread that listed the item, so it stops listing it.
 - Include the user's words, the option text they picked, and any limit that
   still applies. When the user typed their own answer, quote it word for word.
   Add no action, target or scope that the option text did not name.
-  Read the returned status to confirm the thread started.
+- Check and send to one target at a time. Never batch the checks.
+  Send only if a fresh read shows `.thread.pendingRequestCount` is 0.
+  With MCP, call `t3_thread_read` immediately before that target's
+  `t3_thread_send` (mode `auto`). With the CLI, run the check and send
+  in one command per target, as shown in "A send can answer a pending
+  question" in [the owner contract](references/owner-contract.md).
+- Check each reply to see whether the thread started or queued the message.
+  `Answered.` (or `delivery: "answered"` with `--json`)
+  means the CLI used the message as the answer to a question.
+  Report the misdelivery to the owner at once and link the thread.
   Never give the time of the user's answer unless you read the clock when it
   arrived; otherwise write "in this pass".
 - Log each decision once in the area's decision record and give the

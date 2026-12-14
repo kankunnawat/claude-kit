@@ -203,6 +203,18 @@ class HeldFileTest(unittest.TestCase):
         paths = ["src/a.py", ".github/ci.yml", "CLAUDE.md", "src/a.py"]
         self.assertEqual(ma.held_files(paths), [".github/ci.yml", "CLAUDE.md"])
 
+    def test_wildcard_directory_holds_direct_and_nested_files(self):
+        held = ["apps/web/migrations/a.sql", "apps/web/migrations/old/b.sql"]
+        other = [
+            "apps/web/migrations-old/a.sql",
+            "apps/web/sub/migrations/a.sql",
+            "apps/migrations/a.sql",
+        ]
+        for pattern in ("apps/*/migrations/**", "apps/*/migrations/"):
+            with self.subTest(pattern=pattern):
+                self.assertEqual(ma.held_files(held + other, patterns=[pattern]), held)
+                self.assertTrue(ma.is_held_file("Apps/API/Migrations/C.sql", patterns=[pattern]))
+
     def test_hold_labels(self):
         self.assertEqual(ma.hold_labels(["bug", "merge-lane:flagged", "On-Hold", "module:ui"]), ["merge-lane:flagged", "On-Hold"])
 

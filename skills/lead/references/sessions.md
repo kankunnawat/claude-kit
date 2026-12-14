@@ -29,27 +29,36 @@ True for every area. Read before the first launch or send.
 The t3 CLI starts and sends only on this machine. The t3 tools reach every
 linked machine.
 
+- The roster's Machines table says, per machine: `T3 environment`, the id
+  the t3 tools take (empty: start nothing there); `Takes`, the sessions it
+  may run (`all`, or a list such as `reviewers, scouts`; empty: none);
+  `Lacks`, the repos and tools it does not have.
 - Pick the machine by budget, as the lead skill's step 2 says. Read the
-  other machine right before each start: its reading is one CPU sample.
-- Start: `scripts/cos-launch.sh ... --on <machine> --machine-json <file>`
-  `-- <that machine's roster flags>`. It checks the brief and the budget,
-  opens the ledger row, writes the log line and prints `delegate=`. Then
-  call `delegate_task` with those fields, the brief text as `task`,
-  `target.environmentId` from the roster and `target.projectId` from
-  `t3_project_list` on that machine. A start that `delegate_task`
-  refuses gets a log line that says so.
+  other machine right before each start: its reading is one CPU sample,
+  and `capacity.sh` refuses a reading older than 10 minutes.
+- Start, step 1: `scripts/cos-launch.sh ... --on <machine> --machine-json
+  <file> -- <that machine's flags>`. It checks the brief and the budget
+  and prints `delegate=`. It records nothing.
+- Step 2: call `delegate_task` with those fields, the brief text as
+  `task`, `target.environmentId` from the roster and `target.projectId`
+  from `t3_project_list` on that machine. When it refuses, nothing is
+  recorded; start the session here or wait.
+- Step 3: run the step 1 command again with `--started <threadId>`, the
+  thread id `delegate_task` returned. It opens the ledger row and writes
+  the log line with the machine and thread id, which the area's next lead
+  needs.
 - The session always gets a new worktree there, so it never touches the
   owner's own checkout. The brief names the full sha to start from; the
-  script refuses a sha that origin does not have.
+  script refuses a brief that does not, and a sha that origin does not
+  have. `claudeWork` sessions stay here.
 - It reports in its final reply, which `delegate_task` returns to this
-  thread. Its brief ends with `End with the report line as your final
-  reply, then stop.` in place of the `t3 thread send` lines.
-- Keep a session on this machine when the other one lacks its repo, a tool
-  its proof needs, or current guard hooks (the roster's Machines notes list
-  what each machine lacks), and for a merge agent or merge lane, work
-  whose captures the lead reads from its local folder, and work under
-  another account. Brief paths and report files: see the note under
-  "Lines every brief carries" in [briefs.md](briefs.md).
+  thread. When the area's manual names an inbox, send that report there
+  with `t3 thread send`. A lead that takes over reads such a session with
+  `t3_thread_read`, its `environmentId` and the thread id from the log.
+- Keep on this machine: a merge agent or merge lane, work whose captures
+  the lead reads from its local folder, and work under another account.
+  For brief paths and report files, see the note under "Lines every brief
+  carries" in [briefs.md](briefs.md).
 - List and settle its thread on that machine: the t3 tools take its
   `environmentId`.
 

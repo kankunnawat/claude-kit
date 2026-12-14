@@ -68,7 +68,7 @@ m() {
 mbp_calm='{"environmentId":"b9","machine":{"pressure":{"memory":"none","cpu":"none","io":"none","disk":"none"},"cpuCount":8,"cpuUsedPercent":25,"memoryAvailableGb":6.3,"memoryTotalGb":17.2,"diskFreeGb":102.5}}'
 mbp_busy='{"pressure":{"memory":"elevated","cpu":"severe","io":"none","disk":"none"},"cpuCount":8,"cpuUsedPercent":100,"memoryAvailableGb":4.1,"memoryTotalGb":17.2,"diskFreeGb":101.9}'
 mbp_mem='{"pressure":{"memory":"elevated","cpu":"none"},"cpuCount":8,"cpuUsedPercent":10,"memoryAvailableGb":8,"memoryTotalGb":17.2,"diskFreeGb":100}'
-mbp_low='{"pressure":{},"cpuCount":8,"cpuUsedPercent":10,"memoryAvailableGb":2,"memoryTotalGb":17.2,"diskFreeGb":100}'
+mbp_low='{"pressure":{"memory":"none","cpu":"none"},"cpuCount":8,"cpuUsedPercent":10,"memoryAvailableGb":2,"memoryTotalGb":17.2,"diskFreeGb":100}'
 m "remote calm reading, capped at 2"     2 "$mbp_calm" --max 2
 m "remote calm reading, own budget"      3 "$mbp_calm"
 m "remote severe CPU stops every start"  0 "$mbp_busy" --max 2
@@ -76,15 +76,28 @@ m "remote memory elevated stops starts"  0 "$mbp_mem"
 m "remote low memory stops every start"  0 "$mbp_low"
 printf '%s' "$mbp_calm" > "$NIGHT_DIR/machine.json"
 case "$("$HERE/capacity.sh" --machine-json "$NIGHT_DIR/machine.json" 2>&1)" in
-  *" swap=n/a "*" verify_lane_busy=n/a "*) echo "  ok   a remote reading shows swap and verify-lane as n/a" ;;
-  *) echo "  FAIL a remote reading must show swap=n/a and verify_lane_busy=n/a"; fails=$((fails+1)) ;;
+  *" swap=n/a "*" free=95GiB verify_lane_busy=n/a "*) echo "  ok   a remote reading shows GiB, and swap and verify-lane as n/a" ;;
+  *) echo "  FAIL a remote reading must show free=95GiB (102.5 GB), swap=n/a and verify_lane_busy=n/a"; fails=$((fails+1)) ;;
 esac
-printf '%s' '{"machine":{"cpuCount":8}}' > "$NIGHT_DIR/machine.json"
-if "$HERE/capacity.sh" --machine-json "$NIGHT_DIR/machine.json" > /dev/null 2>&1; then
-  echo "  FAIL a remote reading with missing fields must exit non-zero"; fails=$((fails+1))
-else
-  echo "  ok   a remote reading with missing fields exits non-zero"
-fi
+# r <name> <text the error must hold> <JSON, or "stale" for an old calm file>
+r() {
+  local name="$1" text="$2" json="$3" out
+  if [ "$json" = stale ]; then
+    printf '%s' "$mbp_calm" > "$NIGHT_DIR/machine.json"
+    touch -t 202001010000 "$NIGHT_DIR/machine.json"
+  else
+    printf '%s' "$json" > "$NIGHT_DIR/machine.json"
+  fi
+  if out=$("$HERE/capacity.sh" --machine-json "$NIGHT_DIR/machine.json" 2>&1); then
+    echo "  FAIL $name: want an error, got: $out"; fails=$((fails+1))
+  else
+    case "$out" in *"$text"*) echo "  ok   $name" ;; *) echo "  FAIL $name: want \"$text\", got: $out"; fails=$((fails+1)) ;; esac
+  fi
+}
+r "remote reading with missing fields is refused" "missing cpuCount" '{"machine":{"cpuCount":8}}'
+r "remote reading without pressure is refused"    "pressure.memory"  '{"cpuCount":8,"cpuUsedPercent":10,"memoryAvailableGb":8,"memoryTotalGb":17.2,"diskFreeGb":100}'
+r "remote unknown pressure word is refused"       "pressure.memory"  '{"pressure":{"memory":"critical","cpu":"none"},"cpuCount":8,"cpuUsedPercent":10,"memoryAvailableGb":8,"memoryTotalGb":17.2,"diskFreeGb":100}'
+r "remote reading older than 10 minutes is refused" "older than 10 minutes" stale
 
 # n <name> <expected night_mode> <file content, or "missing">
 n() {
@@ -101,4 +114,4 @@ n "an end time ahead is on, same slots"  on  "$((now + 3600))"
 n "an end time passed is off"            off "$((now - 60))"
 n "an unreadable file is off"            off "soon"
 
-[ "$fails" -eq 0 ] && echo "all checks passed" || { echo "$fails failed"; exit 1; }
+if [ "$fails" -eq 0 ]; then echo "all checks passed"; else echo "$fails failed"; exit 1; fi

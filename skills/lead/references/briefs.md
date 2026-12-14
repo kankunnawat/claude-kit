@@ -34,7 +34,8 @@ message" line and the `t3 thread send` command after it with
 cannot reach this machine from there. Local paths mean nothing there either:
 paste a local file the session must read into the brief, and have it put a
 report file's content in its final reply, above the report line. The lead
-saves that content to the record folder.
+saves that content to the record folder. The "Machine rule" line uses that
+machine's core count.
 
 The Lane and Integration lane briefs are for batch mode only. A watch lead
 uses Scout, Worker, Reviewer and Fix round. The Merge agent brief stands

@@ -49,6 +49,11 @@ c() {
   echo "  FAIL $name: want exit $want and \"$text\", got exit $code: $out"; fails=$((fails+1))
 }
 
+# Remote briefs that name a sha, as the skill asks.
+for sha in "$on_origin" "$local_only"; do
+  printf 'Worker brief. Cut from %s.\nEnd with the report line as your final reply, then stop.\n' "$sha" > "$T/brief-$sha.md"
+done
+
 c "remote dry run reads that machine" 0 "slots=2 load=2 cores=8 swap=n/a" -- \
   --brief "$T/remote-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json" --dry-run -- --max 2
 c "remote busy machine refuses" fail "no room on Kans-MacBook-Pro now" -- \
@@ -57,25 +62,42 @@ c "remote brief with t3 thread send refuses" fail "cannot reach this machine" --
   --brief "$T/local-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json"
 c "remote implement without a sha refuses" fail "needs --worktree" -- \
   --brief "$T/remote-brief.md" --bucket implement --on Kans-MacBook-Pro --machine-json "$T/calm.json"
+c "remote brief that does not name the sha refuses" fail "does not name $on_origin" -- \
+  --brief "$T/remote-brief.md" --bucket implement --worktree "$on_origin" --on Kans-MacBook-Pro --machine-json "$T/calm.json"
 c "remote sha origin lacks refuses" fail "origin has no branch with $local_only" -- \
-  --brief "$T/remote-brief.md" --bucket implement --worktree "$local_only" --on Kans-MacBook-Pro --machine-json "$T/calm.json"
+  --brief "$T/brief-$local_only.md" --bucket implement --worktree "$local_only" --on Kans-MacBook-Pro --machine-json "$T/calm.json"
+c "remote claudeWork refuses" fail "claudeWork sessions stay on this machine" -- \
+  --brief "$T/remote-brief.md" --bucket review --provider claudeWork --on Kans-MacBook-Pro --machine-json "$T/calm.json"
 c "--on alone refuses" fail "--on and --machine-json go together" -- \
   --brief "$T/remote-brief.md" --bucket review --on Kans-MacBook-Pro
+c "--started alone refuses" fail "--started needs both" -- \
+  --brief "$T/remote-brief.md" --bucket review --started mcp:x
 c "local brief without a send refuses" fail "no report line (t3 thread send)" -- \
   --brief "$T/remote-brief.md" --bucket review
 
-# A remote start: prints the delegate fields, opens the ledger row, logs, starts nothing.
+# A remote start, first run: prints the delegate fields; no thread, ledger row or log line.
 rm -f "$T/t3-called"
-out=$(launch --brief "$T/remote-brief.md" --bucket implement --worktree "$on_origin" \
+before=$(cat "$T/record.md")
+out=$(launch --brief "$T/brief-$on_origin.md" --bucket implement --worktree "$on_origin" \
   --on Kans-MacBook-Pro --machine-json "$T/calm.json" --model claude-opus-5-5 --effort xhigh -- --max 2); code=$?
 fields=$(printf '%s\n' "$out" | sed -n 's/^delegate=//p')
-if [ "$code" -eq 0 ] && [ ! -e "$T/t3-called" ] &&
-  [ "$(printf '%s' "$fields" | jq -r '[.isolation, .target.providerInstanceId, .target.model, .target.options.effort] | join(" ")')" = "worktree claudeAgent claude-opus-5-5 xhigh" ] &&
-  printf '%s\n' "$out" | grep -q '^ledger=L-1$' &&
-  grep -q 'Starting "scout-x" on Kans-MacBook-Pro through delegate_task (ledger L-1) at load 2, 102 GiB free' "$T/record.md"; then
-  echo "  ok   remote start prints delegate fields, opens the ledger row and logs"
+if [ "$code" -eq 0 ] && [ ! -e "$T/t3-called" ] && [ "$(cat "$T/record.md")" = "$before" ] &&
+  ! printf '%s\n' "$out" | grep -q '^ledger=' &&
+  [ "$(printf '%s' "$fields" | jq -r '[.isolation, .target.providerInstanceId, .target.model, .target.options.effort] | join(" ")')" = "worktree claudeAgent claude-opus-5-5 xhigh" ]; then
+  echo "  ok   remote first run prints delegate fields and records nothing"
 else
-  echo "  FAIL remote start: exit $code, t3 called: $([ -e "$T/t3-called" ] && echo yes || echo no), out: $out"; fails=$((fails+1))
+  echo "  FAIL remote first run: exit $code, t3 called: $([ -e "$T/t3-called" ] && echo yes || echo no), out: $out"; fails=$((fails+1))
+fi
+
+# Second run with --started: opens the ledger row and logs, even on a busy reading.
+rm -f "$T/t3-called"
+out=$(launch --brief "$T/brief-$on_origin.md" --bucket implement --worktree "$on_origin" \
+  --on Kans-MacBook-Pro --machine-json "$T/busy.json" --started mcp:launch:abc --model claude-opus-5-5 --effort xhigh); code=$?
+if [ "$code" -eq 0 ] && [ ! -e "$T/t3-called" ] && printf '%s\n' "$out" | grep -q '^ledger=L-1$' &&
+  grep -q 'Started "scout-x" on Kans-MacBook-Pro thread mcp:launch:abc (ledger L-1). Task: scout x$' "$T/record.md"; then
+  echo "  ok   remote --started opens the ledger row and logs the thread"
+else
+  echo "  FAIL remote --started: exit $code, out: $out, record: $(tail -n 1 "$T/record.md")"; fails=$((fails+1))
 fi
 
 # A local start still runs t3 thread start and logs as before.

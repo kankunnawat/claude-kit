@@ -4,8 +4,8 @@
 #   cos-launch.sh --title T --brief FILE --bucket implement|review \
 #     --task TEXT --record RECORD.md \
 #     --repo DIR [--worktree FULL_SHA] [--provider P] [--model ID] \
-#     [--effort E] [--on MACHINE --machine-json FILE] [--dry-run] \
-#     [-- CAPACITY_FLAGS...]
+#     [--effort E] [--on MACHINE --machine-json FILE [--started ID]] \
+#     [--dry-run] [-- CAPACITY_FLAGS...]
 # The machine budget comes from capacity.sh next to this file; a start is
 # refused when it prints slots=0. Flags after -- go to capacity.sh (the
 # machine's numbers from the roster, --quiet-hours).
@@ -20,19 +20,21 @@
 # Once the thread runs, a ledger or log failure only warns; thread= is always printed.
 # --on MACHINE (the roster's machine name) sends the session to another linked
 # machine. The t3 CLI starts threads on this machine only, so the script
-# starts nothing there: it checks, reads the budget from FILE (what
-# t3_environment_read returns for that machine) through
-# capacity.sh --machine-json with that machine's roster flags after --, opens
-# the ledger row, writes the log line and prints delegate= with the
-# delegate_task fields. The lead then starts the session with delegate_task at
-# once. Such a session always gets a new worktree there, an implement start
-# needs --worktree with a sha that origin already has, and its brief ends with
-# the report as its final reply, because t3 thread send cannot reach this
-# machine.
+# starts nothing there. First run: it checks, reads the budget from FILE
+# (what t3_environment_read returns for that machine) through
+# capacity.sh --machine-json with that machine's roster flags after --, and
+# prints delegate= with the delegate_task fields. The lead starts the session
+# with delegate_task, then runs the same command again with --started and the
+# thread id it returned: that run opens the ledger row and writes the log line,
+# and reads no budget. Such a session always gets a new worktree there; an
+# implement start needs --worktree with a sha that origin already has and
+# that the brief names; the brief ends with the report as its final reply,
+# because t3 thread send cannot reach this machine; and claudeWork stays on
+# this machine.
 set -euo pipefail
 
 title="" brief="" bucket="" task="" record="" worktree="" repo="" repo_set=0 model_set=0
-on="" machine_json=""
+on="" machine_json="" started=""
 model="claude-opus-5-5" provider="claudeAgent" effort="high" dry=0
 capacity_flags=()
 while [ $# -gt 0 ]; do
@@ -49,6 +51,7 @@ while [ $# -gt 0 ]; do
     --effort) effort="$2"; shift 2 ;;
     --on) on="$2"; shift 2 ;;
     --machine-json) machine_json="$2"; shift 2 ;;
+    --started) started="$2"; shift 2 ;;
     --) shift; capacity_flags=("$@"); break ;;
     --dry-run) dry=1; shift ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
@@ -84,8 +87,9 @@ if [ -z "$on" ] && [ "$bucket" = implement ] && [ -z "$worktree" ] &&
 fi
 brief=$(cd "$(dirname "$brief")" && pwd -P)/$(basename "$brief")
 record=$(cd "$(dirname "$record")" && pwd -P)/$(basename "$record")
-if [ -n "$on" ] || [ -n "$machine_json" ]; then
-  [ -n "$on" ] && [ -n "$machine_json" ] || fail "--on and --machine-json go together"
+if [ -n "$on" ] || [ -n "$machine_json" ] || [ -n "$started" ]; then
+  [ -n "$on" ] && [ -n "$machine_json" ] || fail "--on and --machine-json go together, and --started needs both"
+  [ "$provider" != claudeWork ] || fail "claudeWork sessions stay on this machine"
   if grep -q 't3 thread send' "$brief"; then
     fail "brief for $on uses t3 thread send, which cannot reach this machine; end it with the report as the final reply"
   fi
@@ -93,12 +97,38 @@ if [ -n "$on" ] || [ -n "$machine_json" ]; then
   if [ "$bucket" = implement ] && [ -z "$worktree" ]; then
     fail "an implement start on $on needs --worktree with a full sha that origin has"
   fi
-  if [ -n "$worktree" ] && [ -z "$(git -C "$repo" branch -r --contains "$worktree" 2> /dev/null)" ]; then
-    fail "origin has no branch with $worktree (fetch first if it was sent from elsewhere); $on starts from origin"
+  if [ -n "$worktree" ]; then
+    grep -qF "$worktree" "$brief" || fail "brief for $on does not name $worktree; the session there starts from origin, so the brief must say which sha"
+    [ -n "$(git -C "$repo" branch -r --list 'origin/*' --contains "$worktree" 2> /dev/null)" ] ||
+      fail "origin has no branch with $worktree (fetch first if it was sent from elsewhere); $on starts from origin"
   fi
   capacity_flags=(--machine-json "$machine_json" ${capacity_flags[@]+"${capacity_flags[@]}"})
 else
   grep -q 't3 thread send' "$brief" || fail "brief has no report line (t3 thread send)"
+fi
+
+# Opens the ledger row and appends the log line.
+# $1: the thread id, for warnings; $2: the log line's start; $3: its middle,
+# the reading (empty for a session already running on another machine).
+record_start() {
+  ledger=$(cd "$repo" && "$HOME/.local/bin/ledger-log" start --bucket "$bucket" --model "$model" --effort "$effort" --task "$task" | tail -n 1) || ledger=""
+  [ -n "$ledger" ] || echo "cos-launch: WARNING no ledger id; open the row by hand for $1" >&2
+  local line
+  line=$(mktemp) || {
+    echo "cos-launch: WARNING log line not written; add it with cos-log.py for $1" >&2
+    return 0
+  }
+  printf '%s (ledger %s)%s. Task: %s\n' "$2" "${ledger:-none}" "$3" "$task" > "$line"
+  python3 "$(dirname "$0")/cos-log.py" "$record" "$line" > /dev/null ||
+    echo "cos-launch: WARNING log line not written; add it with cos-log.py for $1" >&2
+  trash "$line" 2>/dev/null || true
+}
+
+if [ -n "$started" ]; then
+  # The session already runs there: record it whatever the budget reads now.
+  record_start "$started" "Started \"$title\" on $on thread $started" ""
+  echo "ledger=${ledger:-none}"
+  exit 0
 fi
 
 # One budget per machine, shared by every area.
@@ -114,33 +144,14 @@ fi
 load=$(printf '%s' "$budget" | sed -n 's/.* load=\([0-9.]*\) .*/\1/p')
 free=$(printf '%s' "$budget" | sed -n 's/.* free=\([0-9]*\)GiB .*/\1/p')
 
-# Opens the ledger row and appends the log line.
-# $1: the thread id or machine, for warnings; $2: the log line's start.
-record_start() {
-  ledger=$(cd "$repo" && "$HOME/.local/bin/ledger-log" start --bucket "$bucket" --model "$model" --effort "$effort" --task "$task" | tail -n 1) || ledger=""
-  [ -n "$ledger" ] || echo "cos-launch: WARNING no ledger id; open the row by hand for $1" >&2
-  local line
-  line=$(mktemp) || {
-    echo "cos-launch: WARNING log line not written; add it with cos-log.py for $1" >&2
-    return 0
-  }
-  printf '%s (ledger %s) at load %s, %s GiB free. Task: %s\n' \
-    "$2" "${ledger:-none}" "$load" "$free" "$task" > "$line"
-  python3 "$(dirname "$0")/cos-log.py" "$record" "$line" > /dev/null ||
-    echo "cos-launch: WARNING log line not written; add it with cos-log.py for $1" >&2
-  trash "$line" 2>/dev/null || true
-}
-
 if [ -n "$on" ]; then
   options=$(jq -cn --arg k "$option_key" --arg v "$effort" 'if $k == "" then {} else {($k): $v} end')
-  record_start "$on" "Starting \"$title\" on $on through delegate_task"
-  echo "ledger=${ledger:-none}"
   jq -cn --arg title "$title" --arg provider "$provider" --arg model "$model" \
     --argjson options "$options" \
     '{title: $title, isolation: "worktree", task: "the brief file, word for word",
       target: {providerInstanceId: $provider, model: $model, options: $options}}' |
     sed 's/^/delegate=/'
-  echo "next: delegate_task with these fields, plus target.environmentId (the roster's id for $on) and target.projectId (this repo's project there, from t3_project_list)"
+  echo "next: delegate_task with these fields, plus target.environmentId (the roster's T3 environment for $on) and target.projectId (this repo's project there, from t3_project_list); then run this command again with --started <the thread id it returns>"
   exit 0
 fi
 
@@ -155,5 +166,5 @@ thread=$(printf '%s' "$out" | jq -r '.threadId // empty')
 
 echo "thread=$thread"
 
-record_start "$thread" "Started \"$title\" thread $thread"
+record_start "$thread" "Started \"$title\" thread $thread" " at load $load, $free GiB free"
 echo "ledger=${ledger:-none}"

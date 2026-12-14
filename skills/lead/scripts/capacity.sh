@@ -8,9 +8,11 @@
 # row in the roster and are passed as flags.
 # --machine-json reads another machine instead of this one: FILE holds what
 # the t3_environment_read tool returns for it (the whole answer or only its
-# "machine" object). load is cores x CPU used %, one sample, not an average.
-# That machine's swap is not reported, so memory pressure "elevated" or any
-# pressure "severe" gives slots=0 in its place.
+# "machine" object), written less than 10 minutes ago. load is cores x CPU
+# used %, one sample, not an average. That machine's swap is not reported, so
+# memory pressure "elevated" or any pressure "severe" gives slots=0 in its
+# place, and a reading without a memory and cpu pressure is refused. Its disk
+# is in GB; free is shown in GiB like this machine's.
 #   slots = floor((cores - load) / per-session), at most --max (1 in quiet hours)
 #   slots = 0 when swap used >= --swap-max, memory free < --mem-min,
 #           free disk < --min-free-gib, or load >= --max-load (an area's own
@@ -48,12 +50,17 @@ busy="n/a" swap_shown="" pressure=""
 if [ -n "$machine_json" ]; then
   [ -f "$machine_json" ] || { echo "capacity: machine reading not found: $machine_json" >&2; exit 2; }
   command -v jq > /dev/null 2>&1 || { echo "capacity: jq is needed for --machine-json" >&2; exit 1; }
+  if [ -n "$(find "$machine_json" -mmin +10)" ]; then
+    echo "capacity: $machine_json is older than 10 minutes; read the machine again" >&2; exit 1
+  fi
   # One line "cores load mem_free_pct free_gib|pressure reason"; jq exits
   # non-zero when a field is missing or not a number.
-  reading=$(jq -er '(.machine // .) as $m
-    | if ([$m.cpuCount, $m.cpuUsedPercent, $m.memoryAvailableGb, $m.memoryTotalGb, $m.diskFreeGb] | all(type == "number")) and $m.memoryTotalGb > 0
-      then "\($m.cpuCount | floor) \(($m.cpuCount * $m.cpuUsedPercent) | round / 100) \($m.memoryAvailableGb * 100 / $m.memoryTotalGb | floor) \($m.diskFreeGb | floor)|\(($m.pressure // {}) | to_entries | map(select(.value == "severe" or (.key == "memory" and .value == "elevated")) | "\(.key) pressure \(.value)") | join(", "))"
-      else error("missing cpuCount, cpuUsedPercent, memoryAvailableGb, memoryTotalGb or diskFreeGb") end' "$machine_json" 2>&1) ||
+  reading=$(jq -er '(.machine // .) as $m | ($m.pressure // {}) as $p
+    | if ([$m.cpuCount, $m.cpuUsedPercent, $m.memoryAvailableGb, $m.memoryTotalGb, $m.diskFreeGb] | all(type == "number"))
+        and $m.memoryTotalGb > 0
+        and ([$p.memory, $p.cpu] | all(. == "none" or . == "elevated" or . == "severe"))
+      then "\($m.cpuCount | floor) \(($m.cpuCount * $m.cpuUsedPercent) | round / 100) \($m.memoryAvailableGb * 100 / $m.memoryTotalGb | floor) \($m.diskFreeGb * 1000000000 / 1073741824 | floor)|\($p | to_entries | map(select(.value == "severe" or (.key == "memory" and .value == "elevated")) | "\(.key) pressure \(.value)") | join(", "))"
+      else error("missing cpuCount, cpuUsedPercent, memoryAvailableGb, memoryTotalGb or diskFreeGb, or pressure.memory and pressure.cpu (none, elevated or severe)") end' "$machine_json" 2>&1) ||
     { echo "capacity: could not read the machine reading $machine_json: $reading" >&2; exit 1; }
   pressure=${reading#*|}
   read -r cores load mem_free free <<< "${reading%%|*}"

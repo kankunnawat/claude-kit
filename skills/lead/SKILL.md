@@ -78,14 +78,19 @@ A lead whose area is put on hold gives status only: no launches, no asks.
    hours and any stricter flags the area's manual names. Start at most the `slots` it prints at this
    wake. With queued work and room for three, start three. With `slots=0`,
    start nothing; the next worker report is the wake that tries again.
-   When the roster's Machines table gives another machine a T3
-   environment, read its budget too: `t3_environment_read` with that id,
-   the answer saved to a file in the local folder, then
-   `scripts/capacity.sh --machine-json <file>` with that machine's flags.
-   Start each session on the machine with more slots, this one on a tie,
-   unless [references/sessions.md](references/sessions.md) "Another
-   machine" keeps it here. With `slots=0` on both, start nothing: that is
-   how work slows down when both machines are busy.
+   When another row of the roster's Machines table has a `T3
+   environment`, read that machine too: call `t3_environment_read` with
+   that id, save the answer with the Write tool as `machine-<name>.json`
+   in the local folder, and run `scripts/capacity.sh --machine-json
+   <file>` with that row's flags plus the same `--quiet-hours` and area
+   flags. A machine that does not answer has no slots. Count each start
+   of this wake against the slots of its machine: a new reading does not
+   show a session that just started. Start each session on the machine
+   with more slots left, this one on a tie, only when that machine's
+   `Takes` column allows the session and its `Lacks` column holds nothing
+   the session needs ([references/sessions.md](references/sessions.md),
+   "Another machine"). With `slots=0` on both, start nothing. Work then
+   waits until a machine has room.
    With `night_mode=on`, list each ask in "Open owner asks" as usual, so
    it counts, and state it in this thread's last message, where the
    morning report's flag pass reads it. Send no question and no ping
@@ -93,16 +98,17 @@ A lead whose area is put on hold gives status only: no launches, no asks.
    Run heavy checks once per head after the fix rounds, as
    [night-mode](../night-mode/SKILL.md) says; the pace of other work is
    unchanged. The roster's quiet hours still set `--quiet-hours`.
-3. **Launch.** One worker per item, each a separate top-level session in
-   its own worktree, through `scripts/cos-launch.sh` (budget, thread,
+3. **Launch.** One worker per item, each a separate session in its own
+   worktree (top-level here, a `delegate_task` session on another
+   machine), through `scripts/cos-launch.sh` (budget, thread,
    ledger row and log line in one command), with `--repo` set to the area
    checkout or the lane worktree. An area whose roster row names a
    provider passes it with `--provider` and `--model`; `default` in that
    column means omit `--provider`. In watch mode the worker opens
    the PR the way the repo's own close-out says.
    On another machine, run it with `--on <machine> --machine-json <file>`,
-   then start the session at once with `delegate_task` and the fields it
-   prints.
+   start the session at once with `delegate_task` and the fields it
+   prints, then run it again with `--started <thread id>`.
 4. **Capture before review** for any change the owner can see. A text
    review passes defects a screenshot shows.
 5. **Review.** First run the repo's own tier tool, from its PR gate

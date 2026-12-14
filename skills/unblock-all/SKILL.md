@@ -45,10 +45,10 @@ The rules shared with `cos`, `lead`, `merge-agent`, `land-pr` and
   other threads. When the user runs it inside the thread that owns the
   next step (a lead for its own area, the chief of staff for the roster),
   act on that answer there instead of relaying it to yourself.
-  The reply keeps one "risks:" line, left out when it is empty: free disk
-  under the machine row's `--min-free-gib` (`capacity.sh` prints free
-  disk), each `t3` call that timed out or hung, and each PR conflict found
-  in triage, with its files.
+  The reply keeps one "risks:" line, outside the 8 lines and left out
+  when it is empty: free disk under the machine row's `--min-free-gib`
+  (`capacity.sh` prints free disk), each `t3` call that timed out or hung,
+  and each PR conflict found in triage, with its files.
 - **flag** (`/unblock-all flag`, or a chief of staff report). Steps 1 and 2
   only, then:
   - answer bucket 1 and act on bucket 2 as usual;
@@ -93,25 +93,34 @@ Do this before asking anything.
   Run the same list on every linked machine (`t3_environment_links`, then
   `environmentId`); the settle sweep covers them too (owner, 2026-12-06).
 - Without the t3 MCP tools, use the `t3` CLI (`~/.t3/bin/t3`), each call
-  under `timeout 60`:
+  under `timeout 60` (GNU coreutils; `gtimeout` on some Macs):
   - There is no `t3 project list`. Take the projects from the Areas rows
     of each roster (the folder a row names, or its repo's checkout on this
-    machine) and from each folder in `~/.t3/projects`.
-  - `t3 thread list --project <path> --json`, keeping `settled == false`
-    and `parentThreadId == null`.
+    machine), from each folder in `~/.t3/projects`, and from the project of
+    each thread a roster row names as lead or holder
+    (`t3 thread show <id> --json` gives `.thread.projectId`; `--project`
+    takes a project id).
+  - `t3 thread list --project <path-or-id> --json`, keeping
+    `settled == false` and `parentThreadId == null`. "No T3 Code project
+    matches" means the folder has no threads; it is not a failure.
   - `t3 thread show <id> --json --messages 3` for each kept thread: read
-    its last messages and `.thread.pendingRequestCount`.
+    its last messages and `.thread.pendingRequestCount`. CLI messages carry
+    no time, so the 15-minute test below uses the thread's `updatedAt`.
   - The CLI cannot read or answer a pending request: link the thread. It
     cannot settle: list the threads that pass the done test as "looks
     finished". It reads this machine only: each linked machine
     (`t3 environment list`) is not covered, and so is any project that no
-    row or folder names.
+    row, folder or named thread leads to.
 - Also read these sources where this session has a tool for them; a source
-  with no tool, or whose call fails, is not covered:
+  with no tool, or whose call fails or is refused, is not covered:
   - cloud Claude Code sessions: `list_sessions` from the Claude Code remote
-    tools, keeping `status_bucket` `blocked` or `failed`;
+    tools. Keep rows that are not archived and whose `status_bucket` ends
+    in `BLOCKED`, `FAILED` or `REVIEW_READY`, or that carry
+    `post_turn_summary.needs_action`. Skip this session's own row. Page
+    with `after_id` until `has_more` is false;
   - Cowork sessions: the same `list_sessions` with tags `cowork-local` and
-    `cowork-remote`;
+    `cowork-remote`. The tool refuses that filter for some callers; then
+    Cowork is not covered;
   - Duet tasks and channels, through a Duet tool.
 - Also read every thread a roster row names as lead or holder, whether it
   is settled or not (owner, 2026-12-08).
@@ -162,10 +171,11 @@ Do this before asking anything.
 - Count what each source returned before you triage. A source that returns
   nothing (no threads, no to-dos, no PRs) is re-read once another way before
   you treat it as empty.
-- Name each source you could not read (no tool, an error, a timeout, a
-  machine that did not answer) in one "not covered:" line of the reply, in
-  both modes. After a partial sweep, never write "nothing needs you": say
-  what the sweep found, and keep the "not covered:" line.
+- Name each source you could not read (no tool, an error, a refusal, a
+  timeout, a machine that did not answer) in one "not covered:" line of the
+  reply, outside the 8 lines, in both modes. After a partial sweep, never
+  write "nothing needs you": say what the sweep found, and keep the "not
+  covered:" line.
 
 ## 2. Triage each ask
 
@@ -179,12 +189,8 @@ Follow "Present one batch" in the same file.
 
 As soon as the user answers:
 
-- Just before each send, read the target thread's `pendingRequestCount`
-  again (`t3_thread_list`, or `t3 thread show <id> --json`; the CLI thread
-  list has no such field). When it is above 0, do not send: the thread
-  takes the message as the answer to its pending question, which can be a
-  merge approval. Link the thread for the user instead. Answering through
-  `t3_pending_request`, where step 1 allows it, is a separate path.
+- Check each target first, as "A send can answer a pending question" in
+  the owner contract says.
 - Send each answer with `t3_thread_send` (mode `auto`), or
   `t3 thread send <id> -` with the message on stdin, to the thread that owns
   the next step. When a lead or another coordinating thread
@@ -247,6 +253,10 @@ As soon as the user answers:
 
 ## Guardrails
 
+- Every send to a thread, in both modes and every step (a bucket 1 answer,
+  a bucket 2 call, a bucket 6 send-back, a relay), follows "A send can
+  answer a pending question" in
+  [the owner contract](references/owner-contract.md).
 - No secrets in any thread message.
 - Do not poll threads or children; read them when this pass runs or when a
   completion wakes you.

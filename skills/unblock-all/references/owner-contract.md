@@ -56,6 +56,14 @@ A rule that two of them need lives here, once.
   never consent.
 - Approval covers the exact action, target and scope named. Ask for items
   by key.
+- **A send can answer a pending question.** Just before any
+  `t3_thread_send` or `t3 thread send`, read the target thread's
+  `pendingRequestCount` again (`t3_thread_list`, or
+  `t3 thread show <id> --json`; the CLI thread list has no such field).
+  When it is above 0, do not send: the thread takes the message as the
+  answer to its pending question, which can be a merge approval. Link the
+  thread for the owner instead. Answering through `t3_pending_request`,
+  where a skill allows it, is a separate path.
 - **Asking the owner to land a PR** (owner, 2026-12-06). When the merge
   guard lets an agent merge the PR, any clear yes to the ask that names it
   ("go", "approve", "yes") is the approval; relay it. Never ask the owner
@@ -122,7 +130,8 @@ A rule that two of them need lives here, once.
 The answer to a status question. A report opens with the same first line.
 
 - The first line is the one next action for the owner, or "nothing needs
-  you".
+  you" when the sweep behind it read every source (no "not covered:"
+  line).
 - At most six lines. No headers. Blockers only when real. A fact the
   owner needs to judge is never cut to fit; the skill's own lines fold
   instead.

@@ -215,6 +215,12 @@ class HeldFileTest(unittest.TestCase):
                 self.assertEqual(ma.held_files(held + other, patterns=[pattern]), held)
                 self.assertTrue(ma.is_held_file("Apps/API/Migrations/C.sql", patterns=[pattern]))
 
+        pattern = "**/migrations/**"
+        with self.subTest(pattern=pattern):
+            held = ["migrations/a.sql", "x/y/migrations/z/a.sql"]
+            paths = held + ["x/migrations-old/a.sql"]
+            self.assertEqual(ma.held_files(paths, patterns=[pattern]), held)
+
     def test_hold_labels(self):
         self.assertEqual(ma.hold_labels(["bug", "merge-lane:flagged", "On-Hold", "module:ui"]), ["merge-lane:flagged", "On-Hold"])
 

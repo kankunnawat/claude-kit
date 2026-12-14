@@ -45,8 +45,7 @@ with the exact place to go.
 
 - Act on each answer in this thread, in the same turn.
 - Record it where the question lived: the PR, the decision file, the to-do.
-  When the question belongs to an area, also log it as "Log the answer" in
-  the decision rules says.
+  Also log it as "Log the answer" in the decision rules says.
 - An option the user picked approves only the action, target and scope it
   named.
 - End with what was done per decision and what, if anything, still waits on

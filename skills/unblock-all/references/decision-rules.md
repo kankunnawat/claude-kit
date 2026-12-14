@@ -23,11 +23,13 @@ Put every ask in exactly one bucket:
    running a capture or a re-check, queueing, closing a to-do whose target is
    gone, opening a feature branch and a PR for approved work where the
    user's rules let agents open PRs (it stops at the open PR), closing a
-   ticket, task or row that merged work or a later item replaced when a
-   written standing approval allows it (see "Authority" in
+   ticket, task or row that merged work or a later item replaced, when a
+   written standing approval allows it and this session owns that tracker
+   write (see "Authority" and "Tracker writes after a merge" in
    [the owner contract](owner-contract.md); never closing a PR or deleting
-   data). Decide, tell the thread, and list the call in one line
-   of the user reply.
+   data). A session that does not own the write tells the session that
+   does. Decide, tell the thread, and list the call in one line of the
+   user reply.
 3. **The user's decision.** Product scope, architecture, anything written to an
    external tracker or posted under the user's name, messages to other people,
    merges, production deploys and live writes, spending (prices, quotes,
@@ -40,8 +42,8 @@ Put every ask in exactly one bucket:
 5. **Action for the user.** A review, a click in a UI, a setting only they can
    change. List it with the exact place to go; it is not a question.
    A secret a thread needs is in this bucket: the user enters it on that
-   machine, in the thread's own secret form or by typing it into a file
-   with `read -rs`, never in a message.
+   machine, in the thread's own secret form or in a file they write
+   themselves, never in a message.
 6. **Not ready to ask.** The ask rests on a claim nobody has measured or
    checked. Send it back to its thread for the measurement. It reaches the
    user only with the evidence attached. A review of a change the user can
@@ -136,3 +138,6 @@ names the thread, the question in a few words, the
 answer, and who decided: the user, in their words, or the standing
 decision you cited. When `cos-log.py` exits 3, a word in the record's
 banned list matched: reword the line without it, and never edit the list.
+When it exits 2 with "record not found", create the record only if your
+session keeps it (the chief of staff keeps the record of the day);
+otherwise send the line to the session that keeps it.

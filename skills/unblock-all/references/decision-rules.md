@@ -25,11 +25,12 @@ Put every ask in exactly one bucket:
    user's rules let agents open PRs (it stops at the open PR), closing a
    ticket, task or row that merged work or a later item replaced, when a
    written standing approval allows it and this session owns that tracker
-   write (see "Authority" and "Tracker writes after a merge" in
-   [the owner contract](owner-contract.md); never closing a PR or deleting
-   data). A session that does not own the write tells the session that
-   does. Decide, tell the thread, and list the call in one line of the
-   user reply.
+   write (see "Authority", and "Tracker writes after a merge" under "Who
+   owns what", in [the owner contract](owner-contract.md); never closing a
+   PR or deleting data). A session that does not own the write tells the
+   area's lead; in an area with no lead, it lists the close for the user.
+   Decide, tell the thread, and list the call in one line of the user
+   reply.
 3. **The user's decision.** Product scope, architecture, anything written to an
    external tracker or posted under the user's name, messages to other people,
    merges, production deploys and live writes, spending (prices, quotes,
@@ -138,6 +139,6 @@ names the thread, the question in a few words, the
 answer, and who decided: the user, in their words, or the standing
 decision you cited. When `cos-log.py` exits 3, a word in the record's
 banned list matched: reword the line without it, and never edit the list.
-When it exits 2 with "record not found", create the record only if your
-session keeps it (the chief of staff keeps the record of the day);
-otherwise send the line to the session that keeps it.
+When it exits 2 with "record not found", leave the record alone and name
+the line in your reply as not logged, so the session that keeps the
+record can add it.

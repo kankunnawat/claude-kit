@@ -203,9 +203,10 @@ Do not poll between wakes.
 
 A lead keeps its state where a new session, on any machine, can pick it up.
 
-- **Area file:** `cos/areas/<area>.md` in the area's brain. Create it on
-  start when the area has none, with the sections CURRENT STATE and Log,
-  Log last because the log script appends to the end of the file.
+- **Area file:** `cos/areas/<area>.md` in the area's brain.
+  If the file is missing at startup, create it with the sections CURRENT STATE and Log, keeping Log last.
+  `scripts/cos-log.py` adds each line at the end of Log, before the next level-two heading.
+  If Log is last or missing, the script appends the line to the end of the file.
   At the first tick of a day, run
   `scripts/cos-log.py --rotate <area-file>`, and stage each archive it
   prints with the area file.
@@ -263,7 +264,8 @@ settled.
 - `scripts/cos-log.py <record> <text-file>` appends one timed Log line.
   `--rotate <record> [days]` moves Log lines older than seven days, or
   `days`, to a monthly archive beside the record.
-  `scripts/test_cos_log.py` checks the rotation.
+  Rotation requires a `## Log` heading.
+  `scripts/test_cos_log.py` checks where lines go and how rotation works.
 
 They avoid shell redirects into home paths and guard text the hooks
 misread; do not replace them with one-liners.

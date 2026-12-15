@@ -243,7 +243,10 @@ this thread. Each run:
    off.
 2. Pull the brains and read both rosters. Stop if the holder line names
    another thread.
-3. Run `unblock-all` in flag mode. It skips every area on hold.
+3. Run `unblock-all` in flag mode. It skips every area on hold. When a
+   flagged PR has merged, compare the merged head with the approval
+   record. Flag mismatches for reconciliation before closing the
+   reminder.
 4. Write one line per area: state, lead thread and whether it runs, in
    flight, oldest ask. An area on hold gets "on hold since <date>" and
    nothing else. A batch area with its own report gets a link to it.

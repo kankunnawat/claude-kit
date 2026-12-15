@@ -251,30 +251,39 @@ First step (mandatory): check remote <default branch> CI health
 (`python3 <path-to-merge-agent>/merge-agent.py doctor --repo <repo>`, or
 read-only checks on origin/<default branch> tip).
 If <default branch> CI is red (any failing check): PAUSE all branch
-refreshes immediately, make no commits or pushes, and report red trunk back
-to the lead so one trunk-repair worker fixes trunk instead of N PRs
-churning.
+refreshes targeting <default branch> immediately, make no commits or
+pushes on them, and report red trunk back to the lead so one trunk-repair
+worker fixes trunk instead of N PRs churning.
 
-While <default branch> CI is green, for each listed PR:
-1. Read live PR state first; skip drafts, closed/merged PRs, and PRs with
-   hold/flag labels.
-2. Allowed maintenance only: merge <default branch> into behind branches,
-   retrigger stale or flaky CI runs, and fix trivial merge conflicts or
-   test breakages directly caused by the base merge.
-3. Keep fixes strictly scoped to mergeability; never expand feature scope
+For each listed PR:
+1. Read live PR state first, including its actual `baseRefName`; skip
+   drafts, closed/merged PRs, and PRs with hold/flag labels.
+2. Check CI health on `origin/<baseRefName>` (reusing the <default branch>
+   check when `baseRefName` matches <default branch>, or running read-only
+   checks on `origin/<baseRefName>` tip when the PR targets a non-default
+   base such as a stacked PR parent or release branch). If
+   `origin/<baseRefName>` CI is red, pause refreshing that PR and report
+   the red base branch back to the lead.
+3. Allowed maintenance only: merge ONLY `origin/<baseRefName>` (the PR's
+   declared base branch — NEVER merge <default branch> into a stacked PR
+   or release-targeted PR whose `baseRefName` differs) into behind
+   branches, retrigger stale or flaky CI runs, and fix trivial merge
+   conflicts or test breakages directly caused by the base merge.
+4. Keep fixes strictly scoped to mergeability; never expand feature scope
    or change product behavior. Escalate non-trivial conflicts or failures
    back to the lead for a normal fix round.
 
 Hard prohibitions:
+- NEVER merge <default branch> into a PR whose `baseRefName` is a different branch.
 - NEVER post review verdicts.
 - NEVER approve a PR.
 - NEVER merge a PR or arm auto-merge.
 
 Proof at each updated head: targeted checks for touched files, `git diff
 --check`. Push updated branches without force.
-Report line: "steward <name>: trunk <green | red at <short sha>>. Updated
-<PRs and heads, or none>. Retriggered <PRs, or none>. Escalated <PRs with
-reason, or none>."
+Report line: "steward <name>: trunk <green | red at <short sha>> (other
+bases <green | red list, or none>). Updated <PRs and heads, or none>.
+Retriggered <PRs, or none>. Escalated <PRs with reason, or none>."
 ```
 
 ## Merge agent (only under a standing approval, lead step 7)

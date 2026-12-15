@@ -279,6 +279,34 @@ class ChecksTest(unittest.TestCase):
         ]
         self.assertEqual(ma.summarize_checks(items), {"pass": 1, "fail": 1, "pending": 0, "total": 2})
 
+    def test_same_name_in_two_rest_check_suites_counts_twice_while_same_suite_reruns_dedupe(self):
+        # REST /commits/{head}/check-runs omits workflowName; check_suite.id separates workflows.
+        items = [
+            {"name": "test", "app": {"slug": "github-actions"}, "check_suite": {"id": 100}, "id": 1,
+             "status": "completed", "conclusion": "failure", "started_at": "2026-12-02T09:00:00Z"},
+            {"name": "test", "app": {"slug": "github-actions"}, "check_suite": {"id": 200}, "id": 2,
+             "status": "completed", "conclusion": "success", "started_at": "2026-12-02T10:00:00Z"},
+            # Re-run within suite 300: older failure replaced by newer success.
+            {"name": "lint", "app": {"slug": "github-actions"}, "check_suite": {"id": 300}, "id": 3,
+             "status": "completed", "conclusion": "failure", "started_at": "2026-12-02T09:00:00Z"},
+            {"name": "lint", "app": {"slug": "github-actions"}, "check_suite": {"id": 300}, "id": 4,
+             "status": "completed", "conclusion": "success", "started_at": "2026-12-02T10:05:00Z"},
+        ]
+        self.assertEqual(ma.summarize_checks(items), {"pass": 2, "fail": 1, "pending": 0, "total": 3})
+
+    def test_commit_statuses_keep_newest_per_context(self):
+        items = [
+            # Page 1 (newest first): ci/build succeeded; older failure for ci/build is below.
+            {"context": "ci/build", "state": "success", "id": 20,
+             "created_at": "2026-12-02T10:00:00Z", "updated_at": "2026-12-02T10:00:00Z"},
+            {"context": "ci/build", "state": "failure", "id": 10,
+             "created_at": "2026-12-02T09:00:00Z", "updated_at": "2026-12-02T09:00:00Z"},
+            # Separate context whose only entry is a failure.
+            {"context": "ci/security", "state": "failure", "id": 15,
+             "created_at": "2026-12-02T09:30:00Z", "updated_at": "2026-12-02T09:30:00Z"},
+        ]
+        self.assertEqual(ma.summarize_checks(items), {"pass": 1, "fail": 1, "pending": 0, "total": 2})
+
 
 class ProceedTest(unittest.TestCase):
     def test_clean_pr_may_proceed(self):
@@ -379,7 +407,7 @@ class GithubReadTest(unittest.TestCase):
             ("contents/CLAUDE.md", {"type": "file", "content": claude}),
             ("/files", [files or [{"filename": "src/a.py"}]]),
             ("/check-runs", [{"check_runs": check_runs}]),
-            ("/status", {"statuses": []}),
+            ("/statuses", [[]]),
             ("headRefOid", {"number": 7, "state": "OPEN", "author": {"login": author}, "headRefOid": head,
                             "isDraft": False, "mergeable": "MERGEABLE", "baseRefName": "dev", "labels": []}),
             ("user", "me\n"),
@@ -424,11 +452,37 @@ class GithubReadTest(unittest.TestCase):
             {"check_runs": [{"status": "completed", "conclusion": "success"}]},
             {"check_runs": [{"status": "completed", "conclusion": "failure"}]},
         ])
-        answers[4] = ("/status", {"statuses": [{"state": "pending"}]})
+        answers[4] = ("/statuses", [[{"state": "pending"}]])
         self.fake(answers)
         out = self.precheck()
         self.assertEqual(out["checks_on_head"], {"pass": 1, "fail": 1, "pending": 1, "total": 3, "ran": True})
         self.assertFalse(out["ok_to_proceed"])
+
+    def test_paginated_commit_statuses_detect_failure_on_page_2(self):
+        answers = self.pr_answers()
+        # Replace status entry with paginated /statuses?per_page=100 response (2 pages).
+        answers[4] = ("/statuses?per_page=100", [
+            [
+                {"context": "ci/build", "state": "success", "id": 200,
+                 "created_at": "2026-12-02T10:00:00Z", "updated_at": "2026-12-02T10:00:00Z"},
+            ],
+            [
+                # Older failure for ci/build (must NOT override newer success on page 1)
+                {"context": "ci/build", "state": "failure", "id": 100,
+                 "created_at": "2026-12-02T09:00:00Z", "updated_at": "2026-12-02T09:00:00Z"},
+                # Distinct failing context on page 2 (must NOT be missed)
+                {"context": "ci/e2e", "state": "failure", "id": 150,
+                 "created_at": "2026-12-02T09:30:00Z", "updated_at": "2026-12-02T09:30:00Z"},
+            ],
+        ])
+        gh = self.fake(answers)
+        out = self.precheck()
+        self.assertEqual(out["checks_on_head"], {"pass": 2, "fail": 1, "pending": 0, "total": 3, "ran": True})
+        self.assertFalse(out["ok_to_proceed"])
+        self.assertTrue(
+            any("--paginate" in call and any("/statuses?per_page=100" in w for w in call) for call in gh.calls),
+            gh.calls,
+        )
 
     def test_imported_instruction_file_is_read_for_the_gate(self):
         answers = self.pr_answers()
@@ -586,6 +640,7 @@ class ReadOnlyTest(unittest.TestCase):
             ["gh", "api", "repos/o/r/branches/dev"],
             ["gh", "api", "repos/o/r/branches/release%2F1.0"],
             ["gh", "api", "--paginate", "--slurp", "repos/o/r/commits/abc/check-runs"],
+            ["gh", "api", "--paginate", "--slurp", "repos/o/r/commits/abc/statuses?per_page=100"],
             ["gh", "api", "user", "--jq", ".login"],
         ):
             self.assertIsNone(ma.read_only_refusal(args), args)

@@ -172,6 +172,31 @@ class ReviewRoundsTest(unittest.TestCase):
         )
         self.assertEqual(olm.estimate_review_rounds(pr), 1)
 
+    def test_two_verdicts_on_same_unchanged_head_count_as_zero_rounds(self):
+        # Fresh review + independent gate verdict on the same head with zero intervening commits.
+        same_head_pr = make_pr(
+            commits=[{"committedDate": "2026-12-15T05:00:00Z", "messageHeadline": "feat: change"}],
+            comments=[
+                {"createdAt": "2026-12-15T06:00:00Z", "body": "AOS-REVIEW: PASS at aaa"},
+                {"createdAt": "2026-12-15T06:10:00Z", "body": "AOS-GATE: PASS at aaa"},
+            ],
+        )
+        self.assertEqual(olm.estimate_review_rounds(same_head_pr), 0)
+
+        # Contrast: review -> fix commit -> re-review counts as 1 round.
+        one_round_pr = make_pr(
+            commits=[
+                {"committedDate": "2026-12-15T05:00:00Z", "messageHeadline": "feat: change"},
+                {"committedDate": "2026-12-15T06:30:00Z", "messageHeadline": "fix: address finding"},
+            ],
+            comments=[
+                {"createdAt": "2026-12-15T06:00:00Z", "body": "AOS-REVIEW: CONCERN at aaa"},
+                {"createdAt": "2026-12-15T07:00:00Z", "body": "AOS-REVIEW: PASS at bbb"},
+                {"createdAt": "2026-12-15T07:05:00Z", "body": "AOS-GATE: PASS at bbb"},
+            ],
+        )
+        self.assertEqual(olm.estimate_review_rounds(one_round_pr), 1)
+
     def test_missing_timestamps_or_no_reviews_returns_none(self):
         self.assertIsNone(olm.estimate_review_rounds(make_pr()))
         self.assertIsNone(olm.estimate_review_rounds({"number": 1, "title": "x"}))
@@ -187,12 +212,20 @@ class FlaggedAndMetricsTest(unittest.TestCase):
         self.assertTrue(olm.is_flagged_or_held(make_pr(labels=["review:flagged"])))
         self.assertTrue(olm.is_flagged_or_held(make_pr(labels=["merge-lane:flagged"])))
         self.assertTrue(olm.is_flagged_or_held(make_pr(labels=["on-hold"])))
-        self.assertTrue(olm.is_flagged_or_held(make_pr(comments=[{"body": "merge #42"}])))
-        self.assertTrue(olm.is_flagged_or_held(make_pr(comments=[{"body": "Approve merge #42"}])))
+        self.assertTrue(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "merge #42"}]), repo="duopreneur/AlphaOS"))
+        self.assertTrue(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "merge AlphaOS#42"}]), repo="duopreneur/AlphaOS"))
+        self.assertTrue(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "merge duopreneur/AlphaOS#42"}]), repo="duopreneur/AlphaOS"))
+        self.assertTrue(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "Approve merge #42"}]), repo="duopreneur/AlphaOS"))
+        # Unrelated PR numbers and other repos must NOT match.
+        self.assertFalse(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "merge #99"}]), repo="duopreneur/AlphaOS"))
+        self.assertFalse(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "merge OtherRepo#42"}]), repo="duopreneur/AlphaOS"))
+        self.assertFalse(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "merge other/AlphaOS#42"}]), repo="duopreneur/AlphaOS"))
+        self.assertFalse(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "Approve merge #99"}]), repo="duopreneur/AlphaOS"))
         self.assertFalse(olm.is_flagged_or_held(make_pr(
+            number=42,
             labels=["agent:gemini"],
             comments=[{"body": "GATE-REVIEW: PASS at aaa, 0 blocker, 0 important"}],
-        )))
+        ), repo="duopreneur/AlphaOS"))
 
     def test_percentile_math(self):
         self.assertIsNone(olm.percentile([], 50))
@@ -281,9 +314,9 @@ class FlaggedAndMetricsTest(unittest.TestCase):
         self.addCleanup(lambda: setattr(olm, "fetch_merged_prs", real_fetch))
         calls = []
 
-        def fake_fetch(repo, since_date):
-            calls.append((repo, since_date))
-            return [make_pr(number=5, title="feat: ok")]
+        def fake_fetch(repo, since_date, until_date=None):
+            calls.append((repo, since_date, until_date))
+            return [make_pr(number=5, title="feat: ok")], False
 
         olm.fetch_merged_prs = fake_fetch
 
@@ -300,7 +333,8 @@ class FlaggedAndMetricsTest(unittest.TestCase):
             payload = json.loads(buf.getvalue())
             self.assertEqual([r["repo"] for r in payload["repos"]], ["o/extra", "o/one"])
             self.assertEqual(payload["shared_login_caveat"], olm.SHARED_LOGIN_CAVEAT)
-            self.assertEqual([repo for repo, _ in calls], ["o/extra", "o/one"])
+            self.assertEqual([repo for repo, _, _ in calls], ["o/extra", "o/one"])
+            self.assertTrue(all(until is not None for _, _, until in calls))
 
             buf_md = io.StringIO()
             with redirect_stdout(buf_md):
@@ -322,7 +356,7 @@ class FlaggedAndMetricsTest(unittest.TestCase):
         ):
             self.assertIsNotNone(olm.read_only_refusal(bad), bad)
 
-    def test_fetch_merged_prs_stays_under_graphql_limit_and_splits_busy_windows(self):
+    def test_fetch_merged_prs_passes_both_bounds_on_initial_query_and_splits_busy_windows(self):
         real_run = olm.subprocess.run
         self.addCleanup(lambda: setattr(olm.subprocess, "run", real_run))
         calls = []
@@ -339,7 +373,7 @@ class FlaggedAndMetricsTest(unittest.TestCase):
             limit = int(cmd[limit_idx])
             self.assertLessEqual(limit, 40)
             search = cmd[cmd.index("--search") + 1]
-            if search.startswith("merged:>="):
+            if search == "merged:2026-12-08..2026-12-15":
                 # Simulate a full page hitting PAGE_LIMIT so window splitting triggers.
                 batch = [make_pr(number=i) for i in range(1, limit + 1)]
                 return Done(json.dumps(batch))
@@ -349,12 +383,61 @@ class FlaggedAndMetricsTest(unittest.TestCase):
             return Done(json.dumps([make_pr(number=2), make_pr(number=102)]))
 
         olm.subprocess.run = fake_run
-        prs = olm.fetch_merged_prs("o/busy", "2026-12-08", until_date="2026-12-15")
+        prs, truncated = olm.fetch_merged_prs("o/busy", "2026-12-08", until_date="2026-12-15")
+        first_search = calls[0][calls[0].index("--search") + 1]
+        self.assertEqual(first_search, "merged:2026-12-08..2026-12-15")
         numbers = sorted(pr["number"] for pr in prs)
         self.assertIn(101, numbers)
         self.assertIn(102, numbers)
         self.assertEqual(len(numbers), len(set(numbers)))
+        self.assertFalse(truncated)
         self.assertEqual(len(calls), 3)
+
+    def test_fetch_merged_prs_marks_truncated_when_cap_or_indivisible_window_hit(self):
+        real_run = olm.subprocess.run
+        self.addCleanup(lambda: setattr(olm.subprocess, "run", real_run))
+
+        class Done:
+            def __init__(self, stdout):
+                self.returncode = 0
+                self.stdout = stdout
+                self.stderr = ""
+
+        # Case 1: indivisible / max-depth window keeps returning PAGE_LIMIT (same 40 PRs).
+        def fake_always_full(cmd, **kwargs):
+            limit = int(cmd[cmd.index("--limit") + 1])
+            return Done(json.dumps([make_pr(number=i) for i in range(1, limit + 1)]))
+
+        olm.subprocess.run = fake_always_full
+        prs, truncated = olm.fetch_merged_prs("o/dense", "2026-12-15", until_date="2026-12-15")
+        self.assertTrue(truncated)
+        self.assertEqual(len(prs), 40)
+
+        # Case 2: hitting MAX_PRS (201+ unique merges across split windows).
+        counter = [0]
+
+        def fake_over_max_prs(cmd, **kwargs):
+            limit = int(cmd[cmd.index("--limit") + 1])
+            start = counter[0] + 1
+            counter[0] += limit
+            return Done(json.dumps([make_pr(number=i) for i in range(start, start + limit)]))
+
+        olm.subprocess.run = fake_over_max_prs
+        prs2, truncated2 = olm.fetch_merged_prs("o/huge", "2026-12-08", until_date="2026-12-15")
+        self.assertTrue(truncated2)
+        self.assertEqual(len(prs2), olm.MAX_PRS)
+
+        # Repo metric and Markdown output surface TRUNCATED clearly.
+        row = olm.compute_repo_metrics("o/huge", prs2, 7, truncated=truncated2)
+        self.assertTrue(row["truncated"])
+        md = olm.format_markdown([row])
+        self.assertIn("TRUNCATED", md)
+        self.assertIn("o/huge", md)
+
+        # Clean (non-truncated) repo sets truncated=False and emits no TRUNCATED warning.
+        clean_row = olm.compute_repo_metrics("o/clean", [make_pr(number=1)], 7, truncated=False)
+        self.assertFalse(clean_row["truncated"])
+        self.assertNotIn("TRUNCATED", olm.format_markdown([clean_row]))
 
 
 if __name__ == "__main__":

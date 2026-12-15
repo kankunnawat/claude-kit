@@ -343,8 +343,10 @@ Track three outer-loop metrics from its output:
 Route every escaped defect to exactly one of three outputs (proposed under
 the owner-yes rule below):
 
-1. a new `kan-brain/evals/suites/pr-review` case,
-2. a 1-line `CLAUDE.md` / rule update, or
+1. a new eval case in that area's own brain (for example under its
+   `evals/suites/pr-review` suite; never copy work-brain incidents or
+   cases into another brain),
+2. a 1-line rule update in that repo's `CLAUDE.md` / `AGENTS.md`, or
 3. a cheap deterministic gate.
 
 Output at most three proposals. Each has the evidence (record lines), the

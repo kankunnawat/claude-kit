@@ -144,11 +144,19 @@ A lead whose area is put on hold gives status only: no launches, no asks.
    approval at head `H0` with explicit concrete conditions, run one fix
    round that addresses only those conditions, then run a fresh delta
    reviewer (`Reviewer (round 2+, delta)`) over `H0..H1` to verify every
-   condition is met and the fix commits add no new risk or scope. When
-   that delta review passes with zero extra scope and CI is green at
-   `H1`, the merge agent may land within that recorded conditional scope.
-   Any extra scope, new risk, or unmet condition stops and returns to the
-   owner.
+   condition is met and the fix commits add no new risk or scope.
+   Approve with conditions obeys every merge guard, held-path restriction
+   (`CLAUDE.md`, `AGENTS.md`, `.claude/`, `.agents/`, `.github/`, and any
+   repo-held paths), and exact-head owner-approval rule in the repo's
+   gate and guardrails — it never overrides them. When the delta review
+   passes with zero extra scope and CI is green at `H1`, record the
+   verdict at `H1`: where the repo's gate and merge guard allow a
+   standing or conditional agent merge, the merge agent may land within
+   that recorded scope; where the repo or merge guard requires the
+   owner's exact-head approval (for example held paths, flags, or another
+   author), the delta review brings `H1` straight to merge-ready for the
+   owner's single confirmation rather than bypassing the guard. Any extra
+   scope, new risk, or unmet condition stops and returns to the owner.
 7. **Hand over.** Record the reviewer's verdict on the PR in the repo's
    own format, at the reviewed commit, with the evidence its gate asks
    for. Name the reviewer by its thread id, so a later session can read

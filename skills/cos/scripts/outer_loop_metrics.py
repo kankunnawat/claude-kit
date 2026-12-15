@@ -20,6 +20,8 @@ PR_JSON_FIELDS = "number,title,headRefName,mergedAt,labels,author,commits,commen
 # Keep each GraphQL page <= 40 PRs so nested commits/authors stays under GitHub's 500,000-node cap.
 PAGE_LIMIT = 40
 MAX_PRS = 200
+MAX_SPLIT_DEPTH = 12
+MAX_FETCH_CALLS = 32
 
 SHARED_LOGIN_CAVEAT = (
     "Shared-login caveat: zero-human share is estimated from flag/hold labels and explicit "
@@ -55,10 +57,16 @@ VERDICT_COMMENT_RE = re.compile(
     re.IGNORECASE | re.MULTILINE,
 )
 BASE_MERGE_RE = re.compile(r"^Merge (?:remote-tracking )?branch\b", re.IGNORECASE)
-OWNER_APPROVAL_RE = re.compile(
-    r"(?m)^\s*(?:merge|release)\s+(?:[A-Za-z0-9._-]+/[A-Za-z0-9._-]+)?#\d+\s*$"
-    r"|\bApprove merge #\d+\b"
-    r"|\b(?:owner-approved|approved by (?:the )?owner)\b",
+MERGE_APPROVAL_LINE_RE = re.compile(
+    r"(?m)^[ \t]*(?:merge|release)[ \t]+(?:([A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)?))?#(\d+)[ \t\r]*$",
+    re.IGNORECASE,
+)
+APPROVE_MERGE_BUTTON_RE = re.compile(
+    r"\bApprove merge #(\d+)\b",
+    re.IGNORECASE,
+)
+OWNER_APPROVAL_TEXT_RE = re.compile(
+    r"\b(?:owner-approved|approved by (?:the )?owner)\b",
     re.IGNORECASE,
 )
 
@@ -168,7 +176,6 @@ def estimate_review_rounds(pr):
         return None
 
     review_times.sort()
-    extra_reviews = len(review_times) - 1
 
     commit_times = []
     for commit in pr.get("commits") or []:
@@ -179,38 +186,67 @@ def estimate_review_rounds(pr):
         if ts is not None:
             commit_times.append(ts)
 
-    if not commit_times and extra_reviews == 0:
+    if not commit_times:
         return None
 
     # Count distinct inter-review / post-review intervals that contain at least one non-merge commit.
-    fix_pushes = 0
+    # Multiple reviews/verdicts with zero intervening commits (for example a fresh review plus an
+    # independent gate verdict on the same unchanged head) count as 0 fix rounds.
+    fix_rounds = 0
     for idx, start in enumerate(review_times):
         end = review_times[idx + 1] if idx + 1 < len(review_times) else None
         has_fix = any(ts > start and (end is None or ts <= end) for ts in commit_times)
         if has_fix:
-            fix_pushes += 1
+            fix_rounds += 1
 
-    return max(extra_reviews, fix_pushes)
+    return fix_rounds
 
 
-def is_flagged_or_held(pr):
+def _matches_owner_approval(body, pr_number=None, repo=None):
+    """Return True when body carries an owner-approval marker scoped to this repo and PR."""
+    if OWNER_APPROVAL_TEXT_RE.search(body):
+        return True
+    try:
+        expected_num = int(pr_number) if pr_number is not None else None
+    except (TypeError, ValueError):
+        expected_num = None
+    if expected_num is None:
+        return False
+    for match in APPROVE_MERGE_BUTTON_RE.finditer(body):
+        if int(match.group(1)) == expected_num:
+            return True
+    allowed_repos = set()
+    if repo:
+        allowed_repos.add(repo.lower())
+        allowed_repos.add(repo.split("/")[-1].lower())
+    for match in MERGE_APPROVAL_LINE_RE.finditer(body):
+        target_repo, target_num = match.group(1), int(match.group(2))
+        if target_num != expected_num:
+            continue
+        if target_repo is None or target_repo.lower() in allowed_repos:
+            return True
+    return False
+
+
+def is_flagged_or_held(pr, repo=None):
     """Return True when a PR carries a flag/hold label or an explicit owner-approval marker."""
     for label in pr.get("labels") or []:
         name = label.get("name", "") if isinstance(label, dict) else str(label)
         lowered = name.lower()
         if "flag" in lowered or "hold" in lowered:
             return True
+    pr_number = pr.get("number")
     for item in [*(pr.get("comments") or []), *(pr.get("reviews") or [])]:
         body = item.get("body") or ""
-        if OWNER_APPROVAL_RE.search(body):
+        if _matches_owner_approval(body, pr_number=pr_number, repo=repo):
             return True
     return False
 
 
-def summarize_human_touch(prs):
+def summarize_human_touch(prs, repo=None):
     """Return (flagged_count, zero_human_share) across a list of PRs."""
     total = len(prs)
-    flagged = sum(1 for pr in prs if is_flagged_or_held(pr))
+    flagged = sum(1 for pr in prs if is_flagged_or_held(pr, repo=repo))
     if total == 0:
         return 0, None
     return flagged, round((total - flagged) / total, 4)
@@ -230,7 +266,7 @@ def percentile(values, p):
     return round(result, 2)
 
 
-def compute_repo_metrics(repo, prs, days):
+def compute_repo_metrics(repo, prs, days, truncated=False):
     """Compute outer-loop weekly retro metrics for one repository."""
     merged_count = len(prs)
     escapes = []
@@ -252,12 +288,13 @@ def compute_repo_metrics(repo, prs, days):
 
     escape_count = len(escapes)
     escapes_per_50 = round(escape_count * 50.0 / merged_count, 2) if merged_count else None
-    flagged_count, zero_human_share = summarize_human_touch(prs)
+    flagged_count, zero_human_share = summarize_human_touch(prs, repo=repo)
 
     return {
         "repo": repo,
         "days": days,
         "merged_count": merged_count,
+        "truncated": bool(truncated),
         "escape_count": escape_count,
         "escapes_by_category": by_category,
         "escapes_per_50_merges": escapes_per_50,
@@ -289,17 +326,28 @@ def format_markdown(rows):
         "|---|---:|---:|---:|---|---:|---:|",
     ]
     all_escapes = []
+    truncated_repos = []
     for row in rows:
         p50 = _fmt_num(row["review_rounds_p50"])
         p95 = _fmt_num(row["review_rounds_p95"])
         rounds_text = f"{p50} / {p95}" if row["review_rounds_sampled"] else "n/a"
+        merged_text = f"{row['merged_count']} (TRUNCATED)" if row.get("truncated") else str(row["merged_count"])
+        if row.get("truncated"):
+            truncated_repos.append(row["repo"])
         lines.append(
-            f"| {row['repo']} | {row['merged_count']} | {row['escape_count']} "
+            f"| {row['repo']} | {merged_text} | {row['escape_count']} "
             f"| {_fmt_num(row['escapes_per_50_merges'])} | {rounds_text} "
             f"| {row['flagged_count']} | {_fmt_pct(row['zero_human_share'])} |"
         )
         for esc in row["escapes"]:
             all_escapes.append((row["repo"], esc))
+
+    if truncated_repos:
+        lines.append("")
+        lines.append(
+            f"WARNING: TRUNCATED results for {', '.join(truncated_repos)} — "
+            "hit fetch cap or indivisible window limit; counts and shares are incomplete."
+        )
 
     if all_escapes:
         lines.append("")
@@ -347,23 +395,40 @@ def _fmt_search_ts(dt):
 
 
 def fetch_merged_prs(repo, since_date, until_date=None):
-    """Fetch up to MAX_PRS merged PRs on or after since_date (YYYY-MM-DD) using read-only gh CLI."""
-    first_batch = _run_pr_list(repo, f"merged:>={since_date}", limit=PAGE_LIMIT)
-    if len(first_batch) < PAGE_LIMIT:
-        return first_batch
+    """Fetch up to MAX_PRS merged PRs in since_date..until_date (YYYY-MM-DD) using read-only gh CLI.
 
-    seen = {pr["number"]: pr for pr in first_batch if "number" in pr}
+    Returns (prs, truncated) where truncated is True whenever the result may be incomplete
+    (hit MAX_PRS, indivisible window returned >= PAGE_LIMIT, or split/request cap reached).
+    """
+    resolved_until = until_date or datetime.now(timezone.utc).date().isoformat()
+    first_batch = _run_pr_list(repo, f"merged:{since_date}..{resolved_until}", limit=PAGE_LIMIT)
+    if len(first_batch) < PAGE_LIMIT:
+        return first_batch, False
+
+    seen = {}
+    truncated = False
+    for pr in first_batch:
+        num = pr.get("number")
+        if num is None or num in seen:
+            continue
+        if len(seen) >= MAX_PRS:
+            truncated = True
+            continue
+        seen[num] = pr
+
     start_dt = datetime.fromisoformat(f"{since_date}T00:00:00+00:00")
-    if until_date:
-        end_dt = datetime.fromisoformat(f"{until_date}T23:59:59+00:00")
-    else:
-        end_dt = datetime.now(timezone.utc)
+    end_dt = datetime.fromisoformat(f"{resolved_until}T23:59:59+00:00")
+    total_span = (end_dt - start_dt).total_seconds()
+    if total_span <= 60:
+        return list(seen.values()), True
 
     # Binary-split busy date windows so every page stays under GitHub's GraphQL node cap.
-    mid_dt = start_dt + (end_dt - start_dt) / 2
-    windows = [(mid_dt, end_dt), (start_dt, mid_dt)]
-    while windows and len(seen) < MAX_PRS:
-        win_start, win_end = windows.pop(0)
+    mid_dt = start_dt + timedelta(seconds=int(total_span // 2))
+    windows = [(mid_dt, end_dt, 1), (start_dt, mid_dt, 1)]
+    calls = 1
+    while windows and len(seen) < MAX_PRS and calls < MAX_FETCH_CALLS:
+        win_start, win_end, depth = windows.pop(0)
+        calls += 1
         batch = _run_pr_list(
             repo,
             f"merged:{_fmt_search_ts(win_start)}..{_fmt_search_ts(win_end)}",
@@ -371,14 +436,25 @@ def fetch_merged_prs(repo, since_date, until_date=None):
         )
         for pr in batch:
             num = pr.get("number")
-            if num is not None and num not in seen and len(seen) < MAX_PRS:
-                seen[num] = pr
-        if len(batch) >= PAGE_LIMIT and (win_end - win_start).total_seconds() > 60:
-            half = win_start + (win_end - win_start) / 2
-            windows.insert(0, (win_start, half))
-            windows.insert(0, (half, win_end))
+            if num is None or num in seen:
+                continue
+            if len(seen) >= MAX_PRS:
+                truncated = True
+                continue
+            seen[num] = pr
+        if len(batch) >= PAGE_LIMIT:
+            span = (win_end - win_start).total_seconds()
+            if depth < MAX_SPLIT_DEPTH and span > 60:
+                half = win_start + timedelta(seconds=int(span // 2))
+                windows.insert(0, (win_start, half, depth + 1))
+                windows.insert(0, (half, win_end, depth + 1))
+            else:
+                truncated = True
 
-    return list(seen.values())
+    if windows:
+        truncated = True
+
+    return list(seen.values()), truncated
 
 
 def build_parser():
@@ -426,7 +502,11 @@ def main(argv=None):
         today_env = os.environ.get("OUTER_LOOP_TODAY")
         today = date.fromisoformat(today_env) if today_env else datetime.now(timezone.utc).date()
         since_date = (today - timedelta(days=args.days)).isoformat()
-        rows = [compute_repo_metrics(repo, fetch_merged_prs(repo, since_date), args.days) for repo in repos]
+        until_date = today.isoformat()
+        rows = []
+        for repo in repos:
+            prs, truncated = fetch_merged_prs(repo, since_date, until_date=until_date)
+            rows.append(compute_repo_metrics(repo, prs, args.days, truncated=truncated))
     except (MetricsError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
@@ -435,6 +515,7 @@ def main(argv=None):
         payload = {
             "days": args.days,
             "since": since_date,
+            "until": until_date,
             "shared_login_caveat": SHARED_LOGIN_CAVEAT,
             "repos": rows,
         }

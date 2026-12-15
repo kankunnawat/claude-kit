@@ -249,28 +249,56 @@ def hold_labels(labels):
 
 
 def latest_runs(items):
-    """Keep only the newest run of each named check run.
+    """Keep only the newest run of each named check run and each commit status context.
 
     A re-run, or a workflow that runs again when the PR body is edited, adds a run with the
     same name on the same commit, and only the newest one judges the commit, as in GitHub's
-    required checks. Runs are keyed by workflow (or app) and name; a run that has not started
-    counts as the newest. Commit statuses and unnamed items pass through unchanged: the
-    combined status already keeps one state per context.
+    required checks. Check runs are keyed by workflowName (when present) or by
+    (app.slug, check_suite.id) and name so separate check suites sharing a check name stay
+    distinct while re-runs within the same suite deduplicate; an unstarted run counts as the
+    newest. Commit statuses with a context keep the newest state per context ordered by
+    (updated_at, created_at, id), breaking ties by first-seen (GitHub returns newest-first).
+    Unnamed check runs and contextless statuses pass through unchanged.
     """
-    newest = {}
+    newest_runs = {}
+    newest_statuses = {}
     rest = []
     for item in items:
+        if "state" in item and "status" not in item:
+            context = item.get("context")
+            if not context:
+                rest.append(item)
+                continue
+            updated = (
+                item.get("updated_at")
+                or item.get("updatedAt")
+                or item.get("created_at")
+                or item.get("createdAt")
+                or ""
+            )
+            created = item.get("created_at") or item.get("createdAt") or ""
+            item_id = item.get("id")
+            rank = (updated, created, item_id if isinstance(item_id, int) else 0)
+            if context not in newest_statuses or rank > newest_statuses[context][0]:
+                newest_statuses[context] = (rank, item)
+            continue
         name = item.get("name")
-        if ("state" in item and "status" not in item) or not name:
+        if not name:
             rest.append(item)
             continue
-        owner = item.get("workflowName") or (item.get("app") or {}).get("slug") or ""
+        workflow = item.get("workflowName")
+        if workflow:
+            key = (workflow, None, name)
+        else:
+            app_slug = (item.get("app") or {}).get("slug") or ""
+            suite_id = (item.get("check_suite") or {}).get("id")
+            key = (app_slug, suite_id, name)
         started = item.get("startedAt") or item.get("started_at") or "~"
-        rank = (started, item.get("id") or 0)
-        key = (owner, name)
-        if key not in newest or rank >= newest[key][0]:
-            newest[key] = (rank, item)
-    return [item for _, item in newest.values()] + rest
+        item_id = item.get("id")
+        rank = (started, item_id if isinstance(item_id, int) else 0)
+        if key not in newest_runs or rank >= newest_runs[key][0]:
+            newest_runs[key] = (rank, item)
+    return [item for _, item in newest_runs.values()] + [item for _, item in newest_statuses.values()] + rest
 
 
 def summarize_checks(items):
@@ -558,11 +586,20 @@ def queue(args):
 
 
 def checks_on_head(repo, head):
-    """Check runs and commit statuses reported for this exact commit."""
+    """Check runs and paginated commit statuses reported for this exact commit."""
     runs = gh_get_pages(f"repos/{repo}/commits/{head}/check-runs?per_page=100", "check `gh auth status`")
     items = [run_ for page in runs for run_ in page.get("check_runs", [])]
-    status = gh_get(f"repos/{repo}/commits/{head}/status", "check `gh auth status`")
-    items.extend({"state": entry["state"]} for entry in status.get("statuses", []))
+    statuses = gh_get_pages(f"repos/{repo}/commits/{head}/statuses?per_page=100", "check `gh auth status`")
+    items.extend(
+        {
+            "state": entry.get("state"),
+            "context": entry.get("context"),
+            "updated_at": entry.get("updated_at"),
+            "created_at": entry.get("created_at"),
+            "id": entry.get("id"),
+        }
+        for entry in statuses
+    )
     counts = summarize_checks(items)
     counts["ran"] = counts["total"] > 0
     return counts

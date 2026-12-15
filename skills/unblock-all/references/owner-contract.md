@@ -56,6 +56,30 @@ A rule that two of them need lives here, once.
   never consent.
 - Approval covers the exact action, target and scope named. Ask for items
   by key.
+- **A send can answer a pending question.** The CLI can give a waiting
+  thread the message as a merge approval. Check and send to one target
+  at a time. Never batch the checks. Send only when a fresh read shows
+  `.thread.pendingRequestCount` is 0. Thread list rows lack this field.
+  If the read fails, the field is missing or the count is nonzero, skip
+  the send. Link the thread for the owner and say "not sent yet: <thread>
+  waits on its own question". Answering through `t3_pending_request`,
+  where a skill allows it, is a separate path.
+  - With MCP, call `t3_thread_read` (`limit` 1) immediately before each
+    `t3_thread_send` for the same target.
+  - With the CLI, run one command per target, using its thread ID and
+    message file. `pipefail` blocks the send even if a failed read
+    reported a count of 0.
+
+    ```bash
+    set -o pipefail &&
+      timeout 60 ~/.t3/bin/t3 thread show "$id" --json |
+      jq -e '.thread.pendingRequestCount == 0' >/dev/null &&
+      timeout 60 ~/.t3/bin/t3 thread send "$id" - < "$file"
+    ```
+
+    If the CLI returns `Answered.` (or `delivery: "answered"` with `--json`),
+    it used the message as an answer. Report the misdelivery to the owner
+    at once and link the thread.
 - **Asking the owner to land a PR** (owner, 2026-12-06). When the merge
   guard lets an agent merge the PR, any clear yes to the ask that names it
   ("go", "approve", "yes") is the approval; relay it. Never ask the owner
@@ -123,7 +147,9 @@ A rule that two of them need lives here, once.
 The answer to a status question. A report opens with the same first line.
 
 - The first line is the one next action for the owner, or "nothing needs
-  you".
+  you" when no sweep ran or the sweep read every source. After a partial
+  sweep that found nothing, write "nothing found in what I could read" and
+  keep the "not covered:" line.
 - At most six lines. No headers. Blockers only when real. A fact the
   owner needs to judge is never cut to fit; the skill's own lines fold
   instead.

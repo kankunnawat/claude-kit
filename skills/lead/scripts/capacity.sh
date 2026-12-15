@@ -59,7 +59,7 @@ if [ -n "$machine_json" ]; then
     | if ([$m.cpuCount, $m.cpuUsedPercent, $m.memoryAvailableGb, $m.memoryTotalGb, $m.diskFreeGb] | all(type == "number"))
         and $m.memoryTotalGb > 0
         and ([$p.memory, $p.cpu] | all(. == "none" or . == "elevated" or . == "severe"))
-      then "\($m.cpuCount | floor) \(($m.cpuCount * $m.cpuUsedPercent) | round / 100) \($m.memoryAvailableGb * 100 / $m.memoryTotalGb | floor) \($m.diskFreeGb * 1000000000 / 1073741824 | floor)|\($p | to_entries | map(select(.value == "severe" or (.key == "memory" and .value == "elevated")) | "\(.key) pressure \(.value)") | join(", "))"
+      then "\($m.cpuCount | floor) \($m.cpuCount * $m.cpuUsedPercent / 100) \($m.memoryAvailableGb * 100 / $m.memoryTotalGb | floor) \($m.diskFreeGb * 1000000000 / 1073741824 | floor)|\($p | to_entries | map(select(.value == "severe" or (.key == "memory" and .value == "elevated")) | "\(.key) pressure \(.value)") | join(", "))"
       else error("missing cpuCount, cpuUsedPercent, memoryAvailableGb, memoryTotalGb or diskFreeGb, or pressure.memory and pressure.cpu (none, elevated or severe)") end' "$machine_json" 2>&1) ||
     { echo "capacity: could not read the machine reading $machine_json: $reading" >&2; exit 1; }
   pressure=${reading#*|}
@@ -80,7 +80,10 @@ fi
 for n in "$cores" "$swap_pct" "$mem_free" "$free"; do
   [[ "$n" =~ ^[0-9]+$ ]] || { echo "capacity: could not read the machine (got: $cores $load $swap_pct $mem_free $free)" >&2; exit 1; }
 done
-[[ "$load" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "capacity: could not read the load (got: $load)" >&2; exit 1; }
+# jq can print a tiny remote load in scientific notation.
+[[ "$load" =~ ^[0-9]+(\.[0-9]+)?$ ||
+   ( -n "$machine_json" && "$load" =~ ^[0-9]+(\.[0-9]+)?e-[0-9]+$ ) ]] ||
+  { echo "capacity: could not read the load (got: $load)" >&2; exit 1; }
 
 [ "$quiet" -eq 1 ] && [ "$max" -gt 1 ] && max=1
 slots=$(awk -v c="$cores" -v l="$load" -v p="$per" -v m="$max" 'BEGIN { s = int((c - l) / p); if (s < 0) s = 0; if (s > m) s = m; print s }')

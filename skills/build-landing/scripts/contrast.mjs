@@ -39,9 +39,13 @@ const ratio = (fg, bg) => {
 
 const pairs = [];
 if (file) {
-  for (const line of readFileSync(file, 'utf8').split('\n')) {
+  for (const [index, line] of readFileSync(file, 'utf8').split('\n').entries()) {
     const [fg, bg, ...label] = line.trim().split(/\s+/);
-    if (!fg || !bg || !isHex(fg)) continue; // blank line or # comment
+    if (!fg || !isHex(fg)) continue; // blank line or # comment
+    if (!bg) {
+      console.error(`line ${index + 1}: missing background for ${fg}`);
+      process.exit(1);
+    }
     pairs.push([fg, bg, label.join(' ')]);
   }
 }

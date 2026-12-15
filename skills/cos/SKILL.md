@@ -164,7 +164,10 @@ report.
    still gets its one log line, and the owner's own message is still
    answered, as "The owner comes first" says.
 2. **Verify.** Pull the brains. Read the roster and the live state of each
-   lead thread. Never act on the record alone.
+   lead thread. Never act on the record alone. To keep main context light,
+   read only `## CURRENT STATE` and the recent tail of `cos/records/<date>.md`,
+   and run multi-thread sweeps in a read-only subagent or compact `jq`/Python
+   summary instead of dumping raw thread JSON into this thread.
 3. **Act.** Relay an answer, change a row, or build a report. Then settle
    the threads that pass the done test of `unblock-all` step 5, in the
    cheap way it describes, at every tick, a tick that only relays a
@@ -291,7 +294,9 @@ area's manual has a ping rule that allows one at this hour.
 
 ## Handoff
 
-Write it when the context is close to full or the owner says "hand off".
+Write it when the context is close to full, daily after the evening report
+(or run `/compact`) so old turns do not accumulate, or when the owner says
+"hand off".
 Rewrite the record's CURRENT STATE so a new session, on any machine, needs
 nothing else: each area's state and lead, open owner asks, pending
 approvals with their exact scope, anything held.

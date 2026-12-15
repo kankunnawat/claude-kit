@@ -36,8 +36,12 @@ while [ $# -gt 0 ]; do
     --swap-max) swap_max="$2"; shift 2 ;;
     --mem-min) mem_min="$2"; shift 2 ;;
     --min-free-gib) min_free="$2"; shift 2 ;;
-    --max-load) max_load="$2"; shift 2 ;;
-    --machine-json) machine_json="$2"; shift 2 ;;
+    --max-load)
+      [ -n "${2:-}" ] || { echo "capacity: $1 requires a load limit" >&2; exit 2; }
+      max_load="$2"; shift 2 ;;
+    --machine-json)
+      [ -n "${2:-}" ] || { echo "capacity: $1 requires a file path" >&2; exit 2; }
+      machine_json="$2"; shift 2 ;;
     *) echo "capacity: unknown argument: $1" >&2; exit 2 ;;
   esac
 done

@@ -69,7 +69,13 @@ A lead whose area is put on hold gives status only: no launches, no asks.
    runs. A scout or a batch pick is a new item. Free slots may still go
    to work this lead brought or adopted that needs nothing from the
    owner: re-running a failed check, a fix round already allowed,
-   evidence capture, or merging the base into its branch. An order the
+   evidence capture, or merging the base into its branch (for example via
+   the `PR Steward` brief). Before refreshing open PRs onto trunk or
+   running fix rounds for CI failures, check remote default-branch CI
+   health (`../merge-agent/merge-agent.py doctor` or `queue`'s
+   `default_branch_ci`, or read-only checks on the trunk tip). If trunk
+   is red, pause branch refreshes across open PRs and start one
+   trunk-repair worker instead of N workers hitting the same breakage. An order the
    owner types in this thread is started all the same; hold and the
    machine budget still apply. Say "holding new work: n items
    wait on you" in the status and in the next report line.
@@ -111,18 +117,38 @@ A lead whose area is put on hold gives status only: no launches, no asks.
    prints, then run it again with `--started <thread id>`.
 4. **Capture before review** for any change the owner can see. A text
    review passes defects a screenshot shows.
-5. **Review.** First run the repo's own tier tool, from its PR gate
+5. **Review.** First check remote default-branch CI health before chasing
+   a CI failure that comes from red trunk; if trunk is red, pause branch
+   refreshes and launch one trunk-repair worker first. Run the repo's own
+   tier tool, from its PR gate
    guide, on the diff. With no gate guide or no tier tool, use the rows
    of
    [the gate-guide template](../merge-agent/references/gate-guide-template.md),
    as `land-pr` step 4 does. Then start the reviews that tier asks for: a
    fresh one-shot reviewer per review and per head, and at least one per
-   head whatever the tier says. No reviewer wrote the change.
-6. **Fix.** At most two rounds, each in a fresh context and each
-   re-reviewed. A third needs the owner's go.
+   head whatever the tier says. No reviewer wrote the change. Round 1 uses
+   `Reviewer (one-shot, fresh)`; fix-round re-reviews (round 2+) use
+   `Reviewer (round 2+, delta)` (still a fresh session).
+6. **Fix.** Before launching fix rounds for CI failures or refreshing
+   branches onto trunk, verify remote default-branch CI health; if trunk
+   is red, pause branch refreshes across open PRs and start one
+   trunk-repair worker instead of N workers hitting the same breakage.
+   Run at most two fix rounds, each in a fresh context and each
+   re-reviewed with a fresh `Reviewer (round 2+, delta)` session over
+   `<prev_reviewed_head>..<new_head>`. A third needs the owner's go.
    When asking for it, recommend no: the PR stays a draft at BLOCK with
    its open findings listed, and the owner decides whether it is worth
    another round of reviews.
+
+   **Approve with conditions.** When the owner records conditional
+   approval at head `H0` with explicit concrete conditions, run one fix
+   round that addresses only those conditions, then run a fresh delta
+   reviewer (`Reviewer (round 2+, delta)`) over `H0..H1` to verify every
+   condition is met and the fix commits add no new risk or scope. When
+   that delta review passes with zero extra scope and CI is green at
+   `H1`, the merge agent may land within that recorded conditional scope.
+   Any extra scope, new risk, or unmet condition stops and returns to the
+   owner.
 7. **Hand over.** Record the reviewer's verdict on the PR in the repo's
    own format, at the reviewed commit, with the evidence its gate asks
    for. Name the reviewer by its thread id, so a later session can read

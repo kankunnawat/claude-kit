@@ -429,7 +429,8 @@ def load_history(current_path, cur, days, banned):
     last = datetime.date.fromisoformat(when(cur)[0])
     first = last - datetime.timedelta(days=days - 1)
     out = []
-    for p in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(current_path)), "????-??-??-*-items.json"))):
+    folder = os.path.dirname(os.path.abspath(current_path))
+    for p in sorted(glob.glob(os.path.join(glob.escape(folder), "????-??-??-*-items.json"))):
         if os.path.samefile(p, current_path):
             continue
         name = os.path.basename(p)

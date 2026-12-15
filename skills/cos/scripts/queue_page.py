@@ -205,8 +205,8 @@ def die(msg):
     sys.exit(f"refuse: {msg}")
 
 
-def read(path):
-    with open(path, encoding="utf-8") as f:
+def read(path, *, newline=None):
+    with open(path, encoding="utf-8", newline=newline) as f:
         return f.read()
 
 
@@ -481,14 +481,22 @@ def build_state(d):
 def build_record(d, old):
     """Keep the old header and Log, replace CURRENT STATE, add the log line once."""
     log = f'- {d["log"]}'
-    header = d.get("header", f'# Chief of staff record, {d["date"]}\n\nCommitted at each report and at handoff, not at every tick.\n')
     tail = []
-    if old:
-        if "## CURRENT STATE" not in old or "## Log" not in old:
-            die("the record has no CURRENT STATE or no Log heading")
-        header = old[:old.index("## CURRENT STATE")].rstrip("\n") + "\n"
-        tail = [l for l in old[old.index("## Log"):].splitlines()[1:] if l.strip() and l != log]
-    return header.rstrip("\n") + "\n\n" + build_state(d) + "## Log\n\n" + "\n".join(tail + [log]) + "\n"
+    if old is None:
+        header = d.get("header", f'# Chief of staff record, {d["date"]}\n\nCommitted at each report and at handoff, not at every tick.\n')
+        header = header.rstrip("\n") + "\n\n"
+    else:
+        state = re.search(r"^## CURRENT STATE[ \t]*\r?$", old, re.MULTILINE)
+        log_heading = re.search(r"^## Log[ \t]*\r?$", old, re.MULTILINE)
+        if not state:
+            die("the record is missing ## CURRENT STATE")
+        if not log_heading:
+            die("the record is missing ## Log")
+        if state.start() > log_heading.start():
+            die("## CURRENT STATE must come before ## Log")
+        header = old[:state.start()]
+        tail = [l for l in old[log_heading.end():].splitlines() if l.strip() and l != log]
+    return header + build_state(d) + "## Log\n\n" + "\n".join(tail + [log]) + "\n"
 
 
 def main():
@@ -525,7 +533,7 @@ def main():
         die(f"the current stamp {stamped[0]} {stamped[1]} Bangkok is ahead of the clock "
             f"({now.astimezone(BANGKOK):%Y-%m-%d %H:%M} Bangkok); stamp the report from the clock right before the build")
     banned = load_banned(a.banned)
-    old = read(a.record) if os.path.exists(a.record) else ""
+    old = read(a.record, newline="") if os.path.exists(a.record) else None
     record = build_record(d, old)
     hits = banned_hits(banned, d, build_report(d, True) + build_state(d))
     if hits:

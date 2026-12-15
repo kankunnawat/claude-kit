@@ -219,7 +219,9 @@ def matches_pattern(path, pattern):
     path, pattern = path.lower(), pattern.lower()
     if pattern.endswith("/**"):
         pattern = pattern[:-2]
-    if pattern.endswith("/") and "*" not in pattern:
+    if pattern.endswith("/"):
+        if "*" in pattern:
+            return re.match(glob_regex(pattern), path) is not None
         return path.startswith(pattern)
     if "*" in pattern:
         return re.fullmatch(glob_regex(pattern), path) is not None

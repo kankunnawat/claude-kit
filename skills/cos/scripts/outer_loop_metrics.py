@@ -69,6 +69,9 @@ OWNER_APPROVAL_TEXT_RE = re.compile(
     r"\b(?:owner-approved|approved by (?:the )?owner)\b",
     re.IGNORECASE,
 )
+PR_REF_RE = re.compile(
+    r"(?:([A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)?))?#(\d+)\b",
+)
 
 
 class MetricsError(Exception):
@@ -204,21 +207,38 @@ def estimate_review_rounds(pr):
 
 def _matches_owner_approval(body, pr_number=None, repo=None):
     """Return True when body carries an owner-approval marker scoped to this repo and PR."""
-    if OWNER_APPROVAL_TEXT_RE.search(body):
-        return True
     try:
         expected_num = int(pr_number) if pr_number is not None else None
     except (TypeError, ValueError):
         expected_num = None
+    allowed_repos = set()
+    if repo:
+        allowed_repos.add(repo.lower())
+        allowed_repos.add(repo.split("/")[-1].lower())
+    for line in body.splitlines():
+        if not OWNER_APPROVAL_TEXT_RE.search(line):
+            continue
+        refs = PR_REF_RE.findall(line)
+        if not refs:
+            return True
+        if expected_num is None:
+            continue
+        matched_this = False
+        has_foreign_ref = False
+        for ref_repo, ref_num_str in refs:
+            ref_num = int(ref_num_str)
+            repo_ok = (not ref_repo) or (ref_repo.lower() in allowed_repos)
+            if ref_num == expected_num and repo_ok:
+                matched_this = True
+            else:
+                has_foreign_ref = True
+        if matched_this and not has_foreign_ref:
+            return True
     if expected_num is None:
         return False
     for match in APPROVE_MERGE_BUTTON_RE.finditer(body):
         if int(match.group(1)) == expected_num:
             return True
-    allowed_repos = set()
-    if repo:
-        allowed_repos.add(repo.lower())
-        allowed_repos.add(repo.split("/")[-1].lower())
     for match in MERGE_APPROVAL_LINE_RE.finditer(body):
         target_repo, target_num = match.group(1), int(match.group(2))
         if target_num != expected_num:

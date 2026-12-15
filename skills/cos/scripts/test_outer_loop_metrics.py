@@ -221,6 +221,10 @@ class FlaggedAndMetricsTest(unittest.TestCase):
         self.assertFalse(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "merge OtherRepo#42"}]), repo="duopreneur/AlphaOS"))
         self.assertFalse(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "merge other/AlphaOS#42"}]), repo="duopreneur/AlphaOS"))
         self.assertFalse(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "Approve merge #99"}]), repo="duopreneur/AlphaOS"))
+        self.assertFalse(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "#99 was approved by the owner"}]), repo="duopreneur/AlphaOS"))
+        self.assertFalse(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "OtherRepo#42 was approved by the owner"}]), repo="duopreneur/AlphaOS"))
+        self.assertTrue(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "#42 was approved by the owner"}]), repo="duopreneur/AlphaOS"))
+        self.assertTrue(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "Approved by the owner"}]), repo="duopreneur/AlphaOS"))
         self.assertFalse(olm.is_flagged_or_held(make_pr(
             number=42,
             labels=["agent:gemini"],

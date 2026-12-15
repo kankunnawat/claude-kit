@@ -251,11 +251,11 @@ First step (mandatory): check remote <default branch> CI health
 (`python3 <path-to-merge-agent>/merge-agent.py doctor --repo <repo>`, or
 read-only checks on origin/<default branch> tip).
 If <default branch> CI is red (any failing check): PAUSE all branch
-refreshes targeting <default branch> immediately, make no commits or
-pushes on them, and report red trunk back to the lead so one trunk-repair
-worker fixes trunk instead of N PRs churning.
+refreshes across every listed PR immediately (whatever base it targets),
+make no commits or pushes, and report red trunk back to the lead so one
+trunk-repair worker fixes trunk before any branch refreshes resume.
 
-For each listed PR:
+Only when <default branch> CI is green, for each listed PR:
 1. Read live PR state first, including its actual `baseRefName`; skip
    drafts, closed/merged PRs, and PRs with hold/flag labels.
 2. Check CI health on `origin/<baseRefName>` (reusing the <default branch>

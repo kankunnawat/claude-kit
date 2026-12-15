@@ -73,7 +73,7 @@ You type every write yourself, so the merge guard judges it.
    Read `~/.agents/pstack/skills/poteto-mode/playbooks/shipping.md` for one verdict per patch and landing a stack from the bottom.
    Read this kit's `finish` skill (`../finish/SKILL.md`) for "green is not safe".
    Where either one differs from the user's guardrails or the repo's guide, the guardrails and the guide win, on every point.
-   Three points always hold: the merge is pinned and never automatic, a branch is never force-pushed, and a verdict never carries to a new head, even when `git patch-id` matches — except where the repo's own gate guide defines a deterministic byte-identical base-merge carry check verified by the repo's own gate tool. Even then, the carried PASS must be recorded bound to the new head `H1` (in the repo's format, naming `H1`, carried `H0`, and the original reviewer) before `precheck --reviewed-head <H1>` runs — never bypassing exact-head verification or the owner contract.
+   Three points always hold: the merge is pinned and never automatic, a branch is never force-pushed, and a verdict never carries to a new head, even when `git patch-id` matches. A repo whose own gate guide defines deterministic byte-identical base-merge carry owns that check inside its own lane skill or tool (step 2 `hand_over`), never by re-recording an `H0` review at `H1` here.
    Run `queue`. If `default_branch_ci` shows `fail > 0`, report red trunk and stop before churning PRs. Otherwise work each PR, oldest first and a stack from the bottom up.
    With a PR number (`/merge-agent 123`), skip `queue` and run these steps on that PR only:
    1. **Pre-check.** Run `precheck <pr>`. Read the reasons in this order.
@@ -86,7 +86,6 @@ You type every write yourself, so the merge guard judges it.
    3. **Review.** Look for the verdict the PR's opener recorded, in the repo's own format.
       Accept it only when all of these hold: it is a pass by the guide's own rule, it names this exact full head SHA, it names its reviewer, and that reviewer did not write the change.
       Then do not review again.
-      Where the repo's own gate guide defines a deterministic byte-identical base-merge carry tool and that tool verifies carry from `H0` to the current head `H1`, record the carried PASS bound to `H1` first (in the repo's format, naming `H1`, carried `H0`, and the original reviewer, using the repo's tool when it has one and signing only what the guide lets the merge agent sign) before step 6 runs `precheck <pr> --reviewed-head <H1>`. Never bypass exact-head verification or the owner contract.
       A recorded verdict at this head that is not a pass stops the PR. Report it as held; do not review around it.
       No verdict, a verdict at another commit, a verdict that names no reviewer, a reviewer who wrote the change, or any doubt about who recorded it: get a fresh review.
       A fresh review that is not a pass by the guide's own rule also stops the PR. Record it, report the PR as held, and go on to the next one.
@@ -114,7 +113,7 @@ You type every write yourself, so the merge guard judges it.
 - `queue` never lists other authors.
 - A PR that changes a gate guide, `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.agents/` or `.github/` waits for the user. This includes the guide this skill drafts.
 - Never add or remove a flag or hold label unless the repo's guide gives the merge agent that step.
-- A new commit after the review needs a new review of the new range, unless the repo's own gate guide defines a deterministic byte-identical base-merge carry check verified by its gate tool and the carried PASS is recorded bound to the new head `H1` (naming `H1`, carried `H0`, and the original reviewer) before `precheck --reviewed-head <H1>` runs.
+- A new commit after the review needs a new review of the new range. Any repo-specific deterministic base-merge carry stays inside the repo's own lane tool (step 2 `hand_over`), never here.
 - The script never writes. A merge run inside a script would pass the guard unseen.
 
 ## Report

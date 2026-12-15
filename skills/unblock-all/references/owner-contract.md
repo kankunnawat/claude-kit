@@ -81,7 +81,8 @@ A rule that two of them need lives here, once.
 
 - **A discussion pauses automation.** When the owner asks a question or
   pushes back, answer it and hold: no launches, no reports, no asks, until
-  they say "resume". Mark the hold with your own hold file (the area's, or
+  they say "resume" (the chief of staff's hold also ends on an order, as
+  the cos skill says). Mark the hold with your own hold file (the area's, or
   the chief of staff's) so other sessions and scheduled runs see it. Work already running finishes on its
   own and reports to the inbox, not to the owner's thread.
 - **Only the last message of a turn is visible.** Everything the owner

@@ -36,8 +36,9 @@ def frontmatter(path):
 
 class PortabilityTest(unittest.TestCase):
     def test_skill_metadata_is_valid_yaml(self):
-        for path in SKILLS.values():
-            frontmatter(path)
+        for path in sorted(ROOT.glob("skills/*/SKILL.md")):
+            with self.subTest(path=path):
+                frontmatter(path)
 
     def test_define_goal_description_and_activation_guards(self):
         skill = read(SKILLS["define-goal"])

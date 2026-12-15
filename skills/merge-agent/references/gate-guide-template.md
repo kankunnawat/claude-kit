@@ -32,6 +32,9 @@ A reviewer or the merge agent who disagrees with the tier raises it, never lower
 
 - A fresh review comes from a session or person that did not write the change.
 - The reviewer gets the diff range and the head commit, not the author's conclusions.
+- Report a recurring pattern once with representative locations instead of flagging every instance.
+- Focus on real bugs, regressions, security holes and broken invariants; skip cosmetic nits and pre-existing issues on untouched lines.
+- On round 2+, review only the delta (`<prev reviewed SHA>..<new head SHA>`) against round 1's open findings and verify the fix commits add no new risk or scope; do not reopen closed findings or hunt nits in untouched hunks.
 - The review passes with 0 blocker and 0 important findings left open.
 - A minor finding is fixed or listed under "Known gaps" in the PR body.
 - The review names the commit it read.
@@ -50,6 +53,23 @@ It names the head commit, the tier, the reviewer and the finding counts:
 The review, the proof and the merge bind to one full head SHA.
 A commit after the reviewed one needs a review of the new range before merge.
 Proof from an older commit is reported as carried over, with that commit.
+
+### Base-merge carry
+
+[Optional: cut this section if every base merge needs a fresh review.]
+
+- A passing verdict at `<reviewed SHA>` carries across a merge of `[default branch]` into the PR branch only when `[repo gate carry tool]` verifies all of:
+  - every PR-changed file is byte-identical to its state at `<reviewed SHA>`;
+  - the branch has a single merge-base with `[default branch]` and no extra non-merge commits since `<reviewed SHA>`;
+  - CI is green on the new head commit.
+- Never carry a verdict by hand or by `git patch-id` alone. If the tool fails or any PR file changed, run a fresh review.
+
+### Independent gate review
+
+[Optional: cut this section if every sensitive folder waits for [owner].]
+
+- Non-behavioral edits in sensitive folders declared by this repo (for example `[test harnesses, lint configs, build scripts]`) may clear with an independent gate verdict (`[PREFIX]-GATE: PASS` at `<full SHA>` from a fresh reviewer that did not write the change) instead of waiting on `[owner]`.
+- `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.agents/`, `.github/` (at any depth) and this guide remain strictly owner-held and never clear via an independent gate verdict.
 
 ### Merge
 

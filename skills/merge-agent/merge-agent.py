@@ -484,6 +484,7 @@ def doctor(args):
     return {
         "repo": repo,
         "default_branch": branch,
+        "default_branch_ci": default_branch_ci(repo, branch),
         "instruction_files_read": sorted(texts),
         "gate_guide": gate_guide,
         "gate_files": gate_files(gate_guide),
@@ -547,7 +548,13 @@ def queue(args):
             "held_files": held,
             "hold_reasons": reasons,
         })
-    return {"repo": repo, "default_branch": branch, "author": login, "open_prs": rows}
+    return {
+        "repo": repo,
+        "default_branch": branch,
+        "default_branch_ci": default_branch_ci(repo, branch),
+        "author": login,
+        "open_prs": rows,
+    }
 
 
 def checks_on_head(repo, head):
@@ -559,6 +566,16 @@ def checks_on_head(repo, head):
     counts = summarize_checks(items)
     counts["ran"] = counts["total"] > 0
     return counts
+
+
+def default_branch_ci(repo, branch):
+    """Check runs and commit statuses on the tip of the remote default branch, or None if unavailable."""
+    ref = urllib.parse.quote(branch, safe="")
+    data = gh_get(f"repos/{repo}/branches/{ref}", "check `gh auth status` and access to the repo", missing_ok=True)
+    sha = (data.get("commit") or {}).get("sha") if isinstance(data, dict) else None
+    if not sha:
+        return None
+    return {"branch": branch, "sha": sha, **checks_on_head(repo, sha)}
 
 
 def precheck(args):

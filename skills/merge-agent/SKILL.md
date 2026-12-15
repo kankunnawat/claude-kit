@@ -28,8 +28,8 @@ This file keeps only the merge agent's own job.
 Never `cd` into the skill directory first: without `--repo`, the script reads the repo of the working directory.
 It prints JSON. On failure it prints `error` and `next`; do what `next` says.
 
-- `doctor [--repo owner/name]`: the default branch, the gate guide (file, heading, line, files it points to), `held_patterns` (the paths the guide holds, from its hold lines and the named lists it points at), `hand_over` (lines that hand merging to a repo skill), a `review_rules_hint`, the verification skill, the guardrails lines that name this repo, and whether the merge guard exists.
-- `queue [--repo]`: your open PRs, oldest first, with full head SHA, base, draft state, labels, checks on the head, `held_files` and `hold_reasons`.
+- `doctor [--repo owner/name]`: the default branch, `default_branch_ci` (check counts on the tip of the remote default branch), the gate guide (file, heading, line, files it points to), `held_patterns` (the paths the guide holds, from its hold lines and the named lists it points at), `hand_over` (lines that hand merging to a repo skill), a `review_rules_hint`, the verification skill, the guardrails lines that name this repo, and whether the merge guard exists.
+- `queue [--repo]`: `default_branch_ci` plus your open PRs, oldest first, with full head SHA, base, draft state, labels, checks on the head, `held_files` and `hold_reasons`.
 - `precheck <pr> [--repo] [--reviewed-head <full SHA>] [--approved-author LOGIN]`: state, author, head, base, checks on that exact head, held files, labels, and `ok_to_proceed` with its `reasons` and `warnings`.
 
 The script only reads. It never merges, posts, labels or pushes.
@@ -42,14 +42,17 @@ You type every write yourself, so the merge guard judges it.
    A PR by someone else needs the user's yes for that PR.
 2. **Doctor.**
    Run `doctor`. It reads the repo and its instruction files from the remote default branch, never from the local checkout.
-   Report four lines, then act on them:
+   Report five lines, then act on them:
 
    ```text
    Gate guide: <file> "<heading>" on origin/<branch>
+   Trunk CI: <branch> at <short SHA> (<pass> pass, <fail> fail, <pending> pending; or no checks / unavailable)
    Verification skill: <path>, or none found (proof is limited to tests and CI)
    Merging here: allowed by your guardrails, <how the guide merges>; hands over to <skill>; or not named: stop at merge-ready
    Queue: <n> of your PRs open. <k> ready to review, <m> held (<reason>)
    ```
+
+   - `default_branch_ci` shows `fail > 0`: report red trunk (`<branch>` at `<short SHA>`) and stop before churning PRs. Do not work the queue until trunk is green or the owner directs a trunk-repair PR.
 
    - `guardrails_name_repo` false or `"unknown"`, or `guard_present` false: the agent does not merge here. Every PR stops at merge-ready.
    - `guardrails_name_repo` true is a hint. Open the guardrails file at each line number in `guardrails_lines` and read the whole rule around it, with every limit it lists.
@@ -70,8 +73,8 @@ You type every write yourself, so the merge guard judges it.
    Read `~/.agents/pstack/skills/poteto-mode/playbooks/shipping.md` for one verdict per patch and landing a stack from the bottom.
    Read this kit's `finish` skill (`../finish/SKILL.md`) for "green is not safe".
    Where either one differs from the user's guardrails or the repo's guide, the guardrails and the guide win, on every point.
-   Three points always hold: the merge is pinned and never automatic, a branch is never force-pushed, and a verdict never carries to a new head, even when `git patch-id` matches.
-   Run `queue`, then for each PR, oldest first and a stack from the bottom up.
+   Three points always hold: the merge is pinned and never automatic, a branch is never force-pushed, and a verdict never carries to a new head, even when `git patch-id` matches — except where the repo's own gate guide defines a deterministic byte-identical base-merge carry check verified by the repo's own gate tool, in which case that guide and tool win.
+   Run `queue`. If `default_branch_ci` shows `fail > 0`, report red trunk and stop before churning PRs. Otherwise work each PR, oldest first and a stack from the bottom up.
    With a PR number (`/merge-agent 123`), skip `queue` and run these steps on that PR only:
    1. **Pre-check.** Run `precheck <pr>`. Read the reasons in this order.
       Another author: stop and ask the user about that PR by number, before any review or verification. After their yes, pass `--approved-author <that login>` on every `precheck` of that PR, and on no other PR.
@@ -110,7 +113,7 @@ You type every write yourself, so the merge guard judges it.
 - `queue` never lists other authors.
 - A PR that changes a gate guide, `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.agents/` or `.github/` waits for the user. This includes the guide this skill drafts.
 - Never add or remove a flag or hold label unless the repo's guide gives the merge agent that step.
-- A new commit after the review needs a new review of the new range.
+- A new commit after the review needs a new review of the new range, unless the repo's own gate guide defines a deterministic byte-identical base-merge carry check verified by its gate tool.
 - The script never writes. A merge run inside a script would pass the guard unseen.
 
 ## Report

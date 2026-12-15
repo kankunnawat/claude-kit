@@ -16,6 +16,7 @@ ma = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ma)
 
 HEAD = "a" * 40
+TRUNK = "e" * 40
 
 
 def facts(**overrides):
@@ -369,11 +370,11 @@ class GithubReadTest(unittest.TestCase):
         ma.subprocess.run = gh
         return gh
 
-    def pr_answers(self, author="me", head=HEAD, files=None, check_runs=None):
+    def pr_answers(self, author="me", head=HEAD, files=None, check_runs=None, branch_sha=TRUNK):
         claude = base64.b64encode(b"## PR gate\nRules: `docs/gate.md`\n").decode()
         if check_runs is None:
             check_runs = [{"status": "completed", "conclusion": "success"}]
-        return [
+        answers = [
             ("nameWithOwner", {"nameWithOwner": "o/r", "defaultBranchRef": {"name": "dev"}}),
             ("contents/CLAUDE.md", {"type": "file", "content": claude}),
             ("/files", [files or [{"filename": "src/a.py"}]]),
@@ -383,6 +384,9 @@ class GithubReadTest(unittest.TestCase):
                             "isDraft": False, "mergeable": "MERGEABLE", "baseRefName": "dev", "labels": []}),
             ("user", "me\n"),
         ]
+        if branch_sha is not None:
+            answers.append(("/branches/", {"commit": {"sha": branch_sha}}))
+        return answers
 
     def precheck(self, *argv):
         return ma.precheck(ma.build_parser().parse_args(["precheck", "7", "--repo", "o/r", *argv]))
@@ -505,6 +509,72 @@ class GithubReadTest(unittest.TestCase):
         for call in gh.calls:
             self.assertIsNone(ma.read_only_refusal(call), call)
 
+    def test_default_branch_ci_green(self):
+        self.fake(self.pr_answers(check_runs=[
+            {"name": "ci", "status": "completed", "conclusion": "success"},
+            {"name": "lint", "status": "completed", "conclusion": "success"},
+        ]))
+        ci = ma.default_branch_ci("o/r", "dev")
+        self.assertEqual(ci, {
+            "branch": "dev",
+            "sha": TRUNK,
+            "pass": 2,
+            "fail": 0,
+            "pending": 0,
+            "total": 2,
+            "ran": True,
+        })
+
+    def test_default_branch_ci_failing(self):
+        self.fake(self.pr_answers(check_runs=[
+            {"name": "ci", "status": "completed", "conclusion": "failure"},
+            {"name": "lint", "status": "completed", "conclusion": "success"},
+        ]))
+        ci = ma.default_branch_ci("o/r", "dev")
+        self.assertEqual(ci, {
+            "branch": "dev",
+            "sha": TRUNK,
+            "pass": 1,
+            "fail": 1,
+            "pending": 0,
+            "total": 2,
+            "ran": True,
+        })
+
+    def test_default_branch_ci_no_checks(self):
+        self.fake(self.pr_answers(check_runs=[]))
+        ci = ma.default_branch_ci("o/r", "dev")
+        self.assertEqual(ci, {
+            "branch": "dev",
+            "sha": TRUNK,
+            "pass": 0,
+            "fail": 0,
+            "pending": 0,
+            "total": 0,
+            "ran": False,
+        })
+
+    def test_default_branch_ci_missing_branch_returns_none(self):
+        self.fake(self.pr_answers(branch_sha=None))
+        self.assertIsNone(ma.default_branch_ci("o/r", "dev"))
+
+    def test_doctor_and_queue_include_default_branch_ci(self):
+        answers = self.queue_answers()
+        self.fake(answers)
+        doc = ma.doctor(ma.build_parser().parse_args(["doctor", "--repo", "o/r"]))
+        q = ma.queue(ma.build_parser().parse_args(["queue", "--repo", "o/r"]))
+        expected = {
+            "branch": "dev",
+            "sha": TRUNK,
+            "pass": 1,
+            "fail": 0,
+            "pending": 0,
+            "total": 1,
+            "ran": True,
+        }
+        self.assertEqual(doc["default_branch_ci"], expected)
+        self.assertEqual(q["default_branch_ci"], expected)
+
 
 class ReadOnlyTest(unittest.TestCase):
     def test_reads_are_allowed(self):
@@ -513,6 +583,8 @@ class ReadOnlyTest(unittest.TestCase):
             ["gh", "pr", "list", "--repo", "o/r", "--json", "number"],
             ["gh", "pr", "view", "7", "--repo", "o/r", "--json", "state"],
             ["gh", "api", "repos/o/r/pulls/7/files?per_page=100"],
+            ["gh", "api", "repos/o/r/branches/dev"],
+            ["gh", "api", "repos/o/r/branches/release%2F1.0"],
             ["gh", "api", "--paginate", "--slurp", "repos/o/r/commits/abc/check-runs"],
             ["gh", "api", "user", "--jq", ".login"],
         ):
@@ -529,6 +601,7 @@ class ReadOnlyTest(unittest.TestCase):
             ["gh", "pr", "edit", "7", "--add-label", "x"],
             ["gh", "api", "--method", "POST", "repos/o/r/issues/7/comments"],
             ["gh", "api", "-X", "DELETE", "repos/o/r/git/refs/heads/x"],
+            ["gh", "api", "-X", "PUT", "repos/o/r/branches/dev/protection"],
             ["gh", "api", "-XPOST", "repos/o/r/issues/7/comments"],
             ["gh", "api", "--method=POST", "repos/o/r/issues/7/comments"],
             ["gh", "api", "repos/o/r/issues/7/comments", "--field=body=x"],

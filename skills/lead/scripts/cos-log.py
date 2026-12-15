@@ -4,10 +4,13 @@
 Usage: cos-log.py <record.md> <text-file>
        cos-log.py --rotate <record.md> [days]
 The text file holds the line without a time. Newlines collapse to spaces.
+The script adds the line at the end of Log, before the next level-two heading.
+If Log is last or missing, it appends the line to the end of the file.
 When a file `.cos-log-banned` sits beside the record, each of its non-empty
 lines that does not start with "#" is a regular expression, matched without
 case; a line that matches one is refused (exit 3) and nothing is written.
---rotate moves Log lines older than <days> (default 7) to
+--rotate requires a "## Log" heading.
+It moves Log lines older than <days> (default 7) to
 <record-stem>.log-<YYYY-MM>.md beside the record, by each line's own month,
 appending, and prints each archive path. It reads only the Log section, up to
 the next "## " heading. Unstamped lines directly under a moved line (up to a

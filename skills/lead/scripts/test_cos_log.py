@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for cos-log.py --rotate. Run: python3 skills/lead/scripts/test_cos_log.py"""
+"""Tests for cos-log.py. Run: python3 skills/lead/scripts/test_cos_log.py"""
 import os
 import subprocess
 import sys
@@ -115,7 +115,7 @@ class RotateTest(unittest.TestCase):
         self.assertIn("January line", self.record.read_text())
 
 
-class BannedTest(unittest.TestCase):
+class AppendTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.dir.cleanup)
@@ -127,6 +127,26 @@ class BannedTest(unittest.TestCase):
         self.text.write_text(line)
         return subprocess.run([sys.executable, str(SCRIPT), str(self.record), str(self.text)],
                               capture_output=True, text=True)
+
+    def test_append_stays_in_log_before_a_later_heading(self):
+        later = "\n## Rulings\r\n\r\n- keep this ruling"
+        self.record.write_bytes((RECORD + later).encode())
+        out = self.log("fresh")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        expected = RECORD + f"- {out.stdout.strip()} fresh\n" + later
+        self.assertEqual(self.record.read_bytes(), expected.encode())
+
+    def test_append_starts_a_new_line_without_a_final_newline(self):
+        self.record.write_text(RECORD.rstrip("\n"))
+        out = self.log("fresh")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(self.record.read_text(), RECORD + f"- {out.stdout.strip()} fresh\n")
+
+    def test_append_still_accepts_a_record_without_a_log_heading(self):
+        self.record.write_text("# alpha\n")
+        out = self.log("fresh")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(self.record.read_text(), f"# alpha\n- {out.stdout.strip()} fresh\n")
 
     def test_a_line_with_a_banned_pattern_is_refused_and_nothing_is_written(self):
         (self.record.parent / ".cos-log-banned").write_text("# comment\n\nsecret-word\n\\bXY\\b\n")
@@ -144,7 +164,7 @@ class BannedTest(unittest.TestCase):
     def test_a_line_is_written_when_no_banned_file_exists(self):
         out = self.log("the secret-word is fine here")
         self.assertEqual(out.returncode, 0, out.stderr)
-        self.assertIn("secret-word is fine", self.record.read_text())
+        self.assertEqual(self.record.read_text(), RECORD + f"- {out.stdout.strip()} the secret-word is fine here\n")
 
 
 if __name__ == "__main__":

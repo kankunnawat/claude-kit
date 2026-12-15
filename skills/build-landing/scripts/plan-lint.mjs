@@ -12,12 +12,23 @@ const usage = `Usage:
 FAIL exits 1. CONFIRM lines are for a human to rule on and exit 0.`;
 
 const argv = process.argv.slice(2);
-if (argv.length === 0 || argv.includes('--help')) { console.log(usage); process.exit(argv.length === 0 ? 1 : 0); }
+if (argv.length === 0) { console.log(usage); process.exit(1); }
+
+function readNumber(option, value) {
+  const number = Number(value);
+  if (!value?.trim() || !Number.isFinite(number)) {
+    const label = value === undefined ? '<missing>' : JSON.stringify(value);
+    console.error(`${option} expects a finite number, got ${label}`);
+    process.exit(1);
+  }
+  return number;
+}
 
 let body = 17, min = 12, astro = false, path = null;
 for (let i = 0; i < argv.length; i++) {
-  if (argv[i] === '--body') body = Number(argv[++i]);
-  else if (argv[i] === '--min') min = Number(argv[++i]);
+  if (argv[i] === '--help') { console.log(usage); process.exit(0); }
+  else if (argv[i] === '--body') body = readNumber('--body', argv[++i]);
+  else if (argv[i] === '--min') min = readNumber('--min', argv[++i]);
   else if (argv[i] === '--astro') astro = true;
   else path = argv[i];
 }

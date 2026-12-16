@@ -106,16 +106,16 @@ A rule that two of them need lives here, once.
 
 The owner authorized approval in the chief of staff thread on 2026-12-16.
 Use this only where a recorded owner decision can lift a merge hold.
-It covers Hausback Core, AlphaOS, Agentic Discovery and Content Studio.
+It covers Hausback Core, Agentic Discovery and Content Studio.
 Keep ordinary plain answers for agent-allowed merges, including solo repos.
 Human-only merges, releases, deploys and tracker writes keep their own rules.
-For AlphaOS, a CONCERN on any head or a required gate without PASS at this head still requires the direct method.
+AlphaOS requires direct approval under its own rules.
 
 Hausback Core rule files still require the owner's own word in the merge lane.
 
 1. Resolve all other questions and command approvals first.
    Check the repo's own rules first.
-   Use the direct method if they require it, including AlphaOS while its local rule requires direct approval.
+   Use the direct method if they require it.
    Confirm all other decisions and reviews before requesting a merge.
    Check the live repo, base and full head of each open, ready PR.
    Explain the scope and risks before the request.
@@ -147,6 +147,7 @@ Hausback Core rule files still require the owner's own word in the merge lane.
    Any newer owner message before recording cancels the approval, even on another topic.
    In that case, check the new message and request a fresh decision if still needed.
    Require exit zero, compare all returned targets, and check each record against the live repo, PR, base and full head before landing.
+   If recording fails, stop the entire batch, even if the first record exists.
    Stop on withdrawal or changed scope.
    A different commit needs a new decision.
    Never copy records between machines.

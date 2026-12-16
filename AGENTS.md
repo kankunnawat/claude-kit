@@ -2,14 +2,14 @@
 
 ## PR gate
 
-Target `main`.
+These tiers apply to pull requests targeting `main`.
 In the PR body, write `Risk: low`, `Risk: medium` or `Risk: high` and explain why under `Safe because:`.
 Use the highest tier that matches the full diff.
 Reviewers may raise the tier.
 
 | Tier | Change | Required proof |
 |---|---|---|
-| Low | Only docs, comments or tests, with no change to agent behavior | The CI job `check` passes. |
+| Low | Docs, comments or tests that change neither agent behavior nor CI requirements | The CI job `check` passes. |
 | Medium | Skill instructions, scripts or other behavior outside the high tier | Low proof plus a run of the changed workflow. Record the input and observed result in the PR. |
 | High | Installation, cloud setup, CI, review or merge rules, credentials, or writes to user data | Medium proof in a disposable checkout with fixtures. Use a temporary home for installation. Kan also reviews the change. |
 
@@ -18,10 +18,12 @@ Use fixtures for external writes and never test against live accounts.
 
 ### Independent verdict
 
+Every tier requires a passing independent review at the current head.
 Give an independent reviewer the base-to-head diff range and full head SHA.
 The reviewer must read the full diff and must not have written the change.
 Follow Kan's current reviewer requirements, including fresh Claude Opus review for Astra changes.
 The opener records the verdict under Proof in the PR body.
+When the merge agent obtains a fresh review, it records that verdict in a PR comment.
 
 ```text
 Proof: PASS at <full SHA>, tier <tier>, reviewer <name>, 0 blocker, 0 important, <count> minor
@@ -35,6 +37,12 @@ Identify any older evidence by commit.
 
 ### Landing on main
 
+Only Kan merges high-risk PRs, even when the path check misses a behavior change.
+Kan holds `install.sh`, `cloud-setup.sh`, `skills/merge-agent/` and `skills/land-pr/`.
+Kan also holds `skills/finish/`, `skills/unblock-all/references/owner-contract.md`, `test-install.sh` and `test-portability.py`.
+Treat all held paths as high risk.
+Agents must use a PR for every high-risk or held change.
+For other changes, follow Kan's current direct-push rules.
 Only Kan merges changes to this guide or files matching `CLAUDE*.md` or `AGENTS*.md` at any depth.
 The same rule covers files under `.claude/`, `.agents/` or `.github/` at any depth.
 A hold or flag label stops the merge until Kan removes it.

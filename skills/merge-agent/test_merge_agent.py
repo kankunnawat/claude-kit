@@ -35,6 +35,27 @@ def facts(**overrides):
     return base
 
 
+class KitGateTest(unittest.TestCase):
+    def test_kit_guide_holds_installers_and_merge_rules(self):
+        guide = SCRIPT.parents[2] / "AGENTS.md"
+        hits = ma.find_gate_headings(guide.read_text(), guide.name)
+        patterns = ma.held_patterns(hits, lambda path: None)
+        held = [
+            "install.sh",
+            "cloud-setup.sh",
+            "test-install.sh",
+            "test-portability.py",
+            "skills/merge-agent/merge-agent.py",
+            "skills/land-pr/SKILL.md",
+            "skills/finish/SKILL.md",
+            "skills/unblock-all/references/owner-contract.md",
+            "AGENTS.md",
+            ".github/workflows/ci.yml",
+        ]
+        paths = held + ["skills/whats-next/SKILL.md"]
+        self.assertEqual(ma.held_files(paths, ma.gate_files(hits), patterns), sorted(held))
+
+
 class GateHeadingTest(unittest.TestCase):
     def headings(self, text):
         return [hit["heading"] for hit in ma.find_gate_headings(text, "CLAUDE.md")]

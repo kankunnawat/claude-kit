@@ -111,7 +111,10 @@ Keep ordinary plain answers for agent-allowed merges, including solo repos.
 Human-only merges, releases, deploys and tracker writes keep their own rules.
 For AlphaOS, a CONCERN on any head or a required gate without PASS at this head still requires the direct method.
 
-1. Confirm all other decisions and reviews first.
+Hausback Core rule files still require the owner's own word in the merge lane.
+
+1. Resolve all other questions first, including open question cards.
+   Confirm all other decisions and reviews before requesting a merge.
    Check the live repo, base and full head of each open, ready PR.
    Explain the scope and risks before the request.
    Group at most two PRs with the same merge session.
@@ -127,8 +130,8 @@ For AlphaOS, a CONCERN on any head or a required gate without PASS at this head 
    ```
 
 3. Accept only a direct T3 web or mobile reply immediately after this request.
-   For one PR the verifier recognizes “yes”, “go” or “approve”.
-   For two it recognizes “approve both” or “yes to both”.
+   The verifier recognizes “approve” for one PR and “approve both” for two.
+   A quoted reply, a pending question or a bare yes requires the previous direct method.
    Never prescribe a phrase, answer for the owner or treat an agent relay as approval.
 4. Run `python3 ~/.claude/hooks/merge-approval.py --cos` on the Mac hosting the original thread.
    This previews the request ID, answer ID and targets without writing approval records.

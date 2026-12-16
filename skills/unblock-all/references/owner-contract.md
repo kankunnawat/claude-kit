@@ -113,7 +113,9 @@ For AlphaOS, a CONCERN on any head or a required gate without PASS at this head 
 
 Hausback Core rule files still require the owner's own word in the merge lane.
 
-1. Resolve all other questions first, including open question cards.
+1. Resolve all other questions and command approvals first.
+   Check the repo's own rules first.
+   Use the direct method if they require it, including AlphaOS while its local rule requires direct approval.
    Confirm all other decisions and reviews before requesting a merge.
    Check the live repo, base and full head of each open, ready PR.
    Explain the scope and risks before the request.
@@ -137,10 +139,13 @@ Hausback Core rule files still require the owner's own word in the merge lane.
    This previews the request ID, answer ID and targets without writing approval records.
    Require exit zero and compare every target with the original request.
    Log the decision once.
-   Apply the pending request check above before relaying both IDs and the exact scope to the authorized merge session.
+   Read the merge thread immediately before sending, as described under “A send can answer a pending question”.
+   Relay both IDs and the exact scope only if `.thread.pendingRequestCount` is zero.
 5. Only the merge session runs `python3 ~/.claude/hooks/merge-approval.py --cos-record REQUEST_ID ANSWER_ID` on that Mac.
    It reads both original messages by ID and checks every live PR before recording approval.
-   Complete both checks within one hour of the request.
+   Record promptly, within one hour of the request.
+   Any newer owner message before recording cancels the approval, even on another topic.
+   In that case, check the new message and request a fresh decision if still needed.
    Require exit zero, compare all returned targets, and check each record against the live repo, PR, base and full head before landing.
    Stop on withdrawal or changed scope.
    A different commit needs a new decision.

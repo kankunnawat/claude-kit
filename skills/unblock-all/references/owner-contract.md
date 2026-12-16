@@ -85,7 +85,8 @@ A rule that two of them need lives here, once.
   ("go", "approve", "yes") is the approval; relay it. Never ask the owner
   to type an exact phrase, or to type it in another thread. When the guard
   keeps the PR for the owner (`review:flagged`, a held path, another
-  author), ask the one-click approval question in the thread the owner is
+  author), use the verified CoS procedure below when available.
+  Otherwise ask the one-click approval question in the thread the owner is
   in (`merge <repo>#<n> at <full head>?`, options `Approve merge #<n>` and
   `Not now`, alone in its call), so one click is the approval. Ask for a
   typed merge word only where the repo's own rules forbid that click.
@@ -100,6 +101,42 @@ A rule that two of them need lives here, once.
   line and its date and names the file and heading that hold it. The
   started session reads the line there before it acts, and stops with
   its report when the line is not there.
+
+## Verified CoS merge approval
+
+Use this only for merges that an agent may perform with Kan’s word.
+Keep the repo’s rules for reviews, roles, holds and human-only merges.
+Exclude releases, deploys, tracker changes and any case requiring a different approval method.
+
+1. Check each live PR, its base and its full head.
+   Explain the changes, risks and any conditions before asking.
+   Resolve any separate product or settings decisions first.
+   Keep work and personal requests separate.
+2. In the roster holder’s T3 thread, send a standalone final message.
+   Use the exact heading below and one plain line per PR.
+   Replace each placeholder with the live value, using lowercase repo names.
+   Omit fences, bullets, extra questions and commentary.
+
+   ```text
+   Approve these merges?
+   <owner>/<repo>#<number> into <base> at <40 lowercase hex digits>
+   ```
+
+3. Kan replies directly in T3 web or mobile within one hour.
+   Tell him beforehand to type `approve` for one, `approve both` for two or `approve all` for more.
+   The reply must immediately follow the request.
+   Never submit a reply for him.
+4. On the holder Mac, run `python3 ~/.claude/hooks/merge-approval.py --cos`.
+   The hook reads the original messages and checks every live target before writing local records.
+   Require exit zero and compare every printed target with the request.
+   Log the decision once and relay the exact scope to the authorized merge session.
+   Follow the pending request check above.
+5. The merge session independently reruns the same verifier on the holder Mac before starting the batch.
+   Compare the complete output, the original T3 request and reply, and the local records.
+   Recheck the base and head before each pinned merge.
+   Never copy records between machines or accept a forwarded answer as proof.
+   If the source, hook or checks are unavailable, use the existing direct approval procedure.
+   A changed target needs a fresh decision.
 
 ## Reaching the owner
 

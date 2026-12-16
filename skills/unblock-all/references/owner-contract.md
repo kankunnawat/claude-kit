@@ -85,7 +85,8 @@ A rule that two of them need lives here, once.
   ("go", "approve", "yes") is the approval; relay it. Never ask the owner
   to type an exact phrase, or to type it in another thread. When the guard
   keeps the PR for the owner (`review:flagged`, a held path, another
-  author), ask the one-click approval question in the thread the owner is
+  author), use the verified CoS procedure below when available.
+  Otherwise ask the one-click approval question in the thread the owner is
   in (`merge <repo>#<n> at <full head>?`, options `Approve merge #<n>` and
   `Not now`, alone in its call), so one click is the approval. Ask for a
   typed merge word only where the repo's own rules forbid that click.
@@ -100,6 +101,60 @@ A rule that two of them need lives here, once.
   line and its date and names the file and heading that hold it. The
   started session reads the line there before it acts, and stops with
   its report when the line is not there.
+
+## Verified CoS merge approval
+
+The owner authorized approval in the chief of staff thread on 2026-12-16.
+Use this only where a recorded owner decision can lift a merge hold.
+It covers Hausback Core, Agentic Discovery and Content Studio.
+Keep ordinary plain answers for agent-allowed merges, including solo repos.
+Human-only merges, releases, deploys and tracker writes keep their own rules.
+AlphaOS requires direct approval under its own rules.
+
+Hausback Core rule files still require the owner's own word in the merge lane.
+
+1. Resolve all other questions and command approvals first.
+   Check the repo's own rules first.
+   Use the direct method if they require it.
+   Confirm all other decisions and reviews before requesting a merge.
+   Check the live repo, base and full head of each open, ready PR.
+   Explain the scope and risks before the request.
+   Group at most two PRs with the same merge session.
+   Never mix work and personal requests.
+2. Send a standalone final message in the chief of staff thread.
+   Use the exact heading and one plain line per PR, without fences or commentary.
+   Use lowercase repo names.
+   Never replace a pending request with a new one before the owner replies.
+
+   ```text
+   Approve these merges?
+   <owner>/<repo>#<number> into <base> at <40 lowercase hex digits>
+   ```
+
+3. Accept only a direct T3 web or mobile reply immediately after this request.
+   The verifier recognizes “approve” for one PR and “approve both” for two.
+   A quoted reply, a pending question or a bare yes requires the previous direct method.
+   Never prescribe a phrase, answer for the owner or treat an agent relay as approval.
+4. Run `python3 ~/.claude/hooks/merge-approval.py --cos` on the Mac hosting the original thread.
+   This previews the request ID, answer ID and targets without writing approval records.
+   Require exit zero and compare every target with the original request.
+   Log the decision once.
+   Read the merge thread immediately before sending, as described under “A send can answer a pending question”.
+   Relay both IDs and the exact scope only if `.thread.pendingRequestCount` is zero.
+5. Only the merge session runs `python3 ~/.claude/hooks/merge-approval.py --cos-record REQUEST_ID ANSWER_ID` on that Mac.
+   It reads both original messages by ID and checks every live PR before recording approval.
+   Record promptly, within one hour of the request.
+   Any newer owner message before recording cancels the approval, even on another topic.
+   In that case, check the new message and request a fresh decision if still needed.
+   Require exit zero, compare all returned targets, and check each record against the live repo, PR, base and full head before landing.
+   If recording fails, stop the entire batch, even if the first record exists.
+   Stop on withdrawal or changed scope.
+   A different commit needs a new decision.
+   Never copy records between machines.
+
+The verifier pins the current thread and checks the roster.
+After a handover, or when verification fails, use the previous direct approval method.
+Keep every repo's existing review, role and landing requirements.
 
 ## Reaching the owner
 

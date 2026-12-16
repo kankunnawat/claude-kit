@@ -212,6 +212,8 @@ The owner has one queue, across every area.
 - The owner clears it in batches here. Relay each answer to the lead that
   owns the next step, with their words quoted, and read the returned
   status. An answer about the roster is acted on here.
+- For owner-held PRs where a record can lift the hold, prefer [verified CoS approval](../unblock-all/references/owner-contract.md#verified-cos-merge-approval).
+  Keep the direct methods below for cases the verifier cannot handle.
 - A merge approval that names its repo and is typed alone on a line
   (`merge <repo>#<n>`) is recorded from this thread. Relay it to the
   session that merges; never merge here. A bare `merge #<n>` counts only
@@ -221,7 +223,7 @@ The owner has one queue, across every area.
   never ask the owner to type a merge word or send them to another thread
   to type one (owner, 2026-12-06).
 - When an owner ask is whether to land a PR that needs the owner's own
-  word, ask the exact approval question here
+  word and verified CoS approval is unavailable, ask the exact approval question here
   (`merge <repo>#<n> at <full head>?`, options `Approve merge #<n>` and
   `Not now`, alone in its call), not a question with a recommended
   option, because only that click is recorded. Relay the hook's

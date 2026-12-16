@@ -104,39 +104,48 @@ A rule that two of them need lives here, once.
 
 ## Verified CoS merge approval
 
-Use this only for merges that an agent may perform with Kan’s word.
-Keep the repo’s rules for reviews, roles, holds and human-only merges.
-Exclude releases, deploys, tracker changes and any case requiring a different approval method.
+The owner authorized approval in the chief of staff thread on 2026-12-16.
+Use this only where a recorded owner decision can lift a merge hold.
+It covers Hausback Core, AlphaOS, Agentic Discovery and Content Studio.
+Keep ordinary plain answers for agent-allowed merges, including solo repos.
+Human-only merges, releases, deploys and tracker writes keep their own rules.
+For AlphaOS, a CONCERN on any head or a required gate without PASS at this head still requires the direct method.
 
-1. Check each live PR, its base and its full head.
-   Explain the changes, risks and any conditions before asking.
-   Resolve any separate product or settings decisions first.
-   Keep work and personal requests separate.
-2. In the roster holder’s T3 thread, send a standalone final message.
-   Use the exact heading below and one plain line per PR.
-   Replace each placeholder with the live value, using lowercase repo names.
-   Omit fences, bullets, extra questions and commentary.
+1. Confirm all other decisions and reviews first.
+   Check the live repo, base and full head of each open, ready PR.
+   Explain the scope and risks before the request.
+   Group at most two PRs with the same merge session.
+   Never mix work and personal requests.
+2. Send a standalone final message in the chief of staff thread.
+   Use the exact heading and one plain line per PR, without fences or commentary.
+   Use lowercase repo names.
+   Never replace a pending request with a new one before the owner replies.
 
    ```text
    Approve these merges?
    <owner>/<repo>#<number> into <base> at <40 lowercase hex digits>
    ```
 
-3. Kan replies directly in T3 web or mobile within one hour.
-   Tell him beforehand to type `approve` for one, `approve both` for two or `approve all` for more.
-   The reply must immediately follow the request.
-   Never submit a reply for him.
-4. On the holder Mac, run `python3 ~/.claude/hooks/merge-approval.py --cos`.
-   The hook reads the original messages and checks every live target before writing local records.
-   Require exit zero and compare every printed target with the request.
-   Log the decision once and relay the exact scope to the authorized merge session.
-   Follow the pending request check above.
-5. The merge session independently reruns the same verifier on the holder Mac before starting the batch.
-   Compare the complete output, the original T3 request and reply, and the local records.
-   Recheck the base and head before each pinned merge.
-   Never copy records between machines or accept a forwarded answer as proof.
-   If the source, hook or checks are unavailable, use the existing direct approval procedure.
-   A changed target needs a fresh decision.
+3. Accept only a direct T3 web or mobile reply immediately after this request.
+   For one PR the verifier recognizes “yes”, “go” or “approve”.
+   For two it recognizes “approve both” or “yes to both”.
+   Never prescribe a phrase, answer for the owner or treat an agent relay as approval.
+4. Run `python3 ~/.claude/hooks/merge-approval.py --cos` on the Mac hosting the original thread.
+   This previews the request ID, answer ID and targets without writing approval records.
+   Require exit zero and compare every target with the original request.
+   Log the decision once.
+   Apply the pending request check above before relaying both IDs and the exact scope to the authorized merge session.
+5. Only the merge session runs `python3 ~/.claude/hooks/merge-approval.py --cos-record REQUEST_ID ANSWER_ID` on that Mac.
+   It reads both original messages by ID and checks every live PR before recording approval.
+   Complete both checks within one hour of the request.
+   Require exit zero, compare all returned targets, and check each record against the live repo, PR, base and full head before landing.
+   Stop on withdrawal or changed scope.
+   A different commit needs a new decision.
+   Never copy records between machines.
+
+The verifier pins the current thread and checks the roster.
+After a handover, or when verification fails, use the previous direct approval method.
+Keep every repo's existing review, role and landing requirements.
 
 ## Reaching the owner
 

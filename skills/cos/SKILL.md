@@ -212,7 +212,7 @@ The owner has one queue, across every area.
 - The owner clears it in batches here. Relay each answer to the lead that
   owns the next step, with their words quoted, and read the returned
   status. An answer about the roster is acted on here.
-- For eligible merges, prefer [verified CoS approval](../unblock-all/references/owner-contract.md#verified-cos-merge-approval).
+- For owner-held PRs where a record can lift the hold, prefer [verified CoS approval](../unblock-all/references/owner-contract.md#verified-cos-merge-approval).
   Keep the direct methods below for cases the verifier cannot handle.
 - A merge approval that names its repo and is typed alone on a line
   (`merge <repo>#<n>`) is recorded from this thread. Relay it to the

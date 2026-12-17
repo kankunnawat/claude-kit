@@ -111,7 +111,7 @@ Keep ordinary plain answers for agent-allowed merges, including solo repos.
 Human-only merges, releases, deploys and tracker writes keep their own rules.
 A repo whose own rules require direct approval keeps that rule.
 
-Rule files that a repo's merge lane keeps for the owner still need the owner's own word.
+Rule files that a repo's merge lane keeps for the owner still need the owner's own word, typed in that merge lane; a verified CoS approval does not count for them.
 
 1. Resolve all other questions and command approvals first.
    Check the repo's own rules first.

@@ -229,7 +229,7 @@ The owner has one queue, across every area.
   option, because only that click is recorded. Relay the hook's
   confirmation to the lead. If the hook records nothing, link the lead
   thread instead. First read the repo's own rules: where they forbid the
-  question for that PR (AlphaOS: a CONCERN on any head or any gate
+  question for that PR (for example, a repo whose rules void the click after a CONCERN on any head or any gate
   verdict other than PASS at the head), a click does not count; ask the
   owner to read that verdict and type the merge word in the lead thread.
 - A merge approval question waiting in another thread
@@ -274,7 +274,7 @@ this thread. Each run:
    line for each other machine with a T3 environment in the roster (its
    `t3_environment_read` answer through `capacity.sh --machine-json`), and
    any work that has waited through a report as "waiting for the machine".
-7. In the morning, add one job-health line (Kan, 2026-12-01): each
+7. In the morning, add one job-health line (owner, 2026-12-01): each
    scheduled job whose last run failed, by name, from `launchctl list`
    (a `com.kan*` agent with a non-zero last exit) and the t3 scheduled
    tasks; "jobs: all ok" when none fail. Report only; never fix, reload

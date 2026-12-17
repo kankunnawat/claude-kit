@@ -62,41 +62,41 @@ for sha in "$on_origin" "$local_only"; do
 done
 
 c "remote dry run reads that machine" 0 "slots=2 load=2 cores=8 swap=n/a" -- \
-  --brief "$T/remote-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json" --dry-run -- --max 2
-c "remote busy machine refuses" fail "no room on Kans-MacBook-Pro now" -- \
-  --brief "$T/remote-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/busy.json" -- --max 2
+  --brief "$T/remote-brief.md" --bucket review --on Studio-Pro --machine-json "$T/calm.json" --dry-run -- --max 2
+c "remote busy machine refuses" fail "no room on Studio-Pro now" -- \
+  --brief "$T/remote-brief.md" --bucket review --on Studio-Pro --machine-json "$T/busy.json" -- --max 2
 c "remote brief that mentions t3 thread send is accepted" 0 "dry run: nothing started" -- \
-  --brief "$T/mention-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json" --dry-run
+  --brief "$T/mention-brief.md" --bucket review --on Studio-Pro --machine-json "$T/calm.json" --dry-run
 c "--started with --dry-run refuses" fail "does not go with --dry-run" -- \
-  --brief "$T/remote-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json" --started mcp:x --dry-run
+  --brief "$T/remote-brief.md" --bucket review --on Studio-Pro --machine-json "$T/calm.json" --started mcp:x --dry-run
 c "remote brief with a reworded send line refuses" fail "cannot reach this machine" -- \
-  --brief "$T/reworded-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json"
+  --brief "$T/reworded-brief.md" --bucket review --on Studio-Pro --machine-json "$T/calm.json"
 c "remote brief with t3 thread send refuses" fail "cannot reach this machine" -- \
-  --brief "$T/local-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json"
+  --brief "$T/local-brief.md" --bucket review --on Studio-Pro --machine-json "$T/calm.json"
 c "remote brief with a short send command refuses" fail "cannot reach this machine" -- \
-  --brief "$T/short-send-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json"
+  --brief "$T/short-send-brief.md" --bucket review --on Studio-Pro --machine-json "$T/calm.json"
 c "remote brief without the exact report line refuses" fail "lacks the report line" -- \
-  --brief "$T/loose-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json"
+  --brief "$T/loose-brief.md" --bucket review --on Studio-Pro --machine-json "$T/calm.json"
 c "local start with a reading after -- refuses" fail "goes before --" -- \
   --brief "$T/local-brief.md" --bucket review -- --machine-json "$T/calm.json"
 c "remote start with a second reading after -- refuses" fail "goes before --" -- \
-  --brief "$T/remote-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/busy.json" -- --machine-json "$T/calm.json"
+  --brief "$T/remote-brief.md" --bucket review --on Studio-Pro --machine-json "$T/busy.json" -- --machine-json "$T/calm.json"
 c "remote implement without a sha refuses" fail "needs --worktree" -- \
-  --brief "$T/remote-brief.md" --bucket implement --on Kans-MacBook-Pro --machine-json "$T/calm.json"
+  --brief "$T/remote-brief.md" --bucket implement --on Studio-Pro --machine-json "$T/calm.json"
 c "remote brief that does not name the sha refuses" fail "does not name $on_origin" -- \
-  --brief "$T/remote-brief.md" --bucket implement --worktree "$on_origin" --on Kans-MacBook-Pro --machine-json "$T/calm.json"
+  --brief "$T/remote-brief.md" --bucket implement --worktree "$on_origin" --on Studio-Pro --machine-json "$T/calm.json"
 c "remote sha origin lacks refuses" fail "origin has no branch with $local_only" -- \
-  --brief "$T/brief-$local_only.md" --bucket implement --worktree "$local_only" --on Kans-MacBook-Pro --machine-json "$T/calm.json"
+  --brief "$T/brief-$local_only.md" --bucket implement --worktree "$local_only" --on Studio-Pro --machine-json "$T/calm.json"
 # A branch deleted on origin still shows here until a fetch prunes it.
 git -C "$T/repo" push -q origin "$local_only:refs/heads/temp" 2> /dev/null
 git -C "$T/repo" fetch -q origin
 git -C "$T/origin.git" branch -q -D temp
 c "remote sha on a branch origin deleted refuses" fail "origin has no branch with $local_only" -- \
-  --brief "$T/brief-$local_only.md" --bucket implement --worktree "$local_only" --on Kans-MacBook-Pro --machine-json "$T/calm.json"
+  --brief "$T/brief-$local_only.md" --bucket implement --worktree "$local_only" --on Studio-Pro --machine-json "$T/calm.json"
 c "remote claudeWork refuses" fail "claudeWork sessions stay on this machine" -- \
-  --brief "$T/remote-brief.md" --bucket review --provider claudeWork --on Kans-MacBook-Pro --machine-json "$T/calm.json"
+  --brief "$T/remote-brief.md" --bucket review --provider claudeWork --on Studio-Pro --machine-json "$T/calm.json"
 c "--on alone refuses" fail "--on and --machine-json go together" -- \
-  --brief "$T/remote-brief.md" --bucket review --on Kans-MacBook-Pro
+  --brief "$T/remote-brief.md" --bucket review --on Studio-Pro
 c "--started alone refuses" fail "--started needs both" -- \
   --brief "$T/remote-brief.md" --bucket review --started mcp:x
 c "local brief without a send refuses" fail "no report line (t3 thread send)" -- \
@@ -106,7 +106,7 @@ c "local brief without a send refuses" fail "no report line (t3 thread send)" --
 rm -f "$T/t3-called"
 before=$(cat "$T/record.md")
 out=$(launch --brief "$T/brief-$on_origin.md" --bucket implement --worktree "$on_origin" \
-  --on Kans-MacBook-Pro --machine-json "$T/calm.json" --model claude-opus-5-5 --effort xhigh -- --max 2); code=$?
+  --on Studio-Pro --machine-json "$T/calm.json" --model claude-opus-5-5 --effort xhigh -- --max 2); code=$?
 fields=$(printf '%s\n' "$out" | sed -n 's/^launch=//p')
 if [ "$code" -eq 0 ] && [ ! -e "$T/t3-called" ] && [ "$(cat "$T/record.md")" = "$before" ] &&
   ! printf '%s\n' "$out" | grep -q '^ledger=' &&
@@ -119,7 +119,7 @@ else
 fi
 
 # A remote review with no sha starts from origin's default branch.
-out=$(launch --brief "$T/remote-brief.md" --bucket review --on Kans-MacBook-Pro --machine-json "$T/calm.json"); code=$?
+out=$(launch --brief "$T/remote-brief.md" --bucket review --on Studio-Pro --machine-json "$T/calm.json"); code=$?
 if [ "$code" -eq 0 ] && [ "$(printf '%s\n' "$out" | sed -n 's/^launch=//p' | jq -r .workspaceStrategy.baseRef)" = origin/main ]; then
   echo "  ok   remote review with no sha starts from origin/main"
 else
@@ -130,18 +130,18 @@ fi
 # and with a sha that origin no longer shows.
 rm -f "$T/t3-called"
 out=$(launch --brief "$T/brief-$on_origin.md" --bucket implement --worktree "$local_only" \
-  --on Kans-MacBook-Pro --machine-json "$T/busy.json" --started mcp:launch:abc --model claude-opus-5-5 --effort xhigh); code=$?
+  --on Studio-Pro --machine-json "$T/busy.json" --started mcp:launch:abc --model claude-opus-5-5 --effort xhigh); code=$?
 if [ "$code" -eq 0 ] && [ ! -e "$T/t3-called" ] && printf '%s\n' "$out" | grep -q '^ledger=L-1$' &&
-  grep -q 'Started "scout-x" on Kans-MacBook-Pro thread mcp:launch:abc (ledger L-1). Task: scout x$' "$T/record.md"; then
+  grep -q 'Started "scout-x" on Studio-Pro thread mcp:launch:abc (ledger L-1). Task: scout x$' "$T/record.md"; then
   echo "  ok   remote --started opens the ledger row and logs the thread"
 else
   echo "  FAIL remote --started: exit $code, out: $out, record: $(tail -n 1 "$T/record.md")"; fails=$((fails+1))
 fi
 
 # --started records a running session even when its brief was emptied since.
-out=$(launch --brief "$T/empty-brief.md" --bucket review --on Kans-MacBook-Pro \
+out=$(launch --brief "$T/empty-brief.md" --bucket review --on Studio-Pro \
   --machine-json "$T/calm.json" --started mcp:launch:def); code=$?
-if [ "$code" -eq 0 ] && grep -q 'Started "scout-x" on Kans-MacBook-Pro thread mcp:launch:def (ledger L-1). Task: scout x$' "$T/record.md"; then
+if [ "$code" -eq 0 ] && grep -q 'Started "scout-x" on Studio-Pro thread mcp:launch:def (ledger L-1). Task: scout x$' "$T/record.md"; then
   echo "  ok   remote --started records with an empty brief"
 else
   echo "  FAIL remote --started with an empty brief: exit $code, out: $out"; fails=$((fails+1))

@@ -56,7 +56,7 @@ case "$out" in
 esac
 
 # m <name> <expected slots> <t3_environment_read JSON> [flags...]
-# Readings from Kan's MacBook Pro, 2026-12-14, through t3_environment_read.
+# Readings from a MacBook Pro, 2026-12-14, through t3_environment_read.
 m() {
   local name="$1" want="$2" json="$3"; shift 3
   local out got

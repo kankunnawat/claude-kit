@@ -106,12 +106,12 @@ A rule that two of them need lives here, once.
 
 The owner authorized approval in the chief of staff thread on 2026-12-16.
 Use this only where a recorded owner decision can lift a merge hold.
-It covers Hausback Core, Agentic Discovery and Content Studio.
+It covers only the repos that the owner's own rules name for it.
 Keep ordinary plain answers for agent-allowed merges, including solo repos.
 Human-only merges, releases, deploys and tracker writes keep their own rules.
-AlphaOS requires direct approval under its own rules.
+A repo whose own rules require direct approval keeps that rule.
 
-Hausback Core rule files still require the owner's own word in the merge lane.
+Rule files that a repo's merge lane keeps for the owner still need the owner's own word, typed in that merge lane; a verified CoS approval does not count for them.
 
 1. Resolve all other questions and command approvals first.
    Check the repo's own rules first.

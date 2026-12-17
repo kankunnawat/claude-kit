@@ -185,10 +185,10 @@ Every wake is a tick.
    machine budget. Then settle each scout, worker, reviewer, fix-round,
    merge-agent and proof-run thread this lead launched, as soon as its
    report is recorded and it passes the done test of `unblock-all` step 5,
-   without that test's 2-hour wait (Kan, 2026-11-29; merge agents and
+   without that test's 2-hour wait (owner, 2026-11-29; merge agents and
    proof runs, 2026-12-06). An open PR does not hold a finished worker or
    fix-round thread open: this lead owns the PR once it has the report
-   (Kan, 2026-12-06). List and settle on every linked machine it launched
+   (owner, 2026-12-06). List and settle on every linked machine it launched
    on. A lane thread settles once the integration PR is open. Never
    settle a thread this lead did not launch.
 4. **Write.** Append one Log line with `scripts/cos-log.py`, never by

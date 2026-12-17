@@ -346,17 +346,17 @@ class ProceedTest(unittest.TestCase):
 
 
 class GuardrailsTest(unittest.TestCase):
-    TEXT = "Solo repos (`kankunnawat/kan-brain`, `kankunnawat/agent-bar`).\nIn AlphaOS (duopreneur/AlphaOS), squash.\n"
+    TEXT = "Solo repos (`kankunnawat/notes-repo`, `kankunnawat/agent-bar`).\nIn App One (example-org/App-One), squash.\n"
 
     def test_exact_repo_name_matches_any_case(self):
         self.assertEqual(
-            ma.guardrails_lines("duopreneur/alphaos", self.TEXT),
-            [{"line": 2, "text": "In AlphaOS (duopreneur/AlphaOS), squash."}],
+            ma.guardrails_lines("example-org/app-one", self.TEXT),
+            [{"line": 2, "text": "In App One (example-org/App-One), squash."}],
         )
-        self.assertEqual(len(ma.guardrails_lines("kankunnawat/kan-brain", self.TEXT)), 1)
+        self.assertEqual(len(ma.guardrails_lines("kankunnawat/notes-repo", self.TEXT)), 1)
 
     def test_a_prefix_or_suffix_of_a_named_repo_does_not_match(self):
-        for repo in ("kankunnawat/kan", "kankunnawat/agent", "duopreneur/alpha", "unnawat/kan-brain"):
+        for repo in ("kankunnawat/notes", "kankunnawat/agent", "example-org/app-o", "unnawat/notes-repo"):
             self.assertEqual(ma.guardrails_lines(repo, self.TEXT), [], repo)
 
 

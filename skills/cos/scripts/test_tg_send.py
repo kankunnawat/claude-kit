@@ -41,10 +41,10 @@ class TgSendTest(unittest.TestCase):
         self.assertIn('4096 characters', r.stdout)
 
     def test_dry_sends_nothing_and_needs_no_token(self):
-        r = run('Loong, hello.\n\nSecond line.\n', '--dry')
+        r = run('Alex, hello.\n\nSecond line.\n', '--dry')
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn('chat -100123 topic 45', r.stdout)
-        self.assertIn('first line: Loong, hello.', r.stdout)
+        self.assertIn('first line: Alex, hello.', r.stdout)
 
 
 class DocumentTest(unittest.TestCase):

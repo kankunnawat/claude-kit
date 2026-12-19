@@ -257,9 +257,11 @@ def latest_runs(items):
     A re-run, or a workflow that runs again when the PR body is edited, adds a run with the
     same name on the same commit, and only the newest one judges the commit, as in GitHub's
     required checks. Each workflow run is a new check suite, so check runs are keyed by
-    workflow_id (resolved from their suite), else workflowName, else (app.slug,
-    check_suite.id), together with the name: runs of one workflow deduplicate across suites,
-    and different workflows sharing a job name stay distinct. An unstarted run counts as the
+    (workflow_id, event, head_branch) (resolved from their suite), else workflowName, else
+    (app.slug, check_suite.id), together with the name: re-runs of one workflow for the same
+    trigger and branch deduplicate across suites, while different workflows sharing a job
+    name, or one workflow run by another trigger or on another branch at the same commit,
+    stay distinct. An unstarted run counts as the
     newest. Commit statuses with a context keep the newest state per context ordered by
     (updated_at, created_at, id), breaking ties by first-seen (GitHub returns newest-first).
     Unnamed check runs and contextless statuses pass through unchanged.
@@ -292,7 +294,7 @@ def latest_runs(items):
             continue
         workflow = item.get("workflowName")
         if item.get("workflow_id") is not None:
-            key = ("workflow_id", item["workflow_id"], name)
+            key = ("workflow_id", item["workflow_id"], item.get("event"), item.get("head_branch"), name)
         elif workflow:
             key = (workflow, None, name)
         else:
@@ -623,7 +625,12 @@ def check_items(repo, head, events=None):
             if wf_run is None:
                 items.append(run_)
             elif events is None or wf_run.get("event") in events:
-                items.append({**run_, "workflow_id": wf_run.get("workflow_id")})
+                items.append({
+                    **run_,
+                    "workflow_id": wf_run.get("workflow_id"),
+                    "event": wf_run.get("event"),
+                    "head_branch": wf_run.get("head_branch"),
+                })
     statuses = gh_get_pages(f"repos/{repo}/commits/{head}/statuses?per_page=100", "check `gh auth status`")
     items.extend(
         {

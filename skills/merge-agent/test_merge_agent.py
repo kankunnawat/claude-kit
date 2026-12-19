@@ -534,6 +534,43 @@ class GithubReadTest(unittest.TestCase):
             gh.calls,
         )
 
+    def two_runs_of_one_workflow(self, first, second):
+        runs = [
+            {"name": "test", "app": {"slug": "github-actions"}, "check_suite": {"id": 100}, "id": 1,
+             "status": "completed", "conclusion": "failure", "started_at": "2026-12-02T09:00:00Z"},
+            {"name": "test", "app": {"slug": "github-actions"}, "check_suite": {"id": 200}, "id": 2,
+             "status": "completed", "conclusion": "success", "started_at": "2026-12-02T10:00:00Z"},
+        ]
+        workflow_runs = [
+            {"id": 11, "check_suite_id": 100, "workflow_id": 7, **first},
+            {"id": 12, "check_suite_id": 200, "workflow_id": 7, **second},
+        ]
+        return self.suite_answers(runs, workflow_runs)
+
+    def test_passing_push_on_another_branch_keeps_the_trunk_failure(self):
+        # Astra review of PR 19: another branch at the trunk tip ran the same workflow later and passed.
+        self.fake(self.two_runs_of_one_workflow(
+            {"event": "push", "head_branch": "dev"},
+            {"event": "push", "head_branch": "release/1"},
+        ))
+        ci = ma.default_branch_ci("o/r", "dev")
+        self.assertEqual((ci["pass"], ci["fail"], ci["failing"]), (1, 1, ["test"]))
+
+    def test_passing_push_run_keeps_a_failed_pull_request_run_on_the_head(self):
+        self.fake(self.two_runs_of_one_workflow(
+            {"event": "pull_request", "head_branch": "feat"},
+            {"event": "push", "head_branch": "feat"},
+        ))
+        self.assertEqual(self.precheck()["checks_on_head"]["fail"], 1)
+
+    def test_rerun_on_the_same_branch_and_trigger_replaces_the_failure(self):
+        self.fake(self.two_runs_of_one_workflow(
+            {"event": "push", "head_branch": "dev"},
+            {"event": "push", "head_branch": "dev"},
+        ))
+        ci = ma.default_branch_ci("o/r", "dev")
+        self.assertEqual((ci["pass"], ci["fail"], ci["failing"]), (1, 0, []))
+
     def test_same_job_name_in_two_workflows_keeps_the_failure(self):
         runs = [
             {"name": "test", "app": {"slug": "github-actions"}, "check_suite": {"id": 100}, "id": 1,

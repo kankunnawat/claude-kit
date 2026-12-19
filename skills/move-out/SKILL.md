@@ -85,16 +85,16 @@ whose card is still pending.
    records such as `~/.claude/merge-approvals`, scratchpads, background
    shells and claims on the sessions board. Re-check any of them before
    you rely on it. Provider ids differ per Mac, so run
-   `agy-route --provider-id` again before a Gemini launch. Other moved
-   threads have new ids on <target>: before you message or wait on one,
-   wait for a message that starts with `move-out: ids`."
+   `agy-route --provider-id` again before a Gemini launch. Moved threads
+   have new ids on <target>: before you message or wait on another
+   thread, wait for a message that starts with `move-out: ids`."
    For a thread with bound tasks, put this before the go, between-turns or
    queued text: "Tasks bound to your old id stayed on <this Mac>
    (environmentId <this Mac's id>): <title, scheduledTaskId and schedule
-   of each>. Read each prompt with `list_scheduled_tasks` and that
-   environmentId, then rebind them here first, even if you are queued or
-   between turns (a chief of staff runs its Take over step). <this Mac>
-   disables the old ones."
+   of each>. Read each prompt with `list_scheduled_tasks`, that
+   environmentId and each scheduledTaskId, then rebind them here first,
+   even if you are queued or between turns (a chief of staff runs its
+   Take over step). <this Mac> disables the old ones."
 
    Never put an approval line (`merge #N`, `release #N`) in any message.
 5. **Tell the user.** One line per thread with its link, then: "Accept N
@@ -124,8 +124,9 @@ whose card is still pending.
       that turn with `t3_thread_wait`.
    3. Build the start message: the handoff note, "You are the relaunched
       copy of <old thread link> and own this work.", the shared note, the
-      bound-task text from step 4 if it has bound tasks, and "First check
-      out `<branch>` so pushes reach the same PR."
+      bound-task text from step 4 if it has bound tasks (not for a queued
+      thread, which gets it at launch), and "First check out `<branch>` so
+      pushes reach the same PR."
    4. Call `t3_thread_launch` on the target with that project, the same
       title plus " (moved)", `modelSelection` with the target `instanceId`
       from step 2, the thread's model and the options from its note, the
@@ -135,21 +136,23 @@ whose card is still pending.
       With no pushed branch, use `origin/<default branch>`. Pass the start
       message to a **go** thread. For a **queued** thread, keep the start
       message for the dispatcher and launch it idle, or, when it has bound
-      tasks, with only the bound-task text and "Then end your turn; your
-      start message comes later." Pass a **between-turns** thread
+      tasks, with "You are the relaunched copy of <old thread link>.", the
+      bound-task text, and "Then end your turn; your start message comes
+      later." Pass a **between-turns** thread
       the start message with "Stay idle until the user writes." added.
    Step 8 lists the pending cards the user should now decline.
 7. **Map the ids, then start the dispatcher.** Find each moved thread's
    new id on the target: `t3_thread_list` with the target `environmentId`,
    `allProjects`, its title, created after step 4, id starting
    `thread:import:`. Use the relaunched threads' ids from step 6. A thread
-   not found on the target counts as stayed. When more than one thread
-   moved, send each moved thread on the target (`t3_thread_send`, target
-   `environmentId`, `mode: "auto"`): "move-out: ids. Threads that moved
-   with you have new ids on <target>: <old id → new id, one per line>.
-   Use the new ids for reports, waits and checks on these threads. Note
-   this and carry on with what you were doing; if nothing was in
-   progress, end your turn."
+   not found on the target counts as stayed. Send each moved thread on
+   the target (`t3_thread_send`, target `environmentId`, `mode: "auto"`):
+   "move-out: ids. Threads that moved with you have new ids on <target>:
+   <old id → new id, one per line, or "none">. Use the new ids for
+   reports, waits and checks on these threads. This is not `move-out:
+   go`: if you are queued, keep waiting for it. If you paused for this
+   message, continue your remaining work now. Otherwise carry on, or end
+   your turn if nothing was in progress."
    Start the dispatcher only when something is queued. Build the queue
    from the queued threads found above. Call `schedule_task` with the
    target's `environmentId` and a target `projectId`,

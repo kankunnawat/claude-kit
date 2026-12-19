@@ -104,8 +104,9 @@ whose card was not accepted.
       branch, push to a new `move-out/<slug>` branch instead. Reply with a
       handoff note (goal, state, next step, branch, PR, your model options
       such as effort) with no approval line in it, and stop." Wait for that turn with `t3_thread_wait`.
-   2. Find the same repo on the target with `t3_project_list`. No match:
-      leave the thread here and name it in the report.
+   2. Find the same repo on the target with `t3_project_list`, matched by
+      `repositoryIdentity.canonicalKey`. No match: leave the thread here
+      and name it in the report.
    3. Build the start message: the handoff note, "You are the relaunched
       copy of <old thread link> and own this work.", the shared note, and
       "First check out `<branch>` so pushes reach the same PR."
@@ -128,9 +129,10 @@ whose card was not accepted.
    stayed. Call `schedule_task` with the target's `environmentId` and a
    target `projectId`, `bindToCurrentThread: false`,
    `schedule: {type: "interval", everyMs: 300000}`, `freshSession: true`,
-   title `move-out dispatcher`, and the prompt below. Then call
-   `schedule_task` again with the returned `scheduledTaskId` to write that
-   id into the prompt.
+   title `move-out dispatcher`, `enabled: false`, and the prompt below
+   without its id. Then call `schedule_task` again with the returned
+   `scheduledTaskId`, the prompt with that id written in, and
+   `enabled: true`, so no run starts before the prompt knows its id.
 
    > move-out dispatcher, task id <id>. Cap: <cap>.
    > Started: <the go threads' ids on the target>.

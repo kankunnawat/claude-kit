@@ -176,8 +176,9 @@ whose card is still pending.
    > `~/.claude-kit/skills/lead/scripts/capacity.sh --machine-json <file>
    > <flags>`. If running < cap and `slots` > 0, start the next queue entry:
    > send a moved thread `move-out: go. Continue.`, send a relaunched idle
-   > thread `move-out: go.` followed by its start message. Start one entry per run. Then call
-   > `schedule_task` with task id <id> to move it from Queue to Started.
+   > thread `move-out: go.` followed by its start message. Start one
+   > entry per run. Then call `schedule_task` with task id <id> to move it
+   > from Queue to Started.
    > When the queue is empty, set `enabled: false`.
 8. **Move this thread last.** Report what moved, what is queued, what was
    relaunched (and which pending cards to decline), what stayed and why,

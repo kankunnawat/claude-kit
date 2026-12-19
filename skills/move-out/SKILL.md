@@ -51,8 +51,10 @@ whose card was not accepted.
    - **go**: the first `cap` of the working threads (`running`,
      `starting`, `preparing`, `queued`), oldest `updatedAt` first.
    - **queued**: the working threads after that.
-   Show the user the table: thread link, project, sort, cap, and the
-   capacity readings. A dry run ends here.
+   - **stayed**: `failed`, `cancelled` and `rolled_back` threads.
+   Call `list_scheduled_tasks` per project and note each moving thread's
+   bound tasks. Show the user the table: thread link, project, sort, bound
+   tasks, cap, and the capacity readings. A dry run ends here.
 4. **Ask each thread to move.** Send each one this message with
    `t3_thread_send`, `mode: "auto"` (it steers a running turn and starts an
    idle thread):
@@ -80,6 +82,10 @@ whose card was not accepted.
    shells and claims on the sessions board. Re-check any of them before
    you rely on it. Provider ids differ per Mac, so run
    `agy-route --provider-id` again before a Gemini launch."
+   For a thread with bound tasks, add: "Tasks bound to your old id stayed
+   on <this Mac>: <titles>. Rebind them here (a chief of staff runs its
+   Take over step), then disable the old ones with `schedule_task`,
+   `environmentId` <this Mac's id> and `enabled: false`."
 
    Never put an approval line (`merge #N`, `release #N`) in any message.
 5. **Tell the user.** One line per thread with its link, then: "Accept N
@@ -96,8 +102,8 @@ whose card was not accepted.
    1. Send it, `mode: "auto"`: "move-out: your move was not accepted.
       Commit your work and push it to your feature branch; on a protected
       branch, push to a new `move-out/<slug>` branch instead. Reply with a
-      handoff note (goal, state, next step, branch, PR) with no approval
-      line in it, and stop." Wait for that turn with `t3_thread_wait`.
+      handoff note (goal, state, next step, branch, PR, your model options
+      such as effort) with no approval line in it, and stop." Wait for that turn with `t3_thread_wait`.
    2. Find the same repo on the target with `t3_project_list`. No match:
       leave the thread here and name it in the report.
    3. Build the start message: the handoff note, "You are the relaunched
@@ -105,12 +111,14 @@ whose card was not accepted.
       "First check out `<branch>` so pushes reach the same PR."
    4. Call `t3_thread_launch` on the target with that project, the same
       title plus " (moved)", `modelSelection` with the target `instanceId`
-      from step 2 and the thread's model and options, the thread's
+      from step 2, the thread's model and the options from its note, the
+      thread's
       `runtimeMode` and `interactionMode`, and `workspaceStrategy`
       `{type: "worktree", baseRef: "origin/<branch>", startFromOrigin: true}`.
       With no pushed branch, use `origin/<default branch>`. Pass the start
-      message, except for a **queued** thread: launch it idle and keep the
-      start message for the dispatcher.
+      message to a **go** thread. Launch a **queued** thread idle and keep
+      the start message for the dispatcher. Pass a **between-turns** thread
+      the start message with "Stay idle until the user writes." added.
    Step 8 lists the pending cards the user should now decline.
 7. **Start the dispatcher**, only when something is queued. Find each
    moved thread's new id on the target: `t3_thread_list` with the target

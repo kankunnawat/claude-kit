@@ -12,6 +12,7 @@ mkdir -p "$T/home/.t3/bin" "$T/home/.local/bin"
 cat > "$T/home/.t3/bin/t3" << SH
 #!/bin/sh
 touch "$T/t3-called"
+echo "\$@" > "$T/t3-args"
 cat > /dev/null
 echo '{"threadId":"t-local-1"}'
 SH
@@ -93,6 +94,10 @@ git -C "$T/repo" fetch -q origin
 git -C "$T/origin.git" branch -q -D temp
 c "remote sha on a branch origin deleted refuses" fail "origin has no branch with $local_only" -- \
   --brief "$T/brief-$local_only.md" --bucket implement --worktree "$local_only" --on Kans-MacBook-Pro --machine-json "$T/calm.json"
+gemini=(--brief "$T/remote-brief.md" --bucket review --model gemini-4-neon --on Kans-MacBook-Pro --machine-json "$T/calm.json")
+c "Gemini defaults to Ultra" 0 '"instanceId":"antigravity_antigravity_2"' -- "${gemini[@]}"
+c "explicit AGY-1 stays pinned" 0 '"instanceId":"antigravity"' -- "${gemini[@]}" --provider antigravity
+c "AGY-2 passes Gemini effort" 0 '"thought_level":"medium"' -- "${gemini[@]}" --provider antigravity_antigravity_2 --effort medium
 c "remote claudeWork refuses" fail "claudeWork sessions stay on this machine" -- \
   --brief "$T/remote-brief.md" --bucket review --provider claudeWork --on Kans-MacBook-Pro --machine-json "$T/calm.json"
 c "--on alone refuses" fail "--on and --machine-json go together" -- \
@@ -156,5 +161,13 @@ if [ "$code" -eq 0 ] && [ -e "$T/t3-called" ] && printf '%s\n' "$out" | grep -q 
 else
   echo "  FAIL local start: exit $code, out: $out"; fails=$((fails+1))
 fi
+
+printf '#!/bin/sh\necho antigravity\n' > "$T/home/.local/bin/agy-route"
+chmod +x "$T/home/.local/bin/agy-route"
+local_gemini=(--brief "$T/local-brief.md" --bucket review --model gemini-4-hydrogen)
+CAPACITY_READINGS="10 1.5 10 60 60" c "local Gemini fallback" 0 "thread=t-local-1" -- "${local_gemini[@]}"
+grep -q -- '--provider antigravity --model gemini-4-hydrogen' "$T/t3-args" || { echo "FAIL fallback account"; fails=$((fails+1)); }
+CAPACITY_READINGS="10 1.5 10 60 60" c "explicit Ultra skips fallback" 0 "thread=t-local-1" -- "${local_gemini[@]}" --provider antigravity_antigravity_2
+grep -q -- '--provider antigravity_antigravity_2 --model gemini-4-hydrogen' "$T/t3-args" || { echo "FAIL pinned account"; fails=$((fails+1)); }
 
 if [ "$fails" -eq 0 ]; then echo "all checks passed"; else echo "$fails failed"; exit 1; fi

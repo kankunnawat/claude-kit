@@ -113,6 +113,11 @@ You type every write yourself, so the merge guard judges it.
 - A new commit after the review needs a new review of the new range.
 - The script never writes. A merge run inside a script would pass the guard unseen.
 
+## Context hygiene
+
+Run `/compact` or hand off to a fresh session after landing a batch or before context crosses ~120k–150k tokens so overnight wakeups never re-ingest 200k–500k histories.
+Keep one model for the entire thread; never switch models mid-thread or use Orchestrator above ~100k context.
+
 ## Report
 
 One line per PR as each one ends, in the owner contract's report line: landed, merge-ready or held, the commit, what was not verified, and what waits on whom.

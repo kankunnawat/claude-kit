@@ -9,6 +9,7 @@
 # The machine budget comes from capacity.sh next to this file; a start is
 # refused when it prints slots=0. Flags after -- go to capacity.sh (the
 # machine's numbers from the roster, --quiet-hours).
+# Gemini models default to AGY-2 unless the caller selects an account.
 # Every start names its provider, model and effort (default claudeAgent,
 # claude-opus-5-5, high), so no session runs on a project default.
 # --repo is required: the area checkout, or a lane's own worktree. The thread
@@ -37,7 +38,7 @@ set -euo pipefail
 
 title="" brief="" bucket="" task="" record="" worktree="" repo="" repo_set=0 model_set=0
 on="" machine_json="" started=""
-model="claude-opus-5-5" provider="claudeAgent" effort="high" dry=0
+model="claude-opus-5-5" provider="" effort="high" dry=0
 capacity_flags=()
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -67,10 +68,21 @@ fail() { echo "cos-launch: $1" >&2; exit 1; }
 [ -f "$record" ] || fail "record not found: $record"
 case "$bucket" in implement|review) ;; *) fail "bucket must be implement or review" ;; esac
 [ "$repo_set" -eq 1 ] || fail "--repo is required: the area checkout or the lane's worktree"
+if [ -z "$provider" ]; then
+  case "$model" in
+    gemini-*)
+      provider=antigravity_antigravity_2
+      if [ -z "$on" ] && [ "$dry" -eq 0 ] && [ -x "$HOME/.local/bin/agy-route" ]; then
+        provider=$("$HOME/.local/bin/agy-route" --provider-id) || fail "Gemini account check failed"
+      fi
+      ;;
+    *) provider=claudeAgent ;;
+  esac
+fi
 case "$provider" in
   claudeAgent|claudeWork) option_key=effort ;;
   codex) option_key=reasoningEffort ;;
-  antigravity) option_key=thought_level ;;
+  antigravity|antigravity_antigravity_2) option_key=thought_level ;;
   cursor) option_key="" ;;
   *) fail "no effort option known for provider '$provider'" ;;
 esac

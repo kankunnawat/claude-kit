@@ -68,6 +68,9 @@ jobs:
       - name: queue page test
         run: python3 skills/cos/scripts/test_queue_page.py
 
+      - name: outer-loop metrics test
+        run: python3 skills/cos/scripts/test_outer_loop_metrics.py
+
       - name: capacity test
         run: bash skills/lead/scripts/test-capacity.sh
 

@@ -100,6 +100,7 @@ You type every write yourself, so the merge guard judges it.
    Each reviewer is a session that did not write the change.
    It gets the diff range and the full head SHA, never the author's conclusions, and its brief forbids edits and merges.
    The brief asks for one severity on each finding: blocker, important or minor.
+   The brief also enforces review discipline: report a recurring pattern once with representative locations instead of every instance, and focus on real bugs, regressions, security holes and broken invariants (skip cosmetic nits and pre-existing issues on untouched lines).
    The high row's second reviewer is briefed for security.
    Read CI results and bot findings on the head in the same pass, under the `babysit-pr` rules.
    A reviewer that fails or times out is no review: start a fresh one, and never review in this session.
@@ -118,8 +119,9 @@ You type every write yourself, so the merge guard judges it.
    Save the head before the first fix commit.
    Commit each fix on the branch; never amend, never force-push.
    Push any fix commits, then run round 2 when round 1 has any Fix or any disputed finding: one fresh reviewer, with the security brief added for a high PR.
-   It gets the fix commits, if any, and round 1's raw findings, with each Note or Dismiss reason given only as a claim to check.
-   It reviews the fix commits and says for each round 1 finding: resolved, wrong, or still open.
+   Round 2 is a strict delta review over `<saved head>..<new head>`: it gets the fix commits, if any, and round 1's raw open/disputed findings, with each Note or Dismiss reason given only as a claim to check.
+   It verifies each round 1 finding (`resolved`, `wrong`, or `still open`) and checks that the fix commits add no new risk or out-of-scope changes.
+   Its brief explicitly forbids reopening closed findings from round 1 or hunting cosmetic nits in untouched hunks.
    With no Fix and no blocker or important finding in round 1, skip round 2.
    There is no round 3: a confirmed bug in the fix commits gets fixed, and the verdict is NOT YET until the user asks for one more review of that range.
    A bot finding that counts as important and arrives after the last review round follows the same rule: a Fix means a new commit, and a Note or Dismiss of it is disputed.

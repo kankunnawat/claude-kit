@@ -336,7 +336,25 @@ part against how it was used: which steps were skipped or worked around,
 which lines of these skills were never used or were wrong, and which
 scheduled tasks are dead or fire at a bad time.
 
-Output at most three proposals. Each has the evidence (record lines), the
+During each weekly review, run `scripts/outer_loop_metrics.py --roster <roster> --days 7`
+across active areas (pass `--roster` for each brain's `cos/roster.md`).
+Track three outer-loop metrics from its output:
+
+- escaped defects per 50 merges (reverts, hotfixes, dev-red, fix-forward),
+- p50 and p95 review rounds, and
+- unflagged / zero-human share (keeping the script's shared-login caveat).
+
+Route every escaped defect to exactly one of three outputs (proposed under
+the owner-yes rule below):
+
+1. a new eval case in that area's own brain (for example under its
+   `evals/suites/pr-review` suite; never copy work-brain incidents or
+   cases into another brain),
+2. a 1-line rule update in that repo's `CLAUDE.md` / `AGENTS.md`, or
+3. a cheap deterministic gate.
+
+Output at most three proposals, the costliest defects first; list the rest
+by PR number so the next retro routes them. Each has the evidence (record lines), the
 exact change (file and text), and what it saves. The owner answers yes or
 no to each. Apply a yes the same evening and log it. Never raise a declined
 proposal again; keep the declined list in the file the proposal targeted,

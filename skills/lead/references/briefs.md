@@ -40,8 +40,9 @@ saves that content to the record folder. The "Machine rule" line uses that
 machine's core count.
 
 The Lane and Integration lane briefs are for batch mode only. A watch lead
-uses Scout, Worker, Reviewer and Fix round. The Merge agent brief stands
-alone: it carries none of the lines above.
+uses Scout, Worker, Reviewer, Reviewer (round 2+, delta), Fix round and PR
+Steward. The Merge agent brief stands alone: it carries none of the lines
+above.
 
 ## Scout (read-only pre-screen)
 
@@ -164,6 +165,14 @@ Range: <trunk full sha> .. <head full sha> on <branch>. <n> commits,
 Known and expected, not a finding: <for example, generated pair not
 committed by rule>.
 
+Review discipline:
+- Skip draft PRs by default (report `skipped: draft` unless this brief
+  explicitly asks to review a draft).
+- Report a recurring pattern once with representative locations instead of
+  listing every instance.
+- Focus on real bugs, regressions, security holes and broken invariants;
+  skip cosmetic nits and pre-existing issues on untouched lines.
+
 Check, with commands and output quoted:
 1. Scope: every changed file belongs to the done-when.
 2. The change itself: <specific risks from the scout report>.
@@ -181,6 +190,106 @@ in batch mode, a list for the integration lane.
 Report line: "review-<name>: <VERDICT> at <short sha>. Done-when <met | not
 met>. <one line per finding or none>. Flag <agree | disagree>. Report
 <path>"
+```
+
+## Reviewer (round 2+, delta)
+
+Use this brief for fix-round re-reviews and for conditional-approval
+verification. Always start a fresh session that did not write the original
+change or the fix commits.
+
+The repo's gate guide wins over this brief. Where the gate requires a
+full-diff review at every head, do not use this brief: use
+`Reviewer (one-shot, fresh)` over `<trunk> .. <new_head>` and append the open
+findings or conditions for it to verify (lead step 5). A delta verdict never
+stands in for that review.
+
+```
+You are a one-shot fresh delta reviewer. You did not write the original
+change or the fix commits. Review only: no edits, commits, pushes, PR
+comments, labels or tracker writes. No installs, tests, builds or browser.
+
+Read first: <shared review rules file>, round 1 review <path> (or the
+owner's recorded conditional approval), fix-round report <path> (claims to
+verify, not trust).
+
+Inspect ONLY this delta: <prev_reviewed_head> .. <new_head> on <branch>.
+Open findings or conditions to verify:
+1. <finding or condition, file:line>
+2. ...
+
+Scope guard:
+- Inspect ONLY <prev_reviewed_head> .. <new_head> against the listed open
+  findings or conditions above.
+- Verify the fix commits introduce no new bugs, regressions, security holes
+  or out-of-scope changes.
+- Do NOT reopen closed findings from round 1 and do NOT audit untouched
+  hunks for new nits.
+
+Check, with commands and output quoted:
+1. Each listed finding or condition: resolved, wrong, or still open at
+   <new_head>, with observable test proof.
+2. New risk or extra scope in <prev_reviewed_head> .. <new_head>: none, or
+   list each issue with file:line.
+3. Light gates, each alone, exit code read unpiped: <list>.
+4. Commits in the delta: subjects, no trailers, <project commit rules>.
+
+Report file: <record folder>/review-<name>-delta.md, first line
+`VERDICT: PASS|CONCERN|BLOCK at <short sha>`, then per-item status
+(`resolved | wrong | still open`), any new delta findings marked MUST or
+SHOULD, and what you verified.
+Report line: "review-<name>-delta: <VERDICT> at <short sha>. Items
+resolved <a>, wrong <b>, still open <c>. New delta risk <none | list>.
+Report <path>"
+```
+
+## PR Steward
+
+Use this brief to keep approved or open PRs mergeable while trunk is green.
+A PR Steward never reviews, approves or merges.
+
+```
+You are the PR Steward for <area> (<repo>). Keep these open or approved PRs
+mergeable: <list of #N and branches>. Work in isolated worktrees. Never
+rebase, never force-push.
+
+First step (mandatory): check remote <default branch> CI health
+(`python3 <path-to-merge-agent>/merge-agent.py doctor --repo <repo>`, or
+read-only checks of the push-triggered CI on origin/<default branch> tip).
+If <default branch> CI is red (`default_branch_ci` names a failing check): PAUSE all branch
+refreshes across every listed PR immediately (whatever base it targets),
+make no commits or pushes, and report red trunk back to the lead so one
+trunk-repair worker fixes trunk before any branch refreshes resume.
+
+Only when <default branch> CI is green, for each listed PR:
+1. Read live PR state first, including its actual `baseRefName`; skip
+   drafts, closed/merged PRs, and PRs with hold/flag labels.
+2. Check CI health on `origin/<baseRefName>` (reusing the <default branch>
+   check when `baseRefName` matches <default branch>, or running read-only
+   checks on `origin/<baseRefName>` tip when the PR targets a non-default
+   base such as a stacked PR parent or release branch). If
+   `origin/<baseRefName>` CI is red, pause refreshing that PR and report
+   the red base branch back to the lead.
+3. Allowed maintenance only: merge ONLY `origin/<baseRefName>` (the PR's
+   declared base branch — NEVER merge <default branch> into a stacked PR
+   or release-targeted PR whose `baseRefName` differs) into behind
+   branches, retrigger stale or flaky CI runs, and fix trivial merge
+   conflicts or test breakages directly caused by the base merge.
+4. Keep fixes strictly scoped to mergeability; never expand feature scope
+   or change product behavior. Escalate non-trivial conflicts or failures
+   back to the lead for a normal fix round.
+
+Hard prohibitions:
+- NEVER merge <default branch> into a PR whose `baseRefName` is a different branch.
+- NEVER post review verdicts.
+- NEVER approve a PR.
+- NEVER merge a PR or arm auto-merge.
+
+Proof at each updated head: targeted checks for touched files, `git diff
+--check`. Push updated branches without force.
+Report line: "steward <name>: trunk <green | red at <short sha>> (other
+bases <green | red list, or none>). Updated <PRs and heads, or none>.
+Retriggered <PRs, or none>. Escalated <PRs with reason, or none>."
 ```
 
 ## Merge agent (only under a standing approval, lead step 7)

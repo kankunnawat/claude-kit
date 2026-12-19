@@ -16,6 +16,7 @@ ma = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ma)
 
 HEAD = "a" * 40
+TRUNK = "e" * 40
 
 
 def facts(**overrides):
@@ -299,6 +300,54 @@ class ChecksTest(unittest.TestCase):
         ]
         self.assertEqual(ma.summarize_checks(items), {"pass": 1, "fail": 1, "pending": 0, "total": 2})
 
+    def test_same_workflow_in_new_suites_keeps_only_the_newest_run(self):
+        # One failed run, then two passing runs of the same job; each workflow run is its own suite.
+        items = [
+            {"name": "check", "app": {"slug": "github-actions"}, "check_suite": {"id": 100}, "workflow_id": 7,
+             "id": 1, "status": "completed", "conclusion": "failure", "started_at": "2026-12-02T09:00:00Z"},
+            {"name": "check", "app": {"slug": "github-actions"}, "check_suite": {"id": 200}, "workflow_id": 7,
+             "id": 2, "status": "completed", "conclusion": "success", "started_at": "2026-12-02T10:00:00Z"},
+            {"name": "check", "app": {"slug": "github-actions"}, "check_suite": {"id": 300}, "workflow_id": 7,
+             "id": 3, "status": "completed", "conclusion": "success", "started_at": "2026-12-02T11:00:00Z"},
+        ]
+        self.assertEqual(ma.summarize_checks(items), {"pass": 1, "fail": 0, "pending": 0, "total": 1})
+
+    def test_same_job_name_in_two_workflow_ids_counts_twice(self):
+        items = [
+            {"name": "test", "app": {"slug": "github-actions"}, "check_suite": {"id": 100}, "workflow_id": 7,
+             "id": 1, "status": "completed", "conclusion": "failure", "started_at": "2026-12-02T09:00:00Z"},
+            {"name": "test", "app": {"slug": "github-actions"}, "check_suite": {"id": 200}, "workflow_id": 8,
+             "id": 2, "status": "completed", "conclusion": "success", "started_at": "2026-12-02T10:00:00Z"},
+        ]
+        self.assertEqual(ma.summarize_checks(items), {"pass": 1, "fail": 1, "pending": 0, "total": 2})
+
+    def test_runs_with_no_known_workflow_fall_back_to_their_suite(self):
+        # A check run from another app has no workflow: separate suites stay separate, re-runs dedupe.
+        items = [
+            {"name": "test", "app": {"slug": "other-ci"}, "check_suite": {"id": 100}, "id": 1,
+             "status": "completed", "conclusion": "failure", "started_at": "2026-12-02T09:00:00Z"},
+            {"name": "test", "app": {"slug": "other-ci"}, "check_suite": {"id": 200}, "id": 2,
+             "status": "completed", "conclusion": "success", "started_at": "2026-12-02T10:00:00Z"},
+            {"name": "lint", "app": {"slug": "other-ci"}, "check_suite": {"id": 300}, "id": 3,
+             "status": "completed", "conclusion": "failure", "started_at": "2026-12-02T09:00:00Z"},
+            {"name": "lint", "app": {"slug": "other-ci"}, "check_suite": {"id": 300}, "id": 4,
+             "status": "completed", "conclusion": "success", "started_at": "2026-12-02T10:05:00Z"},
+        ]
+        self.assertEqual(ma.summarize_checks(items), {"pass": 2, "fail": 1, "pending": 0, "total": 3})
+
+    def test_commit_statuses_keep_newest_per_context(self):
+        items = [
+            # Page 1 (newest first): ci/build succeeded; older failure for ci/build is below.
+            {"context": "ci/build", "state": "success", "id": 20,
+             "created_at": "2026-12-02T10:00:00Z", "updated_at": "2026-12-02T10:00:00Z"},
+            {"context": "ci/build", "state": "failure", "id": 10,
+             "created_at": "2026-12-02T09:00:00Z", "updated_at": "2026-12-02T09:00:00Z"},
+            # Separate context whose only entry is a failure.
+            {"context": "ci/security", "state": "failure", "id": 15,
+             "created_at": "2026-12-02T09:30:00Z", "updated_at": "2026-12-02T09:30:00Z"},
+        ]
+        self.assertEqual(ma.summarize_checks(items), {"pass": 1, "fail": 1, "pending": 0, "total": 2})
+
 
 class ProceedTest(unittest.TestCase):
     def test_clean_pr_may_proceed(self):
@@ -390,20 +439,24 @@ class GithubReadTest(unittest.TestCase):
         ma.subprocess.run = gh
         return gh
 
-    def pr_answers(self, author="me", head=HEAD, files=None, check_runs=None):
+    def pr_answers(self, author="me", head=HEAD, files=None, check_runs=None, branch_sha=TRUNK):
         claude = base64.b64encode(b"## PR gate\nRules: `docs/gate.md`\n").decode()
         if check_runs is None:
             check_runs = [{"status": "completed", "conclusion": "success"}]
-        return [
+        answers = [
             ("nameWithOwner", {"nameWithOwner": "o/r", "defaultBranchRef": {"name": "dev"}}),
             ("contents/CLAUDE.md", {"type": "file", "content": claude}),
             ("/files", [files or [{"filename": "src/a.py"}]]),
             ("/check-runs", [{"check_runs": check_runs}]),
-            ("/status", {"statuses": []}),
+            ("/statuses", [[]]),
             ("headRefOid", {"number": 7, "state": "OPEN", "author": {"login": author}, "headRefOid": head,
                             "isDraft": False, "mergeable": "MERGEABLE", "baseRefName": "dev", "labels": []}),
             ("user", "me\n"),
+            ("/actions/runs", [{"workflow_runs": []}]),
         ]
+        if branch_sha is not None:
+            answers.append(("/branches/", {"commit": {"sha": branch_sha}}))
+        return answers
 
     def precheck(self, *argv):
         return ma.precheck(ma.build_parser().parse_args(["precheck", "7", "--repo", "o/r", *argv]))
@@ -441,10 +494,118 @@ class GithubReadTest(unittest.TestCase):
             {"check_runs": [{"status": "completed", "conclusion": "success"}]},
             {"check_runs": [{"status": "completed", "conclusion": "failure"}]},
         ])
-        answers[4] = ("/status", {"statuses": [{"state": "pending"}]})
+        answers[4] = ("/statuses", [[{"state": "pending"}]])
         self.fake(answers)
         out = self.precheck()
         self.assertEqual(out["checks_on_head"], {"pass": 1, "fail": 1, "pending": 1, "total": 3, "ran": True})
+        self.assertFalse(out["ok_to_proceed"])
+
+    def test_paginated_commit_statuses_detect_failure_on_page_2(self):
+        answers = self.pr_answers()
+        # Replace status entry with paginated /statuses?per_page=100 response (2 pages).
+        answers[4] = ("/statuses?per_page=100", [
+            [
+                {"context": "ci/build", "state": "success", "id": 200,
+                 "created_at": "2026-12-02T10:00:00Z", "updated_at": "2026-12-02T10:00:00Z"},
+            ],
+            [
+                # Older failure for ci/build (must NOT override newer success on page 1)
+                {"context": "ci/build", "state": "failure", "id": 100,
+                 "created_at": "2026-12-02T09:00:00Z", "updated_at": "2026-12-02T09:00:00Z"},
+                # Distinct failing context on page 2 (must NOT be missed)
+                {"context": "ci/e2e", "state": "failure", "id": 150,
+                 "created_at": "2026-12-02T09:30:00Z", "updated_at": "2026-12-02T09:30:00Z"},
+            ],
+        ])
+        gh = self.fake(answers)
+        out = self.precheck()
+        self.assertEqual(out["checks_on_head"], {"pass": 2, "fail": 1, "pending": 0, "total": 3, "ran": True})
+        self.assertFalse(out["ok_to_proceed"])
+        self.assertTrue(
+            any("--paginate" in call and any("/statuses?per_page=100" in w for w in call) for call in gh.calls),
+            gh.calls,
+        )
+
+    def suite_answers(self, check_runs, workflow_runs):
+        answers = [a for a in self.pr_answers(check_runs=check_runs) if a[0] != "/actions/runs"]
+        answers.append(("/actions/runs", [{"workflow_runs": workflow_runs}]))
+        return answers
+
+    def test_failed_run_then_two_passing_runs_in_new_suites_passes(self):
+        # PR 19 review: each workflow run is a new check suite, so grouping by suite kept the old failure.
+        runs = [
+            {"name": "check", "app": {"slug": "github-actions"}, "check_suite": {"id": 100}, "id": 1,
+             "status": "completed", "conclusion": "failure", "started_at": "2026-12-02T09:00:00Z"},
+            {"name": "check", "app": {"slug": "github-actions"}, "check_suite": {"id": 200}, "id": 2,
+             "status": "completed", "conclusion": "success", "started_at": "2026-12-02T10:00:00Z"},
+            {"name": "check", "app": {"slug": "github-actions"}, "check_suite": {"id": 300}, "id": 3,
+             "status": "completed", "conclusion": "success", "started_at": "2026-12-02T11:00:00Z"},
+        ]
+        workflow_runs = [
+            {"id": 11, "check_suite_id": 100, "workflow_id": 7},
+            {"id": 12, "check_suite_id": 200, "workflow_id": 7},
+            {"id": 13, "check_suite_id": 300, "workflow_id": 7},
+        ]
+        gh = self.fake(self.suite_answers(runs, workflow_runs))
+        out = self.precheck()
+        self.assertEqual(out["checks_on_head"], {"pass": 1, "fail": 0, "pending": 0, "total": 1, "ran": True})
+        self.assertTrue(out["ok_to_proceed"], out["reasons"])
+        self.assertTrue(
+            any("--paginate" in call and any(f"actions/runs?head_sha={HEAD}" in w for w in call) for call in gh.calls),
+            gh.calls,
+        )
+
+    def two_runs_of_one_workflow(self, first, second):
+        runs = [
+            {"name": "test", "app": {"slug": "github-actions"}, "check_suite": {"id": 100}, "id": 1,
+             "status": "completed", "conclusion": "failure", "started_at": "2026-12-02T09:00:00Z"},
+            {"name": "test", "app": {"slug": "github-actions"}, "check_suite": {"id": 200}, "id": 2,
+             "status": "completed", "conclusion": "success", "started_at": "2026-12-02T10:00:00Z"},
+        ]
+        workflow_runs = [
+            {"id": 11, "check_suite_id": 100, "workflow_id": 7, **first},
+            {"id": 12, "check_suite_id": 200, "workflow_id": 7, **second},
+        ]
+        return self.suite_answers(runs, workflow_runs)
+
+    def test_passing_push_on_another_branch_keeps_the_trunk_failure(self):
+        # Astra review of PR 19: another branch at the trunk tip ran the same workflow later and passed.
+        self.fake(self.two_runs_of_one_workflow(
+            {"event": "push", "head_branch": "dev"},
+            {"event": "push", "head_branch": "release/1"},
+        ))
+        ci = ma.default_branch_ci("o/r", "dev")
+        self.assertEqual((ci["pass"], ci["fail"], ci["failing"]), (1, 1, ["test"]))
+
+    def test_passing_push_run_keeps_a_failed_pull_request_run_on_the_head(self):
+        self.fake(self.two_runs_of_one_workflow(
+            {"event": "pull_request", "head_branch": "feat"},
+            {"event": "push", "head_branch": "feat"},
+        ))
+        self.assertEqual(self.precheck()["checks_on_head"]["fail"], 1)
+
+    def test_rerun_on_the_same_branch_and_trigger_replaces_the_failure(self):
+        self.fake(self.two_runs_of_one_workflow(
+            {"event": "push", "head_branch": "dev"},
+            {"event": "push", "head_branch": "dev"},
+        ))
+        ci = ma.default_branch_ci("o/r", "dev")
+        self.assertEqual((ci["pass"], ci["fail"], ci["failing"]), (1, 0, []))
+
+    def test_same_job_name_in_two_workflows_keeps_the_failure(self):
+        runs = [
+            {"name": "test", "app": {"slug": "github-actions"}, "check_suite": {"id": 100}, "id": 1,
+             "status": "completed", "conclusion": "failure", "started_at": "2026-12-02T09:00:00Z"},
+            {"name": "test", "app": {"slug": "github-actions"}, "check_suite": {"id": 200}, "id": 2,
+             "status": "completed", "conclusion": "success", "started_at": "2026-12-02T10:00:00Z"},
+        ]
+        workflow_runs = [
+            {"id": 11, "check_suite_id": 100, "workflow_id": 7},
+            {"id": 12, "check_suite_id": 200, "workflow_id": 8},
+        ]
+        self.fake(self.suite_answers(runs, workflow_runs))
+        out = self.precheck()
+        self.assertEqual(out["checks_on_head"], {"pass": 1, "fail": 1, "pending": 0, "total": 2, "ran": True})
         self.assertFalse(out["ok_to_proceed"])
 
     def test_imported_instruction_file_is_read_for_the_gate(self):
@@ -526,6 +687,113 @@ class GithubReadTest(unittest.TestCase):
         for call in gh.calls:
             self.assertIsNone(ma.read_only_refusal(call), call)
 
+    def test_default_branch_ci_green(self):
+        self.fake(self.pr_answers(check_runs=[
+            {"name": "ci", "status": "completed", "conclusion": "success"},
+            {"name": "lint", "status": "completed", "conclusion": "success"},
+        ]))
+        ci = ma.default_branch_ci("o/r", "dev")
+        self.assertEqual(ci, {
+            "branch": "dev",
+            "sha": TRUNK,
+            "pass": 2,
+            "fail": 0,
+            "pending": 0,
+            "total": 2,
+            "ran": True,
+            "failing": [],
+        })
+
+    def test_default_branch_ci_failing(self):
+        self.fake(self.pr_answers(check_runs=[
+            {"name": "ci", "status": "completed", "conclusion": "failure"},
+            {"name": "lint", "status": "completed", "conclusion": "success"},
+        ]))
+        ci = ma.default_branch_ci("o/r", "dev")
+        self.assertEqual(ci, {
+            "branch": "dev",
+            "sha": TRUNK,
+            "pass": 1,
+            "fail": 1,
+            "pending": 0,
+            "total": 2,
+            "ran": True,
+            "failing": ["ci"],
+        })
+
+    def test_default_branch_ci_counts_only_trunk_ci_runs(self):
+        # A real trunk tip: push CI passed, while a Dependabot update (event "dynamic") and a
+        # comment-triggered rerun (event "issue_comment") failed on the same commit.
+        runs = [
+            {"name": "dev push checks", "app": {"slug": "github-actions"}, "check_suite": {"id": 1}, "id": 1,
+             "status": "completed", "conclusion": "success", "started_at": "2026-12-17T09:00:00Z"},
+            {"name": "queue checks", "app": {"slug": "github-actions"}, "check_suite": {"id": 2}, "id": 2,
+             "status": "completed", "conclusion": "failure", "started_at": "2026-12-17T09:00:00Z"},
+            {"name": "Dependabot", "app": {"slug": "github-actions"}, "check_suite": {"id": 3}, "id": 3,
+             "status": "completed", "conclusion": "failure", "started_at": "2026-12-17T09:05:00Z"},
+            {"name": "re-run mobile evidence", "app": {"slug": "github-actions"}, "check_suite": {"id": 4}, "id": 4,
+             "status": "completed", "conclusion": "failure", "started_at": "2026-12-17T10:00:00Z"},
+            {"name": "external", "app": {"slug": "other-ci"}, "check_suite": {"id": 9}, "id": 9,
+             "status": "completed", "conclusion": "failure", "started_at": "2026-12-17T09:00:00Z"},
+        ]
+        workflow_runs = [
+            {"id": 11, "check_suite_id": 1, "workflow_id": 7, "event": "push"},
+            {"id": 12, "check_suite_id": 2, "workflow_id": 8, "event": "merge_group"},
+            {"id": 13, "check_suite_id": 3, "workflow_id": 9, "event": "dynamic"},
+            {"id": 14, "check_suite_id": 4, "workflow_id": 10, "event": "issue_comment"},
+        ]
+        answers = self.suite_answers(runs, workflow_runs)
+        answers.insert(4, ("/statuses", [[{"context": "ci/legacy", "state": "failure", "id": 5}]]))
+        self.fake(answers)
+        ci = ma.default_branch_ci("o/r", "dev")
+        self.assertEqual(ci["failing"], ["ci/legacy", "external", "queue checks"])
+        self.assertEqual((ci["pass"], ci["fail"], ci["total"]), (1, 3, 4))
+
+    def test_pr_head_still_counts_every_trigger(self):
+        runs = [
+            {"name": "re-run mobile evidence", "app": {"slug": "github-actions"}, "check_suite": {"id": 4}, "id": 4,
+             "status": "completed", "conclusion": "failure", "started_at": "2026-12-17T10:00:00Z"},
+        ]
+        workflow_runs = [{"id": 14, "check_suite_id": 4, "workflow_id": 10, "event": "issue_comment"}]
+        self.fake(self.suite_answers(runs, workflow_runs))
+        self.assertEqual(self.precheck()["checks_on_head"]["fail"], 1)
+
+    def test_default_branch_ci_no_checks(self):
+        self.fake(self.pr_answers(check_runs=[]))
+        ci = ma.default_branch_ci("o/r", "dev")
+        self.assertEqual(ci, {
+            "branch": "dev",
+            "sha": TRUNK,
+            "pass": 0,
+            "fail": 0,
+            "pending": 0,
+            "total": 0,
+            "ran": False,
+            "failing": [],
+        })
+
+    def test_default_branch_ci_missing_branch_returns_none(self):
+        self.fake(self.pr_answers(branch_sha=None))
+        self.assertIsNone(ma.default_branch_ci("o/r", "dev"))
+
+    def test_doctor_and_queue_include_default_branch_ci(self):
+        answers = self.queue_answers()
+        self.fake(answers)
+        doc = ma.doctor(ma.build_parser().parse_args(["doctor", "--repo", "o/r"]))
+        q = ma.queue(ma.build_parser().parse_args(["queue", "--repo", "o/r"]))
+        expected = {
+            "branch": "dev",
+            "sha": TRUNK,
+            "pass": 1,
+            "fail": 0,
+            "pending": 0,
+            "total": 1,
+            "ran": True,
+            "failing": [],
+        }
+        self.assertEqual(doc["default_branch_ci"], expected)
+        self.assertEqual(q["default_branch_ci"], expected)
+
 
 class ReadOnlyTest(unittest.TestCase):
     def test_reads_are_allowed(self):
@@ -534,7 +802,11 @@ class ReadOnlyTest(unittest.TestCase):
             ["gh", "pr", "list", "--repo", "o/r", "--json", "number"],
             ["gh", "pr", "view", "7", "--repo", "o/r", "--json", "state"],
             ["gh", "api", "repos/o/r/pulls/7/files?per_page=100"],
+            ["gh", "api", "repos/o/r/branches/dev"],
+            ["gh", "api", "repos/o/r/branches/release%2F1.0"],
             ["gh", "api", "--paginate", "--slurp", "repos/o/r/commits/abc/check-runs"],
+            ["gh", "api", "--paginate", "--slurp", "repos/o/r/commits/abc/statuses?per_page=100"],
+            ["gh", "api", "--paginate", "--slurp", "repos/o/r/actions/runs?head_sha=abc&per_page=100"],
             ["gh", "api", "user", "--jq", ".login"],
         ):
             self.assertIsNone(ma.read_only_refusal(args), args)
@@ -550,6 +822,7 @@ class ReadOnlyTest(unittest.TestCase):
             ["gh", "pr", "edit", "7", "--add-label", "x"],
             ["gh", "api", "--method", "POST", "repos/o/r/issues/7/comments"],
             ["gh", "api", "-X", "DELETE", "repos/o/r/git/refs/heads/x"],
+            ["gh", "api", "-X", "PUT", "repos/o/r/branches/dev/protection"],
             ["gh", "api", "-XPOST", "repos/o/r/issues/7/comments"],
             ["gh", "api", "--method=POST", "repos/o/r/issues/7/comments"],
             ["gh", "api", "repos/o/r/issues/7/comments", "--field=body=x"],

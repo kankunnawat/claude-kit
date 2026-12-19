@@ -6,9 +6,11 @@ description: Use when the user types /move-out, says "move my threads to BX", "I
 # Move out
 
 T3 lets a thread move only itself (`t3_thread_handoff`), and each move
-shows the user a card to accept. So this skill asks every working thread to
-move itself, tells the user how many cards to accept, and relaunches any
-thread whose card was not accepted.
+shows the user a card to accept. A move makes a new thread on the target
+(its id starts with `thread:import:`, in the target's own project) and
+leaves the old one here. So this skill asks every working thread to move
+itself, tells the user how many cards to accept, and relaunches any thread
+whose card was not accepted.
 
 `/move-out dry run` stops after step 3 and changes nothing.
 
@@ -21,26 +23,34 @@ thread whose card was not accepted.
    the answer as `machine-<label>.json` in the scratchpad, and run
    `~/.claude-kit/skills/lead/scripts/capacity.sh --machine-json <file>`,
    with the target's flags from the lead roster's Machines table when it
-   has a row. Its `slots=N` is one CPU and memory sample of the target. It
-   counts no threads, and its `night_mode` field reads this Mac's switch,
-   not the target's. Set **cap** = max(N, 1): the most moved threads that
-   may run on the target at once.
+   has a row (keep them for step 7). Its `slots=N` is one CPU and memory
+   sample of the target. It counts no threads, and its `night_mode` field
+   reads this Mac's switch, not the target's. Set **cap** = max(N, 1): the
+   most moved threads that may run on the target at once.
    Call `orchestrator_capabilities` with the target id. Match each thread's
    provider by id, else by `driverKind` and model: the same Antigravity
    account can have a different id on each Mac. Keep the matched target
    `instanceId` for step 6. A thread whose provider and model the target
    lacks stays here; name it in the report.
-3. **List what moves.** Call `t3_thread_list` with `allProjects` and
-   statuses `running`, `starting`, `preparing`, `queued`, `waiting` and
-   `idle`, and page with `cursor` until `nextCursor` is null. Leave out
-   subagent and `readOnly` threads (they finish with their parent),
-   settled and snoozed threads, and this thread (it moves last).
+3. **List what moves.** Call `t3_thread_list` with `allProjects`,
+   `settled: false`, `snoozed: false`, and page with `cursor` until
+   `nextCursor` is null. Leave out `readOnly` subagent threads (they
+   finish inside their parent's turn), this thread (it moves last), and
+   threads whose newest `handoff_request` text says accepted (they already
+   moved). A delegated child (`relationshipToParent: "subagent"`, not
+   `readOnly`) is a working thread and moves on its own; its parent's
+   arrival text adds "Your delegated child threads also moved and have
+   new ids on <target>; find them by title."
    Sort them:
    - **waiting on the user** (`waitingForInput`): it reads no message until
-     the user answers it. Ask the user to answer it or leave it here.
-   - **idle**: move, never resume, use no place under cap.
-   - **go**: the first `cap` of the rest, oldest `updatedAt` first.
-   - **queued**: everything after that.
+     the user answers it. Ask the user to answer it now or leave it here.
+     Once answered, sort it as go or queued.
+   - **between turns** (`completed`, `interrupted`, `idle`): list them and
+     ask which to move. A chosen one moves and stays idle; it uses no place
+     under cap. The rest stay here.
+   - **go**: the first `cap` of the working threads (`running`,
+     `starting`, `preparing`, `queued`), oldest `updatedAt` first.
+   - **queued**: the working threads after that.
    Show the user the table: thread link, project, sort, cap, and the
    capacity readings. A dry run ends here.
 4. **Ask each thread to move.** Send each one this message with
@@ -50,22 +60,26 @@ thread whose card was not accepted.
    > move-out: the user is leaving this Mac. Finish the step you are on,
    > but start no new heavy check. Then call `t3_thread_handoff` with
    > environmentId `<target id>` and the continuationPrompt below, with
-   > `<remaining work>` replaced by one paragraph on what is left, and end
-   > your turn. If the move card is declined, stop and wait.
+   > `<remaining work>` replaced by one paragraph on what is left (no
+   > approval line in it), and end your turn. If the move card is
+   > declined, stop and wait.
    > continuationPrompt: "<arrival text>"
 
-   Arrival text for every thread:
+   Arrival text:
    "You moved from <this Mac> to <target>. If an earlier message told you
    your move was not accepted, a relaunched copy owns this work: end your
-   turn and do nothing. Files that live outside your worktree stayed
-   behind: hook records such as `~/.claude/merge-approvals`, scratchpads,
-   background shells and claims on the sessions board. Re-check any of
-   them before you rely on it. Provider ids differ per Mac, so run
+   turn and do nothing. <shared note>"
+   Then, for a **go** thread: "Then: <remaining work>". For a
+   **between-turns** thread: "You were between turns; stay idle." For a
+   **queued** thread: "You are queued. End your turn now and do nothing
+   until a message that starts with `move-out: go` arrives. Then:
+   <remaining work>".
+
+   Shared note: "Files that live outside your worktree stayed behind: hook
+   records such as `~/.claude/merge-approvals`, scratchpads, background
+   shells and claims on the sessions board. Re-check any of them before
+   you rely on it. Provider ids differ per Mac, so run
    `agy-route --provider-id` again before a Gemini launch."
-   Then, for a **go** thread: "Then: <remaining work>". For an **idle**
-   thread: "You were idle; stay idle." For a **queued** thread: "You are
-   queued. End your turn now and do nothing until a message that starts
-   with `move-out: go` arrives. Then: <remaining work>".
 
    Never put an approval line (`merge #N`, `release #N`) in any message.
 5. **Tell the user.** One line per thread with its link, then: "Accept N
@@ -75,9 +89,10 @@ thread whose card was not accepted.
    `move-out: fallback check`. Keep its id.
 6. **Fallback.** On "done", the backstop, or 10 minutes, first disable the
    backstop (`schedule_task` with its `scheduledTaskId`, `enabled: false`).
-   Then read each sent thread (`t3_thread_read`, `view: "activity"`). A
-   thread whose newest `handoff_request` item still has
-   `status: "waiting"`, or that never made one, gets a relaunch:
+   Then read each sent thread (`t3_thread_read`, `view: "activity"`) and
+   its newest `handoff_request` item. Its text says pending, accepted or
+   declined. A declined thread stays here; report it. A pending one, or
+   one that never made a request, gets a relaunch:
    1. Send it, `mode: "auto"`: "move-out: your move was not accepted.
       Commit your work and push it to your feature branch; on a protected
       branch, push to a new `move-out/<slug>` branch instead. Reply with a
@@ -85,20 +100,25 @@ thread whose card was not accepted.
       line in it, and stop." Wait for that turn with `t3_thread_wait`.
    2. Find the same repo on the target with `t3_project_list`. No match:
       leave the thread here and name it in the report.
-   3. Call `t3_thread_launch` on the target with that project, the same
+   3. Build the start message: the handoff note, "You are the relaunched
+      copy of <old thread link> and own this work.", the shared note, and
+      "First check out `<branch>` so pushes reach the same PR."
+   4. Call `t3_thread_launch` on the target with that project, the same
       title plus " (moved)", `modelSelection` with the target `instanceId`
-      from step 2 and the thread's model and options, and
-      `workspaceStrategy` `{type: "worktree", baseRef: "origin/<branch>",
-      startFromOrigin: true}`. With no pushed branch, use
-      `origin/<default branch>`. The message is the handoff note, the
-      arrival text, and "First check out `<branch>` so pushes reach the
-      same PR." For a **queued** thread, omit the message and keep the note
-      for the dispatcher.
+      from step 2 and the thread's model and options, the thread's
+      `runtimeMode` and `interactionMode`, and `workspaceStrategy`
+      `{type: "worktree", baseRef: "origin/<branch>", startFromOrigin: true}`.
+      With no pushed branch, use `origin/<default branch>`. Pass the start
+      message, except for a **queued** thread: launch it idle and keep the
+      start message for the dispatcher.
    Step 8 lists the pending cards the user should now decline.
-7. **Start the dispatcher**, only when something is queued. Build the
-   queue only from queued threads that moved (their `handoff_request` was
-   accepted) or were relaunched. Call `schedule_task` with the target's
-   `environmentId` and a target `projectId`, `bindToCurrentThread: false`,
+7. **Start the dispatcher**, only when something is queued. Find each
+   moved thread's new id on the target: `t3_thread_list` with the target
+   `environmentId`, `allProjects`, its title, created after step 4, id
+   starting `thread:import:`. Use the relaunched threads' ids from step 6.
+   Build the queue from queued threads found this way; report the rest as
+   stayed. Call `schedule_task` with the target's `environmentId` and a
+   target `projectId`, `bindToCurrentThread: false`,
    `schedule: {type: "interval", everyMs: 300000}`, `freshSession: true`,
    title `move-out dispatcher`, and the prompt below. Then call
    `schedule_task` again with the returned `scheduledTaskId` to write that
@@ -106,18 +126,17 @@ thread whose card was not accepted.
 
    > move-out dispatcher, task id <id>. Cap: <cap>.
    > Started: <the go threads' ids on the target>.
-   > Queue, in order: <title, thread id, and for a relaunch its handoff
-   > note>.
+   > Queue, in order: <title, thread id on this machine, and for a
+   > relaunch its start message>.
    > Each run: count the Started threads whose status is `running`,
-   > `starting` or `preparing` (`t3_thread_list` with `allProjects`; find
-   > each by id, else by title). Call
-   > `t3_environment_read` for this machine, save it, and run
-   > `~/.claude-kit/skills/lead/scripts/capacity.sh --machine-json` on it.
-   > If running < cap and `slots` > 0, start the next queue entry: send a
-   > moved thread `move-out: go. Continue.`, send a relaunched idle thread
-   > its handoff note. Start one entry per run. Then call `schedule_task`
-   > with task id <id> to move it from Queue to Started. When the queue is
-   > empty, set `enabled: false`.
+   > `starting` or `preparing` (`t3_thread_list` with `allProjects`, by
+   > id). Call `t3_environment_read` for this machine, save it, and run
+   > `~/.claude-kit/skills/lead/scripts/capacity.sh --machine-json <file>
+   > <flags>`. If running < cap and `slots` > 0, start the next queue entry:
+   > send a moved thread `move-out: go. Continue.`, send a relaunched idle
+   > thread its start message. Start one entry per run. Then call
+   > `schedule_task` with task id <id> to move it from Queue to Started.
+   > When the queue is empty, set `enabled: false`.
 8. **Move this thread last.** Report what moved, what is queued, what was
    relaunched (and which pending cards to decline), what stayed and why,
    and the dispatcher task id. Then call `t3_thread_handoff` to the target

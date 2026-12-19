@@ -21,7 +21,7 @@ Report these lines before round 1:
 
 ```text
 PR: #<n> "<title>", head <short SHA>
-Gate: <guide file and heading>, or none declared here
+Gate: <declared command, skill or guide>, or none declared here
 Tier: <low|medium|high> (<the row and the file that set it>)
 Landing: allowed by your guardrails (<how>), or stop at merge-ready (<why>)
 Worktree: in place, or rebuilt from the branch
@@ -45,21 +45,32 @@ You type every write yourself, so the merge guard judges it.
    `/finish` keeps the worktree while the PR is open; when it is gone, rebuild it from the branch with the `worktrees` skill.
    Another author's PR stops here unless the user says yes for that PR, as the authority rules below require; then pass `--approved-author <login>` on every `precheck` of it.
    Stop with the reason when there is no open PR, or when `precheck <pr>` reports a draft, a closed PR or a hold label.
+   If `precheck` cannot read the repo, verify the same facts with the host's tool.
+   Stop if you cannot verify them.
    A branch behind its base gets the base merged into it before round 1, never a rebase.
-2. **Doctor.**
-   Run `doctor`.
+2. **Check for a declared gate.**
+   Fetch the remote default branch.
+   Read each existing `CLAUDE.md` and `AGENTS.md` there with `git show origin/<default>:<file>`.
+   Never take a gate from the PR head.
+   On any host, a line or bullet that starts with `PR gate:` names a command, skill or guide.
+   For a declared gate, skip `doctor` and go to step 3.
+   Otherwise run `doctor`.
    It reads the remote default branch, and its output picks the path.
    - A gate guide: step 3.
    - No gate guide: ask once, "This repo has no PR playbook. Draft one now?", then run the built-in loop, steps 4 to 10.
    - `review_rules_hint` true with no gate guide: show what was found and ask where the gate lives, in place of that question. A gate the user names is step 3; none is the built-in loop.
    - The doctor cannot read the repo: tell the user to run the repo's own gate command, and stop.
+     Never run the built-in loop in this case.
 
    A yes to the question runs `/merge-agent draft-gate` after step 11, so one worktree is in use at a time.
    That playbook PR waits for the user.
    No answer or "not now" changes nothing, and the next run asks again.
    The current PR goes through the built-in loop either way, because the playbook does not exist until the user merges it.
 3. **A repo with a gate guide.**
-   Read the whole guide from the remote default branch, and every file it points to.
+   Read the whole guide and its references from the remote default branch.
+   For an external skill or command, read the installed copy.
+   If it is missing, follow the declared fallback.
+   With no fallback, stop and report what is missing.
    Do what it gives the author to do, with its own tier tool, reviews, proof, formal checks for the changed paths and verdict format.
    - The guide lets a fresh reviewer session sign: run the tier's reviews under step 5's rules, fix what blocks, and record the verdict in the guide's format.
    - The guide forbids the author's seat to sign: ask for the review it names, wait with `babysit-pr`, fix each blocking item and push. The reviewer's seat signs.
@@ -134,8 +145,10 @@ You type every write yourself, so the merge guard judges it.
     Merge only after a PASS at the PR's current head, from step 9 or in the format of the repo's guide (step 3).
     A NOT YET stops here with no merge command for the user: report the blocking item, the PR link and the head SHA, then run step 11.
     That state is not merge-ready.
-    Open the guardrails file at the lines the doctor reports, and read the whole rule.
+    Read the whole rule for this repo in the user's guardrails file.
+    Use the lines from `doctor` when available.
     Where it lets an agent merge this PR, run `precheck <pr> --reviewed-head <full SHA>`.
+    If `precheck` cannot read the repo, stop at merge-ready.
     Merge only when it reports `ok_to_proceed` true and no warnings; any reason or warning it gives, such as failing or pending checks, held files, a moved head or no checks on the head, stops at merge-ready.
     With both, type the pinned merge command the rule allows.
     In a repo with no gate guide, that covers low and medium PRs after a PASS.

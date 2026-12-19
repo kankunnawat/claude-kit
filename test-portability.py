@@ -35,6 +35,15 @@ def frontmatter(path):
 
 
 class PortabilityTest(unittest.TestCase):
+    def test_land_pr_respects_declared_gates(self):
+        skill = read(SKILLS["land-pr"])
+        discovery = skill.split("## How it runs")[1].split("4. **Tier.")[0]
+        for rule in ("git show origin/<default>:<file>", "line or bullet that starts with `PR gate:`",
+                     "skip `doctor`", "follow the declared fallback", "no fallback, stop"):
+            self.assertIn(rule, discovery)
+        landing = skill.split("10. **Land.")[1].split("11. **Close out.")[0]
+        self.assertIn("If `precheck` cannot read the repo, stop at merge-ready", landing)
+
     def test_skill_metadata_is_valid_yaml(self):
         for path in sorted(ROOT.glob("skills/*/SKILL.md")):
             with self.subTest(path=path):

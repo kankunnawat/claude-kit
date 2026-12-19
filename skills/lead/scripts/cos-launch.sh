@@ -37,7 +37,7 @@ set -euo pipefail
 
 title="" brief="" bucket="" task="" record="" worktree="" repo="" repo_set=0 model_set=0
 on="" machine_json="" started=""
-model="claude-opus-5-5" provider="claudeAgent" effort="high" dry=0
+model="claude-opus-5-5" provider="" effort="high" dry=0
 capacity_flags=()
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -49,7 +49,7 @@ while [ $# -gt 0 ]; do
     --worktree) worktree="$2"; shift 2 ;;
     --repo) repo="$2"; repo_set=1; shift 2 ;;
     --model) model="$2"; model_set=1; shift 2 ;;
-    --provider) provider="$2"; shift 2 ;;
+    --provider) provider="${2:?empty provider}"; shift 2 ;;
     --effort) effort="$2"; shift 2 ;;
     --on) on="$2"; shift 2 ;;
     --machine-json) machine_json="$2"; shift 2 ;;
@@ -67,10 +67,13 @@ fail() { echo "cos-launch: $1" >&2; exit 1; }
 [ -f "$record" ] || fail "record not found: $record"
 case "$bucket" in implement|review) ;; *) fail "bucket must be implement or review" ;; esac
 [ "$repo_set" -eq 1 ] || fail "--repo is required: the area checkout or the lane's worktree"
+if [ -z "$provider" ] && [[ "$model" != gemini-* ]]; then
+  provider=claudeAgent
+fi
 case "$provider" in
   claudeAgent|claudeWork) option_key=effort ;;
   codex) option_key=reasoningEffort ;;
-  antigravity) option_key=thought_level ;;
+  ""|antigravity|antigravity_2|antigravity_antigravity_2) option_key=thought_level ;;
   cursor) option_key="" ;;
   *) fail "no effort option known for provider '$provider'" ;;
 esac
@@ -162,6 +165,15 @@ if [ "$dry" -eq 1 ]; then
   exit 0
 fi
 [ "$room" -eq 1 ] || fail "no room on ${on:-this machine} now: $budget"
+# Resolve automatic Gemini starts only after the budget check, on the launch machine.
+if [ -z "$provider" ]; then
+  [ -z "$on" ] || fail "for Gemini on $on, pass --provider from agy-route --provider-id on that machine"
+  provider=$("$HOME/.local/bin/agy-route" --provider-id) || fail "Gemini account check failed"
+  case "$provider" in
+    antigravity|antigravity_2|antigravity_antigravity_2) ;;
+    *) fail "unexpected Gemini provider from agy-route" ;;
+  esac
+fi
 load=$(printf '%s' "$budget" | sed -n 's/.* load=\([0-9.]*\) .*/\1/p')
 free=$(printf '%s' "$budget" | sed -n 's/.* free=\([0-9]*\)GiB .*/\1/p')
 

@@ -12,6 +12,7 @@ mkdir -p "$T/home/.t3/bin" "$T/home/.local/bin"
 cat > "$T/home/.t3/bin/t3" << SH
 #!/bin/sh
 touch "$T/t3-called"
+echo "\$*" > "$T/start-args"
 cat > /dev/null
 echo '{"threadId":"t-local-1"}'
 SH
@@ -156,5 +157,33 @@ if [ "$code" -eq 0 ] && [ -e "$T/t3-called" ] && printf '%s\n' "$out" | grep -q 
 else
   echo "  FAIL local start: exit $code, out: $out"; fails=$((fails+1))
 fi
+
+# Only the launch machine knows its provider IDs and quota.
+cat > "$T/home/.local/bin/agy-route" <<'SH'
+#!/bin/sh
+[ "$1" = --provider-id ] && [ -n "$ROUTE" ] || exit 1
+echo "$ROUTE"
+SH
+chmod +x "$T/home/.local/bin/agy-route"
+export CAPACITY_READINGS="10 1.5 10 60 60"
+gemini=(--brief "$T/local-brief.md" --bucket review --model gemini-test)
+for id in antigravity_2 antigravity_antigravity_2 antigravity; do
+  if ROUTE="$id" launch "${gemini[@]}" >/dev/null &&
+    grep -qF -- "--provider $id --model gemini-test --option thought_level=high" "$T/start-args"; then
+    echo "  ok   local Gemini uses $id"
+  else
+    echo "  FAIL local Gemini route $id"; fails=$((fails+1))
+  fi
+done
+export ROUTE=""
+c "empty provider refuses" fail "empty provider" -- "${gemini[@]}" --provider ""
+c "quota lookup failure stops launch" fail "Gemini account check failed" -- "${gemini[@]}"
+ROUTE=claudeAgent c "unrecognized route refuses" fail "unexpected Gemini provider" -- "${gemini[@]}"
+c "Gemini dry run skips quota lookup" 0 "dry run: nothing started" -- "${gemini[@]}" --dry-run
+c "explicit account skips quota lookup" 0 "thread=t-local-1" -- "${gemini[@]}" --provider antigravity
+remote=(--brief "$T/remote-brief.md" --bucket review --on Studio-Pro --machine-json "$T/calm.json" --model gemini-test)
+c "remote Gemini needs the target provider" fail "pass --provider" -- "${remote[@]}"
+c "remote Gemini keeps the target provider" 0 '"instanceId":"antigravity_antigravity_2"' -- \
+  "${remote[@]}" --provider antigravity_antigravity_2
 
 if [ "$fails" -eq 0 ]; then echo "all checks passed"; else echo "$fails failed"; exit 1; fi

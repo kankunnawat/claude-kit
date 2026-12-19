@@ -104,7 +104,14 @@ A lead whose area is put on hold gives status only: no launches, no asks.
    ledger row and log line in one command), with `--repo` set to the area
    checkout or the lane worktree. An area whose roster row names a
    provider passes it with `--provider` and `--model`; `default` in that
-   column means omit `--provider`. In watch mode the worker opens
+   column means omit `--provider` for local starts.
+   For new Gemini work, including parallel starts, use AGY-2 (Ultra).
+   Use AGY-1 only when AGY-2 has exhausted its five-hour or weekly Gemini quota.
+   Honor explicit account choices and keep existing threads on their account.
+   For automatic local routing, pass the `gemini-*` model without `--provider`.
+   For remote Gemini starts, pass the target machine's provider ID with `--provider`.
+   Get it from `agy-route --provider-id` on that machine unless the user chose an account.
+   In watch mode the worker opens
    the PR the way the repo's own close-out says.
    On another machine, run it with `--on <machine> --machine-json <file>`,
    start the session at once with `t3_thread_launch` and the fields it

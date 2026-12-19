@@ -296,9 +296,11 @@ area's manual has a ping rule that allows one at this hour.
 
 ## Handoff
 
-Write it when the context is close to full, daily after the evening report
-(or run `/compact`) so old turns do not accumulate, or when the owner says
-"hand off".
+Write it before the context crosses ~120k–150k tokens (~25–30% of a 512k
+window), daily after the evening report (or run `/compact`) so old turns do
+not accumulate across idle wakeups, or when the owner says "hand off".
+Keep one model for the whole thread (never switch models mid-thread or use
+Orchestrator above ~100k context, which breaks prompt cache).
 Rewrite the record's CURRENT STATE so a new session, on any machine, needs
 nothing else: each area's state and lead, open owner asks, pending
 approvals with their exact scope, anything held.

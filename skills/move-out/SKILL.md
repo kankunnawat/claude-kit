@@ -37,9 +37,12 @@ whose card is still pending.
    `nextCursor` is null. Leave out `readOnly` subagent threads (they
    finish inside their parent's turn), this thread (it moves last), and
    threads whose newest `handoff_request` text says accepted (they already
-   moved). A delegated child (`relationshipToParent: "subagent"`, not
-   `readOnly`) is a working thread and moves on its own. Every moved
-   thread gets a new id; step 7 sends each one the map of old to new ids.
+   moved). This thread gets no id map and no task rebind: if it has bound
+   tasks or other threads report to it (a lead or chief of staff), ask the
+   user to run `/move-out` from a new thread and stop. A delegated child
+   (`relationshipToParent: "subagent"`, not `readOnly`) is a working
+   thread and moves on its own. Every moved thread gets a new id; step 7
+   sends each one the map of old to new ids.
    Sort them:
    - **waiting on the user** (`waitingForInput`): it reads no message until
      the user answers it. Ask the user to answer it now or leave it here.
@@ -82,19 +85,23 @@ whose card is still pending.
    records such as `~/.claude/merge-approvals`, scratchpads, background
    shells and claims on the sessions board. Re-check any of them before
    you rely on it. Provider ids differ per Mac, so run
-   `agy-route --provider-id` again before a Gemini launch."
+   `agy-route --provider-id` again before a Gemini launch. Other moved
+   threads have new ids on <target>: before you message or wait on one,
+   wait for a message that starts with `move-out: ids`."
    For a thread with bound tasks, put this before the go, between-turns or
-   queued text: "Tasks bound to your old id stayed on <this Mac>:
-   <titles>. First rebind them here, even if you are queued or between
-   turns (a chief of staff runs its Take over step). <this Mac> disables
-   the old ones."
+   queued text: "Tasks bound to your old id stayed on <this Mac>
+   (environmentId <this Mac's id>): <title, scheduledTaskId and schedule
+   of each>. Read each prompt with `list_scheduled_tasks` and that
+   environmentId, then rebind them here first, even if you are queued or
+   between turns (a chief of staff runs its Take over step). <this Mac>
+   disables the old ones."
 
    Never put an approval line (`merge #N`, `release #N`) in any message.
 5. **Tell the user.** One line per thread with its link, then: "Accept N
    move cards. I relaunch any thread whose card is still pending after
-   10 minutes, or now when you say done." Schedule a backstop: `schedule_task` with
-   `schedule: {type: "once"}` 10 minutes out, bound to this thread, prompt
-   `move-out: fallback check`. Keep its id.
+   10 minutes, or now when you say done." Schedule a backstop:
+   `schedule_task` with `schedule: {type: "once"}` 10 minutes out, bound
+   to this thread, prompt `move-out: fallback check`. Keep its id.
 6. **Fallback.** On "done", the backstop, or 10 minutes, first disable the
    backstop (`schedule_task` with its `scheduledTaskId`, `enabled: false`).
    Then read each sent thread (`t3_thread_read`, `view: "activity"`) and
@@ -104,16 +111,17 @@ whose card is still pending.
    `scheduledTaskId` and `enabled: false`). A pending one, or one that
    never made a request, gets a relaunch, and its bound tasks are disabled
    here once the relaunch starts:
-   1. Send it, `mode: "auto"`: "move-out: your move was not accepted.
+   1. Find the same repo on the target with `t3_project_list`, matched by
+      `repositoryIdentity.canonicalKey`. If several match, take the one
+      whose root folder has the same name as this Mac's project root; if
+      that still ties, or nothing matches, leave the thread here, send it
+      nothing, and name it in the report.
+   2. Send it, `mode: "auto"`: "move-out: your move was not accepted.
       Commit your work and push it to your feature branch; on a protected
       branch, push to a new `move-out/<slug>` branch instead. Reply with a
       handoff note (goal, state, next step, branch, PR, your model options
-      such as effort) with no approval line in it, and stop." Wait for that turn with `t3_thread_wait`.
-   2. Find the same repo on the target with `t3_project_list`, matched by
-      `repositoryIdentity.canonicalKey`. If several match, take the one
-      whose root folder has the same name as this Mac's project root; if
-      that still ties, or nothing matches, leave the thread here and name
-      it in the report.
+      such as effort) with no approval line in it, and stop." Wait for
+      that turn with `t3_thread_wait`.
    3. Build the start message: the handoff note, "You are the relaunched
       copy of <old thread link> and own this work.", the shared note, the
       bound-task text from step 4 if it has bound tasks, and "First check
@@ -125,8 +133,10 @@ whose card is still pending.
       `runtimeMode` and `interactionMode`, and `workspaceStrategy`
       `{type: "worktree", baseRef: "origin/<branch>", startFromOrigin: true}`.
       With no pushed branch, use `origin/<default branch>`. Pass the start
-      message to a **go** thread. Launch a **queued** thread idle and keep
-      the start message for the dispatcher. Pass a **between-turns** thread
+      message to a **go** thread. For a **queued** thread, keep the start
+      message for the dispatcher and launch it idle, or, when it has bound
+      tasks, with only the bound-task text and "Then end your turn; your
+      start message comes later." Pass a **between-turns** thread
       the start message with "Stay idle until the user writes." added.
    Step 8 lists the pending cards the user should now decline.
 7. **Map the ids, then start the dispatcher.** Find each moved thread's
@@ -138,25 +148,27 @@ whose card is still pending.
    `environmentId`, `mode: "auto"`): "move-out: ids. Threads that moved
    with you have new ids on <target>: <old id → new id, one per line>.
    Use the new ids for reports, waits and checks on these threads. Note
-   this and end your turn."
+   this and carry on with what you were doing; if nothing was in
+   progress, end your turn."
    Start the dispatcher only when something is queued. Build the queue
    from the queued threads found above. Call `schedule_task` with the
-   target's `environmentId` and a
-   target `projectId`, `bindToCurrentThread: false`,
+   target's `environmentId` and a target `projectId`,
+   `bindToCurrentThread: false`,
    `schedule: {type: "interval", everyMs: 300000}`, `freshSession: true`,
    title `move-out dispatcher`, `enabled: false`, and the prompt below
    without its id. Then call `schedule_task` again with the target's
    `environmentId`, the returned `scheduledTaskId`, the prompt with that
-   id written in, and
-   `enabled: true`, so no run starts before the prompt knows its id.
+   id written in, and `enabled: true`, so no run starts before the prompt
+   knows its id.
 
    > move-out dispatcher, task id <id>. Cap: <cap>.
    > Started: <the go threads' ids on the target>.
    > Queue, in order: <title, thread id on this machine, and for a
    > relaunch its start message>.
    > Each run: count the Started threads whose status is `running`,
-   > `starting` or `preparing` (`t3_thread_list` with `allProjects`, by
-   > id). Call `t3_environment_read` for this machine, save it, and run
+   > `starting`, `preparing` or `queued`, or `waiting` without
+   > `waitingForInput` (`t3_thread_list` with `allProjects`, by id).
+   > Call `t3_environment_read` for this machine, save it, and run
    > `~/.claude-kit/skills/lead/scripts/capacity.sh --machine-json <file>
    > <flags>`. If running < cap and `slots` > 0, start the next queue entry:
    > send a moved thread `move-out: go. Continue.`, send a relaunched idle
@@ -165,8 +177,9 @@ whose card is still pending.
    > When the queue is empty, set `enabled: false`.
 8. **Move this thread last.** Report what moved, what is queued, what was
    relaunched (and which pending cards to decline), what stayed and why,
-   the map of old to new ids, and the dispatcher task id. Then call `t3_thread_handoff` to the target
-   with "Report the move-out result again and stop" and end the turn.
+   the map of old to new ids, and the dispatcher task id. Then call
+   `t3_thread_handoff` to the target with "Report the move-out result
+   again and stop" and end the turn.
 
 ## Limits
 

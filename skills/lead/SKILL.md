@@ -105,6 +105,10 @@ A lead whose area is put on hold gives status only: no launches, no asks.
    checkout or the lane worktree. An area whose roster row names a
    provider passes it with `--provider` and `--model`; `default` in that
    column means omit `--provider` for local starts.
+   For Gemini workers without a stricter
+   repo rule, prefer `gemini-4-hydrogen` for routine PR fixes, rebases,
+   merge conflicts, and UI capture, `gemini-4-neon` at `high`/`medium`
+   (not `xhigh`) for multi-file coding.
    For new Gemini work, including parallel starts, use AGY-2 (Ultra).
    Use AGY-1 only when AGY-2 has exhausted its five-hour or weekly Gemini quota.
    Honor explicit account choices and keep existing threads on their account.
@@ -239,8 +243,10 @@ A lead keeps its state where a new session, on any machine, can pick it up.
 
 ## Handoff
 
-Write it when the manual's handover trigger fires, when the context is
-close to full, or when the owner says "hand off".
+Write it when the manual's handover trigger fires, before the context
+crosses ~120k–150k tokens (or after a completed batch so idle wakeups
+never re-ingest 200k–500k histories), or when the owner says "hand off".
+Keep one model for the whole thread (never switch models mid-thread).
 Rewrite CURRENT STATE so a new session needs nothing else: each worker's
 name, branch, head, fix rounds used and next step; open owner asks; pending
 approvals with their exact scope; anything held.

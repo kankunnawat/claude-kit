@@ -1,7 +1,9 @@
 # Dedicated seats that ask the owner directly: design
 
 Date: 2026-12-19.
-Status: draft, waiting for Kan's approval.
+Status: draft, not ready for approval.
+A second review on 2026-12-19 blocked this draft too: a seat that ends its turn on a question stops all its other work until Kan answers, and reports sent by T3 itself or by the Hausback inbox skip the pending check.
+The notifier repair (design item 4) drew no blocking finding in either review.
 Kan asked for it on 2026-12-19 ("check BX first, then write the spec").
 A first review on 2026-12-19 blocked the first draft; this draft is narrower (see "What the review changed").
 

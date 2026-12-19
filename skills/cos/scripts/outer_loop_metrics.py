@@ -521,7 +521,8 @@ def main(argv=None):
         repos = resolve_repos(args.repo, args.roster)
         today_env = os.environ.get("OUTER_LOOP_TODAY")
         today = date.fromisoformat(today_env) if today_env else datetime.now(timezone.utc).date()
-        since_date = (today - timedelta(days=args.days)).isoformat()
+        # merged:since..until includes both ends, so --days N covers N calendar dates ending today.
+        since_date = (today - timedelta(days=args.days - 1)).isoformat()
         until_date = today.isoformat()
         rows = []
         for repo in repos:

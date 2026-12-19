@@ -279,17 +279,37 @@ class ChecksTest(unittest.TestCase):
         ]
         self.assertEqual(ma.summarize_checks(items), {"pass": 1, "fail": 1, "pending": 0, "total": 2})
 
-    def test_same_name_in_two_rest_check_suites_counts_twice_while_same_suite_reruns_dedupe(self):
-        # REST /commits/{head}/check-runs omits workflowName; check_suite.id separates workflows.
+    def test_same_workflow_in_new_suites_keeps_only_the_newest_run(self):
+        # One failed run, then two passing runs of the same job; each workflow run is its own suite.
         items = [
-            {"name": "test", "app": {"slug": "github-actions"}, "check_suite": {"id": 100}, "id": 1,
+            {"name": "check", "app": {"slug": "github-actions"}, "check_suite": {"id": 100}, "workflow_id": 7,
+             "id": 1, "status": "completed", "conclusion": "failure", "started_at": "2026-12-02T09:00:00Z"},
+            {"name": "check", "app": {"slug": "github-actions"}, "check_suite": {"id": 200}, "workflow_id": 7,
+             "id": 2, "status": "completed", "conclusion": "success", "started_at": "2026-12-02T10:00:00Z"},
+            {"name": "check", "app": {"slug": "github-actions"}, "check_suite": {"id": 300}, "workflow_id": 7,
+             "id": 3, "status": "completed", "conclusion": "success", "started_at": "2026-12-02T11:00:00Z"},
+        ]
+        self.assertEqual(ma.summarize_checks(items), {"pass": 1, "fail": 0, "pending": 0, "total": 1})
+
+    def test_same_job_name_in_two_workflow_ids_counts_twice(self):
+        items = [
+            {"name": "test", "app": {"slug": "github-actions"}, "check_suite": {"id": 100}, "workflow_id": 7,
+             "id": 1, "status": "completed", "conclusion": "failure", "started_at": "2026-12-02T09:00:00Z"},
+            {"name": "test", "app": {"slug": "github-actions"}, "check_suite": {"id": 200}, "workflow_id": 8,
+             "id": 2, "status": "completed", "conclusion": "success", "started_at": "2026-12-02T10:00:00Z"},
+        ]
+        self.assertEqual(ma.summarize_checks(items), {"pass": 1, "fail": 1, "pending": 0, "total": 2})
+
+    def test_runs_with_no_known_workflow_fall_back_to_their_suite(self):
+        # A check run from another app has no workflow: separate suites stay separate, re-runs dedupe.
+        items = [
+            {"name": "test", "app": {"slug": "other-ci"}, "check_suite": {"id": 100}, "id": 1,
              "status": "completed", "conclusion": "failure", "started_at": "2026-12-02T09:00:00Z"},
-            {"name": "test", "app": {"slug": "github-actions"}, "check_suite": {"id": 200}, "id": 2,
+            {"name": "test", "app": {"slug": "other-ci"}, "check_suite": {"id": 200}, "id": 2,
              "status": "completed", "conclusion": "success", "started_at": "2026-12-02T10:00:00Z"},
-            # Re-run within suite 300: older failure replaced by newer success.
-            {"name": "lint", "app": {"slug": "github-actions"}, "check_suite": {"id": 300}, "id": 3,
+            {"name": "lint", "app": {"slug": "other-ci"}, "check_suite": {"id": 300}, "id": 3,
              "status": "completed", "conclusion": "failure", "started_at": "2026-12-02T09:00:00Z"},
-            {"name": "lint", "app": {"slug": "github-actions"}, "check_suite": {"id": 300}, "id": 4,
+            {"name": "lint", "app": {"slug": "other-ci"}, "check_suite": {"id": 300}, "id": 4,
              "status": "completed", "conclusion": "success", "started_at": "2026-12-02T10:05:00Z"},
         ]
         self.assertEqual(ma.summarize_checks(items), {"pass": 2, "fail": 1, "pending": 0, "total": 3})
@@ -411,6 +431,7 @@ class GithubReadTest(unittest.TestCase):
             ("headRefOid", {"number": 7, "state": "OPEN", "author": {"login": author}, "headRefOid": head,
                             "isDraft": False, "mergeable": "MERGEABLE", "baseRefName": "dev", "labels": []}),
             ("user", "me\n"),
+            ("/actions/runs", [{"workflow_runs": []}]),
         ]
         if branch_sha is not None:
             answers.append(("/branches/", {"commit": {"sha": branch_sha}}))
@@ -483,6 +504,51 @@ class GithubReadTest(unittest.TestCase):
             any("--paginate" in call and any("/statuses?per_page=100" in w for w in call) for call in gh.calls),
             gh.calls,
         )
+
+    def suite_answers(self, check_runs, workflow_runs):
+        answers = [a for a in self.pr_answers(check_runs=check_runs) if a[0] != "/actions/runs"]
+        answers.append(("/actions/runs", [{"workflow_runs": workflow_runs}]))
+        return answers
+
+    def test_failed_run_then_two_passing_runs_in_new_suites_passes(self):
+        # PR 19 review: each workflow run is a new check suite, so grouping by suite kept the old failure.
+        runs = [
+            {"name": "check", "app": {"slug": "github-actions"}, "check_suite": {"id": 100}, "id": 1,
+             "status": "completed", "conclusion": "failure", "started_at": "2026-12-02T09:00:00Z"},
+            {"name": "check", "app": {"slug": "github-actions"}, "check_suite": {"id": 200}, "id": 2,
+             "status": "completed", "conclusion": "success", "started_at": "2026-12-02T10:00:00Z"},
+            {"name": "check", "app": {"slug": "github-actions"}, "check_suite": {"id": 300}, "id": 3,
+             "status": "completed", "conclusion": "success", "started_at": "2026-12-02T11:00:00Z"},
+        ]
+        workflow_runs = [
+            {"id": 11, "check_suite_id": 100, "workflow_id": 7},
+            {"id": 12, "check_suite_id": 200, "workflow_id": 7},
+            {"id": 13, "check_suite_id": 300, "workflow_id": 7},
+        ]
+        gh = self.fake(self.suite_answers(runs, workflow_runs))
+        out = self.precheck()
+        self.assertEqual(out["checks_on_head"], {"pass": 1, "fail": 0, "pending": 0, "total": 1, "ran": True})
+        self.assertTrue(out["ok_to_proceed"], out["reasons"])
+        self.assertTrue(
+            any("--paginate" in call and any(f"actions/runs?head_sha={HEAD}" in w for w in call) for call in gh.calls),
+            gh.calls,
+        )
+
+    def test_same_job_name_in_two_workflows_keeps_the_failure(self):
+        runs = [
+            {"name": "test", "app": {"slug": "github-actions"}, "check_suite": {"id": 100}, "id": 1,
+             "status": "completed", "conclusion": "failure", "started_at": "2026-12-02T09:00:00Z"},
+            {"name": "test", "app": {"slug": "github-actions"}, "check_suite": {"id": 200}, "id": 2,
+             "status": "completed", "conclusion": "success", "started_at": "2026-12-02T10:00:00Z"},
+        ]
+        workflow_runs = [
+            {"id": 11, "check_suite_id": 100, "workflow_id": 7},
+            {"id": 12, "check_suite_id": 200, "workflow_id": 8},
+        ]
+        self.fake(self.suite_answers(runs, workflow_runs))
+        out = self.precheck()
+        self.assertEqual(out["checks_on_head"], {"pass": 1, "fail": 1, "pending": 0, "total": 2, "ran": True})
+        self.assertFalse(out["ok_to_proceed"])
 
     def test_imported_instruction_file_is_read_for_the_gate(self):
         answers = self.pr_answers()
@@ -641,6 +707,7 @@ class ReadOnlyTest(unittest.TestCase):
             ["gh", "api", "repos/o/r/branches/release%2F1.0"],
             ["gh", "api", "--paginate", "--slurp", "repos/o/r/commits/abc/check-runs"],
             ["gh", "api", "--paginate", "--slurp", "repos/o/r/commits/abc/statuses?per_page=100"],
+            ["gh", "api", "--paginate", "--slurp", "repos/o/r/actions/runs?head_sha=abc&per_page=100"],
             ["gh", "api", "user", "--jq", ".login"],
         ):
             self.assertIsNone(ma.read_only_refusal(args), args)

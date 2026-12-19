@@ -4,6 +4,7 @@
 import importlib.util
 import io
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -345,6 +346,29 @@ class FlaggedAndMetricsTest(unittest.TestCase):
                 code_md = olm.main(["--repo", "o/one", "--days", "7"])
             self.assertEqual(code_md, 0)
             self.assertIn("| o/one |", buf_md.getvalue())
+
+    def test_days_window_covers_exactly_that_many_calendar_dates(self):
+        real_fetch = olm.fetch_merged_prs
+        self.addCleanup(lambda: setattr(olm, "fetch_merged_prs", real_fetch))
+        calls = []
+
+        def fake_fetch(repo, since_date, until_date=None):
+            calls.append((since_date, until_date))
+            return [], False
+
+        olm.fetch_merged_prs = fake_fetch
+        real_env = os.environ.get("OUTER_LOOP_TODAY")
+        self.addCleanup(
+            lambda: os.environ.__setitem__("OUTER_LOOP_TODAY", real_env)
+            if real_env is not None
+            else os.environ.pop("OUTER_LOOP_TODAY", None)
+        )
+        os.environ["OUTER_LOOP_TODAY"] = "2026-12-15"
+        for days, since in ((7, "2026-12-09"), (1, "2026-12-15")):
+            calls.clear()
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(olm.main(["--repo", "o/one", "--days", str(days), "--json"]), 0)
+            self.assertEqual(calls, [(since, "2026-12-15")])
 
     def test_read_only_guard_and_single_subprocess_door(self):
         source = SCRIPT.read_text(encoding="utf-8")

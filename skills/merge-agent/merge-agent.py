@@ -253,9 +253,10 @@ def latest_runs(items):
 
     A re-run, or a workflow that runs again when the PR body is edited, adds a run with the
     same name on the same commit, and only the newest one judges the commit, as in GitHub's
-    required checks. Check runs are keyed by workflowName (when present) or by
-    (app.slug, check_suite.id) and name so separate check suites sharing a check name stay
-    distinct while re-runs within the same suite deduplicate; an unstarted run counts as the
+    required checks. Each workflow run is a new check suite, so check runs are keyed by
+    workflow_id (resolved from their suite), else workflowName, else (app.slug,
+    check_suite.id), together with the name: runs of one workflow deduplicate across suites,
+    and different workflows sharing a job name stay distinct. An unstarted run counts as the
     newest. Commit statuses with a context keep the newest state per context ordered by
     (updated_at, created_at, id), breaking ties by first-seen (GitHub returns newest-first).
     Unnamed check runs and contextless statuses pass through unchanged.
@@ -287,7 +288,9 @@ def latest_runs(items):
             rest.append(item)
             continue
         workflow = item.get("workflowName")
-        if workflow:
+        if item.get("workflow_id") is not None:
+            key = ("workflow_id", item["workflow_id"], name)
+        elif workflow:
             key = (workflow, None, name)
         else:
             app_slug = (item.get("app") or {}).get("slug") or ""
@@ -588,7 +591,18 @@ def queue(args):
 def checks_on_head(repo, head):
     """Check runs and paginated commit statuses reported for this exact commit."""
     runs = gh_get_pages(f"repos/{repo}/commits/{head}/check-runs?per_page=100", "check `gh auth status`")
-    items = [run_ for page in runs for run_ in page.get("check_runs", [])]
+    workflow_runs = gh_get_pages(f"repos/{repo}/actions/runs?head_sha={head}&per_page=100", "check `gh auth status`")
+    workflow_of_suite = {
+        wf_run.get("check_suite_id"): wf_run.get("workflow_id")
+        for page in workflow_runs
+        for wf_run in page.get("workflow_runs", [])
+        if wf_run.get("check_suite_id") is not None
+    }
+    items = []
+    for page in runs:
+        for run_ in page.get("check_runs", []):
+            workflow_id = workflow_of_suite.get((run_.get("check_suite") or {}).get("id"))
+            items.append({**run_, "workflow_id": workflow_id} if workflow_id is not None else run_)
     statuses = gh_get_pages(f"repos/{repo}/commits/{head}/statuses?per_page=100", "check `gh auth status`")
     items.extend(
         {
@@ -606,7 +620,10 @@ def checks_on_head(repo, head):
 
 
 def default_branch_ci(repo, branch):
-    """Check runs and commit statuses on the tip of the remote default branch, or None if unavailable."""
+    """Check runs and commit statuses on the tip of the remote default branch.
+
+    Returns None only when GitHub answers 404 for the branch. Any other API error raises Failure.
+    """
     ref = urllib.parse.quote(branch, safe="")
     data = gh_get(f"repos/{repo}/branches/{ref}", "check `gh auth status` and access to the repo", missing_ok=True)
     sha = (data.get("commit") or {}).get("sha") if isinstance(data, dict) else None

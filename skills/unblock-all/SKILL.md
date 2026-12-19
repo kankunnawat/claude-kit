@@ -237,9 +237,13 @@ As soon as the user answers:
 
 - Log each decision in the session's progress record: time, thread, question,
   answer, who decided.
-- The done test: the thread is not running, has no pending request, owns
-  no open PR, has not moved for 2 hours, and its last message asks nothing
-  and names no next step for anyone. The 2-hour wait holds only for a
+- The done test: the thread is not running, has no pending request, has
+  not moved for 2 hours, its last message asks nothing, and it has no
+  work of its own left. An open PR alone does not keep a thread open
+  (owner, 2026-12-19). A thread still has work while it waits on a code
+  review or a review fix, watches or babysits a PR, or waits on the merge
+  agent to land its PR. Otherwise it settles with its PR still open, and
+  step 1 lists that PR as ownerless. The 2-hour wait holds only for a
   thread the owner started; a thread an agent started skips it once its
   final report is recorded (owner, 2026-12-06). A finished worker or
   fix-round thread that a lead launched passes even while its PR is

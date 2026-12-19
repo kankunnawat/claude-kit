@@ -664,8 +664,8 @@ class GithubReadTest(unittest.TestCase):
         })
 
     def test_default_branch_ci_counts_only_trunk_ci_runs(self):
-        # AlphaOS dev 1c1a895: push CI passed, while Dependabot (event "dynamic") and a
-        # comment-triggered rerun (event "issue_comment") failed on the same tip.
+        # A real trunk tip: push CI passed, while a Dependabot update (event "dynamic") and a
+        # comment-triggered rerun (event "issue_comment") failed on the same commit.
         runs = [
             {"name": "dev push checks", "app": {"slug": "github-actions"}, "check_suite": {"id": 1}, "id": 1,
              "status": "completed", "conclusion": "success", "started_at": "2026-12-17T09:00:00Z"},

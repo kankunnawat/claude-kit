@@ -194,16 +194,15 @@ met>. <one line per finding or none>. Flag <agree | disagree>. Report
 
 ## Reviewer (round 2+, delta)
 
-Use this brief for every fix-round re-review and for conditional-approval
+Use this brief for fix-round re-reviews and for conditional-approval
 verification. Always start a fresh session that did not write the original
 change or the fix commits.
 
-The repo's gate guide wins over this brief. **Full-range variant:** where the
-gate requires a full-diff review at every head, replace both
-`<prev_reviewed_head> .. <new_head>` ranges below with `<base> .. <new_head>`,
-keep the open findings list, and drop the scope guard's last line, so the
-reviewer audits every hunk. A delta-only verdict never stands in for that
-review.
+The repo's gate guide wins over this brief. Where the gate requires a
+full-diff review at every head, do not use this brief: use
+`Reviewer (one-shot, fresh)` over `<trunk> .. <new_head>` and append the open
+findings or conditions for it to verify (lead step 5). A delta verdict never
+stands in for that review.
 
 ```
 You are a one-shot fresh delta reviewer. You did not write the original

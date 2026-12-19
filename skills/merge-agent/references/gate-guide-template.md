@@ -34,7 +34,7 @@ A reviewer or the merge agent who disagrees with the tier raises it, never lower
 - The reviewer gets the diff range and the head commit, not the author's conclusions.
 - Report a recurring pattern once with representative locations instead of flagging every instance.
 - Focus on real bugs, regressions, security holes and broken invariants; skip cosmetic nits and pre-existing issues on untouched lines.
-- On round 2+, review only the delta (`<prev reviewed SHA>..<new head SHA>`) against round 1's open findings and verify the fix commits add no new risk or scope; do not reopen closed findings or hunt nits in untouched hunks.
+- On round 2+, unless the tier row asks for a fresh review of the full diff, review only the delta (`<prev reviewed SHA>..<new head SHA>`) against round 1's open findings and verify the fix commits add no new risk or scope; do not reopen closed findings or hunt nits in untouched hunks.
 - The review passes with 0 blocker and 0 important findings left open.
 - A minor finding is fixed or listed under "Known gaps" in the PR body.
 - The review names the commit it read.

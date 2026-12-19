@@ -56,10 +56,10 @@ class RosterParsingTest(unittest.TestCase):
 
 | Area | Repo | Mode | Provider | Manual | Lead thread | State |
 |---|---|---|---|---|---|---|
-| hausback | duopreneur/hausback-core | batch | default | areas/hausback.md | t1 | active (before that hold since 2026-11-20) |
-| alphaos | duopreneur/AlphaOS | watch | default | none | t2 | hold since 2026-12-14 (before that active) |
-| discovery | duopreneur/agentic-discovery | watch | default | areas/d.md | t3 | active |
-| suite | duopreneur/hausback-suite (~/Personal/development/hausback-suite) | watch | default | none | none | active, watch only |
+| core | acme/core | batch | default | areas/core.md | t1 | active (before that hold since 2026-11-20) |
+| app | acme/app | watch | default | none | t2 | hold since 2026-12-14 (before that active) |
+| discovery | acme/discovery | watch | default | areas/d.md | t3 | active |
+| suite | acme/suite (~/code/suite) | watch | default | none | none | active, watch only |
 | workflow | org/tools (~/.config/tools) and org/claude-kit (~/.claude-kit) | watch | default | areas/w.md | t4 | active |
 | paused-area | org/paused-repo | watch | default | none | none | on hold since 2026-12-10 |
 
@@ -75,9 +75,9 @@ class RosterParsingTest(unittest.TestCase):
         self.assertEqual(
             repos,
             [
-                "duopreneur/hausback-core",
-                "duopreneur/agentic-discovery",
-                "duopreneur/hausback-suite",
+                "acme/core",
+                "acme/discovery",
+                "acme/suite",
                 "org/tools",
                 "org/claude-kit",
             ],
@@ -213,24 +213,24 @@ class FlaggedAndMetricsTest(unittest.TestCase):
         self.assertTrue(olm.is_flagged_or_held(make_pr(labels=["review:flagged"])))
         self.assertTrue(olm.is_flagged_or_held(make_pr(labels=["merge-lane:flagged"])))
         self.assertTrue(olm.is_flagged_or_held(make_pr(labels=["on-hold"])))
-        self.assertTrue(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "merge #42"}]), repo="duopreneur/AlphaOS"))
-        self.assertTrue(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "merge AlphaOS#42"}]), repo="duopreneur/AlphaOS"))
-        self.assertTrue(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "merge duopreneur/AlphaOS#42"}]), repo="duopreneur/AlphaOS"))
-        self.assertTrue(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "Approve merge #42"}]), repo="duopreneur/AlphaOS"))
+        self.assertTrue(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "merge #42"}]), repo="acme/app"))
+        self.assertTrue(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "merge app#42"}]), repo="acme/app"))
+        self.assertTrue(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "merge acme/app#42"}]), repo="acme/app"))
+        self.assertTrue(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "Approve merge #42"}]), repo="acme/app"))
         # Unrelated PR numbers and other repos must NOT match.
-        self.assertFalse(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "merge #99"}]), repo="duopreneur/AlphaOS"))
-        self.assertFalse(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "merge OtherRepo#42"}]), repo="duopreneur/AlphaOS"))
-        self.assertFalse(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "merge other/AlphaOS#42"}]), repo="duopreneur/AlphaOS"))
-        self.assertFalse(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "Approve merge #99"}]), repo="duopreneur/AlphaOS"))
-        self.assertFalse(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "#99 was approved by the owner"}]), repo="duopreneur/AlphaOS"))
-        self.assertFalse(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "OtherRepo#42 was approved by the owner"}]), repo="duopreneur/AlphaOS"))
-        self.assertTrue(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "#42 was approved by the owner"}]), repo="duopreneur/AlphaOS"))
-        self.assertTrue(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "Approved by the owner"}]), repo="duopreneur/AlphaOS"))
+        self.assertFalse(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "merge #99"}]), repo="acme/app"))
+        self.assertFalse(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "merge OtherRepo#42"}]), repo="acme/app"))
+        self.assertFalse(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "merge other/app#42"}]), repo="acme/app"))
+        self.assertFalse(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "Approve merge #99"}]), repo="acme/app"))
+        self.assertFalse(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "#99 was approved by the owner"}]), repo="acme/app"))
+        self.assertFalse(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "OtherRepo#42 was approved by the owner"}]), repo="acme/app"))
+        self.assertTrue(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "#42 was approved by the owner"}]), repo="acme/app"))
+        self.assertTrue(olm.is_flagged_or_held(make_pr(number=42, comments=[{"body": "Approved by the owner"}]), repo="acme/app"))
         self.assertFalse(olm.is_flagged_or_held(make_pr(
             number=42,
             labels=["agent:gemini"],
             comments=[{"body": "GATE-REVIEW: PASS at aaa, 0 blocker, 0 important"}],
-        ), repo="duopreneur/AlphaOS"))
+        ), repo="acme/app"))
 
     def test_percentile_math(self):
         self.assertIsNone(olm.percentile([], 50))

@@ -28,7 +28,7 @@ This file keeps only the merge agent's own job.
 Never `cd` into the skill directory first: without `--repo`, the script reads the repo of the working directory.
 It prints JSON. On failure it prints `error` and `next`; do what `next` says.
 
-- `doctor [--repo owner/name]`: the default branch, `default_branch_ci` (check counts on the tip of the remote default branch, or `null` when that branch is not found), the gate guide (file, heading, line, files it points to), `held_patterns` (the paths the guide holds, from its hold lines and the named lists it points at), `hand_over` (lines that hand merging to a repo skill), a `review_rules_hint`, the verification skill, the guardrails lines that name this repo, and whether the merge guard exists.
+- `doctor [--repo owner/name]`: the default branch, `default_branch_ci` (trunk CI counts on the tip of the remote default branch, with `failing` naming each failing check, or `null` when that branch is not found; only Actions runs started by a push or the merge queue count, plus other apps' checks and commit statuses, so Dependabot updates and comment-triggered reruns do not turn trunk red), the gate guide (file, heading, line, files it points to), `held_patterns` (the paths the guide holds, from its hold lines and the named lists it points at), `hand_over` (lines that hand merging to a repo skill), a `review_rules_hint`, the verification skill, the guardrails lines that name this repo, and whether the merge guard exists.
 - `queue [--repo]`: `default_branch_ci` plus your open PRs, oldest first, with full head SHA, base, draft state, labels, checks on the head, `held_files` and `hold_reasons`.
 - `precheck <pr> [--repo] [--reviewed-head <full SHA>] [--approved-author LOGIN]`: state, author, head, base, checks on that exact head, held files, labels, and `ok_to_proceed` with its `reasons` and `warnings`.
 
@@ -52,7 +52,7 @@ You type every write yourself, so the merge guard judges it.
    Queue: <n> of your PRs open. <k> ready to review, <m> held (<reason>)
    ```
 
-   - `default_branch_ci` shows `fail > 0`: report red trunk (`<branch>` at `<short SHA>`) and stop before churning PRs. Do not work the queue until trunk is green or the owner directs a trunk-repair PR.
+   - `default_branch_ci` shows `fail > 0`: report red trunk (`<branch>` at `<short SHA>`, with the `failing` check names) and stop before churning PRs. Do not work the queue until trunk is green or the owner directs a trunk-repair PR.
 
    - `guardrails_name_repo` false or `"unknown"`, or `guard_present` false: the agent does not merge here. Every PR stops at merge-ready.
    - `guardrails_name_repo` true is a hint. Open the guardrails file at each line number in `guardrails_lines` and read the whole rule around it, with every limit it lists.

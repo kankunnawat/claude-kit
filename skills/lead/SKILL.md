@@ -73,7 +73,8 @@ A lead whose area is put on hold gives status only: no launches, no asks.
    the `PR Steward` brief). Before refreshing open PRs onto trunk or
    running fix rounds for CI failures, check remote default-branch CI
    health (`../merge-agent/merge-agent.py doctor` or `queue`'s
-   `default_branch_ci`, or read-only checks on the trunk tip). If trunk
+   `default_branch_ci`, or read-only checks of the push-triggered CI on
+   the trunk tip). If trunk
    is red, pause branch refreshes across open PRs and start one
    trunk-repair worker instead of N workers hitting the same breakage. An order the
    owner types in this thread is started all the same; hold and the
@@ -128,14 +129,21 @@ A lead whose area is put on hold gives status only: no launches, no asks.
    fresh one-shot reviewer per review and per head, and at least one per
    head whatever the tier says. No reviewer wrote the change. Round 1 uses
    `Reviewer (one-shot, fresh)`; fix-round re-reviews (round 2+) use
-   `Reviewer (round 2+, delta)` (still a fresh session).
+   `Reviewer (round 2+, delta)` (still a fresh session). The repo's gate
+   guide wins over this skill on every point. Where the gate requires a
+   full-diff review at every head, a round 2+ reviewer reads the full
+   `<base>..<new_head>` range with the open findings attached, as the
+   delta brief's full-range variant says, and a delta-only verdict never
+   counts as that review.
 6. **Fix.** Before launching fix rounds for CI failures or refreshing
    branches onto trunk, verify remote default-branch CI health; if trunk
    is red, pause branch refreshes across open PRs and start one
    trunk-repair worker instead of N workers hitting the same breakage.
    Run at most two fix rounds, each in a fresh context and each
    re-reviewed with a fresh `Reviewer (round 2+, delta)` session over
-   `<prev_reviewed_head>..<new_head>`. A third needs the owner's go.
+   `<prev_reviewed_head>..<new_head>`, or over `<base>..<new_head>` where
+   the repo's gate requires a full-diff review at every head (step 5).
+   A third needs the owner's go.
    When asking for it, recommend no: the PR stays a draft at BLOCK with
    its open findings listed, and the owner decides whether it is worth
    another round of reviews.
@@ -143,7 +151,8 @@ A lead whose area is put on hold gives status only: no launches, no asks.
    **Approve with conditions.** When the owner records conditional
    approval at head `H0` with explicit concrete conditions, run one fix
    round that addresses only those conditions, then run a fresh delta
-   reviewer (`Reviewer (round 2+, delta)`) over `H0..H1` to verify every
+   reviewer (`Reviewer (round 2+, delta)`) over `H0..H1`, or over
+   `<base>..H1` where the repo's gate requires a full-diff review, to verify every
    condition is met and the fix commits add no new risk or scope.
    Approve with conditions obeys every merge guard, held-path restriction
    (`CLAUDE.md`, `AGENTS.md`, `.claude/`, `.agents/`, `.github/`, and any

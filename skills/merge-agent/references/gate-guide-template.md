@@ -61,6 +61,7 @@ Proof from an older commit is reported as carried over, with that commit.
 - A passing verdict at `<reviewed SHA>` carries across a merge of `[default branch]` into the PR branch only when `[repo gate carry tool]` verifies all of:
   - every PR-changed file is byte-identical to its state at `<reviewed SHA>`;
   - the branch has a single merge-base with `[default branch]` and no extra non-merge commits since `<reviewed SHA>`;
+  - the new head's tree equals the tree of a clean `git merge-tree --write-tree <reviewed SHA> <base tip>`, so a conflict resolved by keeping the PR's side (which reverts the base's change) never carries;
   - CI is green on the new head commit.
 - Never carry a verdict by hand or by `git patch-id` alone. If the tool fails or any PR file changed, run a fresh review.
 

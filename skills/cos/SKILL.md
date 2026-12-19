@@ -349,7 +349,8 @@ the owner-yes rule below):
 2. a 1-line rule update in that repo's `CLAUDE.md` / `AGENTS.md`, or
 3. a cheap deterministic gate.
 
-Output at most three proposals. Each has the evidence (record lines), the
+Output at most three proposals, the costliest defects first; list the rest
+by PR number so the next retro routes them. Each has the evidence (record lines), the
 exact change (file and text), and what it saves. The owner answers yes or
 no to each. Apply a yes the same evening and log it. Never raise a declined
 proposal again; keep the declined list in the file the proposal targeted,

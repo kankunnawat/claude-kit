@@ -29,6 +29,9 @@ HELD_BASENAMES = ("claude*.md", "agents*.md")
 READ_ONLY_GH = {("repo", "view"), ("pr", "list"), ("pr", "view")}
 GH_API_FLAGS = {"--paginate", "--slurp", "--jq"}
 
+# Workflow-run events that are the trunk's own CI: a push to the branch and the merge queue.
+TRUNK_CI_EVENTS = {"push", "merge_group"}
+
 # Prefix match on purpose: "Review" also finds "Reviewers", "Merge" finds "Merge lane".
 GATE_HEADING = re.compile(r"\b(pr gate|close-out|integration and close-out|review|merge)", re.IGNORECASE)
 HEADING = re.compile(r"^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$")
@@ -304,27 +307,38 @@ def latest_runs(items):
     return [item for _, item in newest_runs.values()] + [item for _, item in newest_statuses.values()] + rest
 
 
+def check_outcome(item):
+    """pass, fail or pending for one check run or commit status."""
+    if "state" in item and "status" not in item:
+        state = (item.get("state") or "").upper()
+        return "pass" if state == "SUCCESS" else "fail" if state in CHECK_FAIL else "pending"
+    status = (item.get("status") or "").upper()
+    conclusion = (item.get("conclusion") or "").upper()
+    if status != "COMPLETED" or not conclusion:
+        return "pending"
+    if conclusion in CHECK_PASS:
+        return "pass"
+    if conclusion in CHECK_FAIL:
+        return "fail"
+    return "pending"
+
+
 def summarize_checks(items):
     """Count pass, fail and pending over the newest check runs and the commit statuses."""
     counts = {"pass": 0, "fail": 0, "pending": 0}
     for item in latest_runs(items):
-        if "state" in item and "status" not in item:
-            state = (item.get("state") or "").upper()
-            outcome = "pass" if state == "SUCCESS" else "fail" if state in CHECK_FAIL else "pending"
-        else:
-            status = (item.get("status") or "").upper()
-            conclusion = (item.get("conclusion") or "").upper()
-            if status != "COMPLETED" or not conclusion:
-                outcome = "pending"
-            elif conclusion in CHECK_PASS:
-                outcome = "pass"
-            elif conclusion in CHECK_FAIL:
-                outcome = "fail"
-            else:
-                outcome = "pending"
-        counts[outcome] += 1
+        counts[check_outcome(item)] += 1
     counts["total"] = counts["pass"] + counts["fail"] + counts["pending"]
     return counts
+
+
+def failing_checks(items):
+    """Sorted names of the newest check runs and commit statuses that fail."""
+    return sorted(
+        item.get("name") or item.get("context") or "(unnamed)"
+        for item in latest_runs(items)
+        if check_outcome(item) == "fail"
+    )
 
 
 def proceed_reasons(facts):
@@ -588,12 +602,16 @@ def queue(args):
     }
 
 
-def checks_on_head(repo, head):
-    """Check runs and paginated commit statuses reported for this exact commit."""
+def check_items(repo, head, events=None):
+    """Check runs and paginated commit statuses reported for this exact commit.
+
+    With events, a GitHub Actions check run counts only when its workflow run was started by
+    one of those events. Check runs from other apps and commit statuses always count.
+    """
     runs = gh_get_pages(f"repos/{repo}/commits/{head}/check-runs?per_page=100", "check `gh auth status`")
     workflow_runs = gh_get_pages(f"repos/{repo}/actions/runs?head_sha={head}&per_page=100", "check `gh auth status`")
-    workflow_of_suite = {
-        wf_run.get("check_suite_id"): wf_run.get("workflow_id")
+    run_of_suite = {
+        wf_run.get("check_suite_id"): wf_run
         for page in workflow_runs
         for wf_run in page.get("workflow_runs", [])
         if wf_run.get("check_suite_id") is not None
@@ -601,8 +619,11 @@ def checks_on_head(repo, head):
     items = []
     for page in runs:
         for run_ in page.get("check_runs", []):
-            workflow_id = workflow_of_suite.get((run_.get("check_suite") or {}).get("id"))
-            items.append({**run_, "workflow_id": workflow_id} if workflow_id is not None else run_)
+            wf_run = run_of_suite.get((run_.get("check_suite") or {}).get("id"))
+            if wf_run is None:
+                items.append(run_)
+            elif events is None or wf_run.get("event") in events:
+                items.append({**run_, "workflow_id": wf_run.get("workflow_id")})
     statuses = gh_get_pages(f"repos/{repo}/commits/{head}/statuses?per_page=100", "check `gh auth status`")
     items.extend(
         {
@@ -614,14 +635,25 @@ def checks_on_head(repo, head):
         }
         for entry in statuses
     )
+    return items
+
+
+def count_checks(items):
     counts = summarize_checks(items)
     counts["ran"] = counts["total"] > 0
     return counts
 
 
-def default_branch_ci(repo, branch):
-    """Check runs and commit statuses on the tip of the remote default branch.
+def checks_on_head(repo, head):
+    """Counts over every check run and commit status on this commit, whatever started it."""
+    return count_checks(check_items(repo, head))
 
+
+def default_branch_ci(repo, branch):
+    """Trunk CI on the tip of the remote default branch, with the names of failing checks.
+
+    Only Actions runs started by TRUNK_CI_EVENTS count, so Dependabot updates, comment-triggered
+    reruns, dispatches and deploy monitors on the tip do not turn trunk red.
     Returns None only when GitHub answers 404 for the branch. Any other API error raises Failure.
     """
     ref = urllib.parse.quote(branch, safe="")
@@ -629,7 +661,8 @@ def default_branch_ci(repo, branch):
     sha = (data.get("commit") or {}).get("sha") if isinstance(data, dict) else None
     if not sha:
         return None
-    return {"branch": branch, "sha": sha, **checks_on_head(repo, sha)}
+    items = check_items(repo, sha, events=TRUNK_CI_EVENTS)
+    return {"branch": branch, "sha": sha, **count_checks(items), "failing": failing_checks(items)}
 
 
 def precheck(args):

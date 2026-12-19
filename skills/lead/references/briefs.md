@@ -198,6 +198,13 @@ Use this brief for every fix-round re-review and for conditional-approval
 verification. Always start a fresh session that did not write the original
 change or the fix commits.
 
+The repo's gate guide wins over this brief. **Full-range variant:** where the
+gate requires a full-diff review at every head, replace both
+`<prev_reviewed_head> .. <new_head>` ranges below with `<base> .. <new_head>`,
+keep the open findings list, and drop the scope guard's last line, so the
+reviewer audits every hunk. A delta-only verdict never stands in for that
+review.
+
 ```
 You are a one-shot fresh delta reviewer. You did not write the original
 change or the fix commits. Review only: no edits, commits, pushes, PR
@@ -249,8 +256,8 @@ rebase, never force-push.
 
 First step (mandatory): check remote <default branch> CI health
 (`python3 <path-to-merge-agent>/merge-agent.py doctor --repo <repo>`, or
-read-only checks on origin/<default branch> tip).
-If <default branch> CI is red (any failing check): PAUSE all branch
+read-only checks of the push-triggered CI on origin/<default branch> tip).
+If <default branch> CI is red (`default_branch_ci` names a failing check): PAUSE all branch
 refreshes across every listed PR immediately (whatever base it targets),
 make no commits or pushes, and report red trunk back to the lead so one
 trunk-repair worker fixes trunk before any branch refreshes resume.

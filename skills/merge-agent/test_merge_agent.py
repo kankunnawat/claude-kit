@@ -643,6 +643,7 @@ class GithubReadTest(unittest.TestCase):
             "pending": 0,
             "total": 2,
             "ran": True,
+            "failing": [],
         })
 
     def test_default_branch_ci_failing(self):
@@ -659,7 +660,45 @@ class GithubReadTest(unittest.TestCase):
             "pending": 0,
             "total": 2,
             "ran": True,
+            "failing": ["ci"],
         })
+
+    def test_default_branch_ci_counts_only_trunk_ci_runs(self):
+        # AlphaOS dev 1c1a895: push CI passed, while Dependabot (event "dynamic") and a
+        # comment-triggered rerun (event "issue_comment") failed on the same tip.
+        runs = [
+            {"name": "dev push checks", "app": {"slug": "github-actions"}, "check_suite": {"id": 1}, "id": 1,
+             "status": "completed", "conclusion": "success", "started_at": "2026-12-17T09:00:00Z"},
+            {"name": "queue checks", "app": {"slug": "github-actions"}, "check_suite": {"id": 2}, "id": 2,
+             "status": "completed", "conclusion": "failure", "started_at": "2026-12-17T09:00:00Z"},
+            {"name": "Dependabot", "app": {"slug": "github-actions"}, "check_suite": {"id": 3}, "id": 3,
+             "status": "completed", "conclusion": "failure", "started_at": "2026-12-17T09:05:00Z"},
+            {"name": "re-run mobile evidence", "app": {"slug": "github-actions"}, "check_suite": {"id": 4}, "id": 4,
+             "status": "completed", "conclusion": "failure", "started_at": "2026-12-17T10:00:00Z"},
+            {"name": "external", "app": {"slug": "other-ci"}, "check_suite": {"id": 9}, "id": 9,
+             "status": "completed", "conclusion": "failure", "started_at": "2026-12-17T09:00:00Z"},
+        ]
+        workflow_runs = [
+            {"id": 11, "check_suite_id": 1, "workflow_id": 7, "event": "push"},
+            {"id": 12, "check_suite_id": 2, "workflow_id": 8, "event": "merge_group"},
+            {"id": 13, "check_suite_id": 3, "workflow_id": 9, "event": "dynamic"},
+            {"id": 14, "check_suite_id": 4, "workflow_id": 10, "event": "issue_comment"},
+        ]
+        answers = self.suite_answers(runs, workflow_runs)
+        answers.insert(4, ("/statuses", [[{"context": "ci/legacy", "state": "failure", "id": 5}]]))
+        self.fake(answers)
+        ci = ma.default_branch_ci("o/r", "dev")
+        self.assertEqual(ci["failing"], ["ci/legacy", "external", "queue checks"])
+        self.assertEqual((ci["pass"], ci["fail"], ci["total"]), (1, 3, 4))
+
+    def test_pr_head_still_counts_every_trigger(self):
+        runs = [
+            {"name": "re-run mobile evidence", "app": {"slug": "github-actions"}, "check_suite": {"id": 4}, "id": 4,
+             "status": "completed", "conclusion": "failure", "started_at": "2026-12-17T10:00:00Z"},
+        ]
+        workflow_runs = [{"id": 14, "check_suite_id": 4, "workflow_id": 10, "event": "issue_comment"}]
+        self.fake(self.suite_answers(runs, workflow_runs))
+        self.assertEqual(self.precheck()["checks_on_head"]["fail"], 1)
 
     def test_default_branch_ci_no_checks(self):
         self.fake(self.pr_answers(check_runs=[]))
@@ -672,6 +711,7 @@ class GithubReadTest(unittest.TestCase):
             "pending": 0,
             "total": 0,
             "ran": False,
+            "failing": [],
         })
 
     def test_default_branch_ci_missing_branch_returns_none(self):
@@ -691,6 +731,7 @@ class GithubReadTest(unittest.TestCase):
             "pending": 0,
             "total": 1,
             "ran": True,
+            "failing": [],
         }
         self.assertEqual(doc["default_branch_ci"], expected)
         self.assertEqual(q["default_branch_ci"], expected)

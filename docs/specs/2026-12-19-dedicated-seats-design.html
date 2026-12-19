@@ -132,16 +132,16 @@
 
 <header>
   <div class="chips"><span>claude-kit</span><span>agent setup</span><span class="ask">Needs your approval</span></div>
-  <h1>Approve: each area's lead and merge agent ask you themselves, and you answer in their thread</h1>
-  <p class="lede">A seat asks with the question tool, the notifier on that Mac sends you a Telegram message within about a minute, and no answer is relayed through the chief of staff.</p>
+  <h1>Approve: each area's lead and merge agent keep a fixed thread, ask you their decisions there, and you answer there</h1>
+  <p class="lede">A seat asks with the question tool, the notifier on that Mac sends you a Telegram message, and no answer is relayed through the chief of staff. Merge approvals stay exactly as they are.</p>
 </header>
 
 <section class="panels">
   <article class="panel today">
     <div class="kicker">1 &middot; Today</div>
-    <h2>An ask waits for a report, then crosses Macs</h2>
+    <h2>An ask goes through the chief of staff and crosses Macs</h2>
     <div class="pic">
-    <svg viewBox="0 0 480 270" role="img" aria-label="Today: the lead types its ask, the chief of staff reads it twice a day, asks Kan, and relays the answer back across Macs. The notifier cannot see a typed ask.">
+    <svg viewBox="0 0 480 270" role="img" aria-label="Today: the lead reports its ask to the chief of staff, which asks Kan at a report and relays the answer back across Macs. The notifier reads 10 of 22 threads.">
       <rect class="node" x="8" y="20" width="150" height="56" rx="12"/>
       <text x="83" y="44" text-anchor="middle">Hausback lead</text>
       <text class="muted" x="83" y="63" text-anchor="middle">on BX</text>
@@ -152,19 +152,19 @@
       <text x="240" y="134" text-anchor="middle">Chief of staff</text>
       <text class="muted" x="240" y="153" text-anchor="middle">on the MacBook</text>
       <path class="edge-bad" d="M120,76 V128 H161" marker-end="url(#ah-bad)"/>
-      <text class="bad halo" x="128" y="99">typed ask, read 08:00 and 23:30</text>
+      <text class="bad halo" x="128" y="99">ask reported, held for a report</text>
       <path class="edge" d="M315,138 H420 V80" marker-end="url(#ah)"/>
       <text class="muted" x="324" y="186">asks at the report</text>
       <path class="edge-bad" d="M165,152 H50 V80" marker-end="url(#ah-bad)"/>
       <text class="bad halo" x="14" y="186">answer relayed</text>
       <rect class="node-bad" x="8" y="204" width="200" height="56" rx="12"/>
       <text x="108" y="228" text-anchor="middle">Notifier</text>
-      <text class="bad" x="108" y="247" text-anchor="middle">cannot see a typed ask</text>
+      <text class="bad" x="108" y="247" text-anchor="middle">reads 10 of 22 threads</text>
     </svg>
     </div>
     <div class="words">
-      <p>The lead skill tells a lead to write its ask as text. The chief of staff reads it at its two reports, so an ask from 09:00 can wait until 23:30. The same layout made two answers wait 29 hours in November.</p>
-      <p class="small">The notifier does work for what it can see: 40 waits in three days, 40 Telegram messages. It reads 10 of the 22 open threads on BX.</p>
+      <p>A lead reports its ask to the chief of staff, which asks you at once only when you wrote there in the last 15 minutes. Otherwise it waits for 08:00 or 23:30. The same layout made two answers wait 29 hours in November.</p>
+      <p class="small">The notifier sent a message for every wait it saw: 40 in three days, 29 of them tool approvals from workers. It reads 10 of the 22 open threads on BX.</p>
     </div>
   </article>
 
@@ -186,7 +186,7 @@
       <path class="edge-new" d="M40,76 V200" marker-end="url(#ah-new)"/>
       <text class="good halo" x="14" y="186">question tool</text>
       <path class="edge-new" d="M208,232 H420 V80" marker-end="url(#ah-new)"/>
-      <text class="good halo" x="222" y="224">Telegram, about 1 minute</text>
+      <text class="good halo" x="222" y="224">Telegram message</text>
       <path class="edge-new" d="M322,48 H162" marker-end="url(#ah-new)"/>
       <text class="good halo" x="240" y="40" text-anchor="middle">answers there</text>
       <rect class="node-new" x="8" y="204" width="200" height="56" rx="12"/>
@@ -195,8 +195,8 @@
     </svg>
     </div>
     <div class="words">
-      <p>Your click or typed word in the seat's thread is direct, so the approval rules are met as they are. The thread, its notifier and your answer are on one Mac.</p>
-      <p class="small">A seat is one role in one area with a fixed title, such as <code>hausback lead</code> and <code>hausback merge</code>. An idle seat stays; it has no timer, so it uses no machine time.</p>
+      <p>The thread, its notifier and your answer are on one Mac. Merge approvals do not move: the same question, the same typed word, the same place as today.</p>
+      <p class="small">A seat is one role in one area with a fixed title, such as <code>hausback lead</code> and <code>hausback merge</code>. An idle seat stays; a watch lead has no timer, so it uses no machine time.</p>
     </div>
   </article>
 
@@ -204,23 +204,23 @@
     <div class="kicker">3 &middot; How it runs</div>
     <h2>One ask, start to finish</h2>
     <ol class="steps">
-      <li><span class="n">1</span>A seat needs you and ends its turn with one question, the recommended option first.</li>
-      <li><span class="n">2</span>The notifier on that Mac sees the question within 60 seconds and sends a Telegram message with the thread.</li>
+      <li><span class="n">1</span>A seat needs a decision and ends its turn with one question, the recommended option first.</li>
+      <li><span class="n">2</span>The notifier on that Mac sees the question and sends a Telegram message that names the thread.</li>
       <li><span class="n">3</span>You open the thread in T3 on your phone and answer.</li>
-      <li><span class="n">4</span>The seat acts on your answer. Nothing is relayed.</li>
-      <li><span class="n">5</span>At 08:00 and 23:30 the chief of staff still lists what is open, as a view.</li>
+      <li><span class="n">4</span>The seat acts on your answer, then reads the reports that waited. Nothing is relayed.</li>
+      <li><span class="n">5</span>At 08:00 and 23:30 the chief of staff lists what is open and links each thread. It does not ask it again.</li>
     </ol>
-    <p class="small">At night and in quiet hours a seat sends no question. The ask waits for the morning report, as today.</p>
+    <p class="small">A worker's report never goes into a thread that waits on a question, because T3 would take it as your answer. Night mode is unchanged: no question, the ask waits for the morning.</p>
   </article>
 
   <article class="panel reach">
     <div class="kicker">4 &middot; Where it goes</div>
-    <h2>Four skills, one script, one roster table</h2>
+    <h2>Five skills, one script, one roster table</h2>
     <div class="map" role="img" aria-label="What the change touches and what stays">
-      <div class="kind"><b>Skills<span>4 changed</span></b><div class="blocks"><span class="blk hit">lead: asks with the question tool, stays when idle</span><span class="blk hit">merge agent: one standing thread per area</span><span class="blk hit">chief of staff: no relay of asks</span><span class="blk hit">owner contract: seats ask the owner</span></div></div>
-      <div class="kind"><b>Notifier<span>1 script</span></b><div class="blocks"><span class="blk hit">t3-wait-watch.sh</span><span class="blk new">watch list of projects, per Mac</span><span class="blk new">message when it cannot read a project for 15 minutes</span><span class="blk new">installed on the MacBook</span></div></div>
-      <div class="kind"><b>Roster<span>1 table</span></b><div class="blocks"><span class="blk new">Seats table</span><span class="blk gone">Lead thread column</span><span class="blk gone">"idle lead: stand it down?" ask</span></div></div>
-      <div class="kind"><b>Unchanged<span>6</span></b><div class="blocks"><span class="blk same">who may merge, release or deploy</span><span class="blk same">three open asks per area</span><span class="blk same">three active areas</span><span class="blk same">two reports a day</span><span class="blk same">the launchd job itself</span><span class="blk same">Bitazza projects stay unread</span></div></div>
+      <div class="kind"><b>Skills<span>5 changed</span></b><div class="blocks"><span class="blk hit">lead: stays when idle, asks decisions with the question tool</span><span class="blk hit">merge agent: one thread per area, not settled</span><span class="blk hit">chief of staff: lists and links, no relay</span><span class="blk hit">unblock-all and owner contract: reports check for an open question</span><span class="blk hit">finish: never settles a seat</span></div></div>
+      <div class="kind"><b>Notifier<span>1 script</span></b><div class="blocks"><span class="blk hit">t3-wait-watch.sh</span><span class="blk new">watch list of projects, per Mac</span><span class="blk new">message when it cannot read a project for 15 minutes</span><span class="blk new">questions listed before tool approvals</span><span class="blk new">installed on the MacBook</span></div></div>
+      <div class="kind"><b>Roster<span>1 table</span></b><div class="blocks"><span class="blk new">Seats table for merge seats</span><span class="blk same">Lead thread column</span><span class="blk gone">"idle lead: stand it down?" ask</span><span class="blk gone">typed "start the merge agent" ask</span></div></div>
+      <div class="kind"><b>Unchanged<span>7</span></b><div class="blocks"><span class="blk same">who may merge, release or deploy</span><span class="blk same">how a merge is approved</span><span class="blk same">three open asks per area</span><span class="blk same">three active areas</span><span class="blk same">night mode and hold</span><span class="blk same">the launchd job itself</span><span class="blk same">Bitazza projects stay unread</span></div></div>
       <div class="legend"><span>+ new</span><span>~ changed</span><span>&minus; removed</span><span>= unchanged</span></div>
     </div>
   </article>
@@ -228,33 +228,36 @@
 
 <section class="card">
   <h2>Risk &rarr; answer</h2>
-  <div class="risk-row"><div>More Telegram messages</div><div>Three open asks per area still cap it, and night mode still holds questions.</div></div>
-  <div class="risk-row"><div>A session types its ask as text anyway</div><div>The morning and evening pass still reads last messages, as today.</div></div>
-  <div class="risk-row"><div>A seat's thread fills up</div><div>The existing handoff moves the role to a new thread. The title and the roster row stay.</div></div>
-  <div class="risk-row"><div>Two sessions take one seat</div><div>The lead skill already refuses a second live lead. The merge seat gets the same check.</div></div>
+  <div class="risk-row"><div>A worker's report is taken as the answer to a seat's question</div><div>Every send into a seat's thread first checks for an open question. A skipped report stays in the sender's last reply, and the seat reads it after you answer.</div></div>
+  <div class="risk-row"><div>Tool approvals from workers stay most of the messages (29 of 40)</div><div>Not reduced here. Each message lists questions first. Fewer approvals is a later change.</div></div>
+  <div class="risk-row"><div>A session writes its ask as text anyway</div><div>The morning and evening pass still reads last messages, as today.</div></div>
+  <div class="risk-row"><div>A seat's thread fills up</div><div>The existing handoff moves the role to a new thread, on your yes. The title and the roster entry stay.</div></div>
   <div class="risk-row"><div>The notifier goes blind under load, as on 19 December (13 timeouts)</div><div>A wait is carried, not lost, and the new alert tells you when a project stays unread for 15 minutes.</div></div>
 </section>
 
 <section class="card decide">
   <h2>For you to decide</h2>
   <ol class="qs">
-    <li><div><b>Where do you answer an ask: in the seat's own thread, or still in the chief of staff thread?</b>I recommend the seat's own thread: the Telegram message takes you to it in one tap and the answer needs no relay. Keeping the chief of staff thread keeps the wait for a report and the relay across Macs.</div></li>
-    <li><div><b>Build Claude Duet or Grok Bot copies of the seats now?</b>I recommend no: a copy cannot see T3 threads, a relayed message never counts as your approval, and the Grok Bot push has failed on BX since 9 December. Telegram plus T3 on the phone already reaches you. Look again after the seats have run a week.</div></li>
-    <li><div><b>The release manager: in this change, or in its own design?</b>I recommend its own design after the seats run: a release differs in each repo, so each repo's release guide is read first. It becomes a third role in the same table.</div></li>
+    <li><div><b>Do the Telegram messages from Atlas ("t3 thread waiting on you") reach you in time to act?</b>No recommendation: only you know. The log shows a message for every wait the notifier saw. If they reach you, the missing asks are in the threads it does not read and in the relay, which this change repairs. If they do not, delivery is fixed first.</div></li>
+    <li><div><b>Where do you answer a seat's decision: in the seat's own thread, or still in the chief of staff thread?</b>I recommend the seat's own thread: the answer needs no relay and never crosses Macs. Keeping the chief of staff thread keeps the wait for a report and the relay.</div></li>
+    <li><div><b>Give agentic discovery a standing approval, so its lead wakes the merge seat without asking you each time?</b>I recommend yes: it is the existing rule in the lead skill, and the PR gate and the merge guard still decide every PR. Without it you get one "start the merge agent" question per run. Hausback keeps its own merge lane grant.</div></li>
+    <li><div><b>Build Claude Duet or Grok Bot copies of the seats now?</b>I recommend no: a copy cannot see T3 threads, a relayed message never counts as your approval, and the Grok Bot push has failed on BX since 9 December. Look again after the seats have run a week.</div></li>
+    <li><div><b>The release manager: in this change, or in its own design?</b>I recommend its own design after the seats run: a release differs in each repo, so each repo's release guide is read first. It becomes a third role in the Seats table.</div></li>
   </ol>
-  <p class="reply">Reply "approved" to take the recommendation, or say what to change.</p>
+  <p class="reply">Answer 1, then reply "approved" to take the recommendations, or say what to change.</p>
   <h3>Already decided</h3>
   <ul class="done">
     <li>Hausback first, then agentic discovery, then the setup repos (dotfiles, claude-kit, kan-brain).</li>
     <li>The notifier is repaired by editing its script. Its launchd job is not unloaded or replaced.</li>
-    <li>Approvals stay your own click or typed word in T3.</li>
+    <li>Merge approvals do not change: your own click or typed word, where they are asked today.</li>
+    <li>A first review blocked the first draft. This draft drops the longer merge grant and keeps the Lead thread column.</li>
     <li>Setup is on hold today; resuming it is your word to the chief of staff.</li>
   </ul>
 </section>
 
 <div class="out">
-  <p><b>Left for later:</b> whether the notifier should also read last messages for typed asks (one reading of 10 threads found none); how a release manager prepares a release in each repo; what a Duet or Grok Bot front door would do.</p>
-  <p><b>Not in this change:</b> fixing the Grok Bot push hook; adding T3 tools to Claude Code outside T3, or T3 Connect; Bitazza projects; any change to who may merge, release or deploy.</p>
+  <p><b>Left for later:</b> a link in the Telegram message that opens the thread on the phone; fewer tool approval pings from workers; whether the notifier should also read last messages for typed asks (one reading of 10 threads found none); what a held area's merge seat does; a lead for kan-brain; how a release manager prepares a release in each repo; what a Duet or Grok Bot front door would do.</p>
+  <p><b>Not in this change:</b> the verified chief of staff approval, which refuses today because its hook pins the old BX thread; fixing the Grok Bot push hook; adding T3 tools to Claude Code outside T3, or T3 Connect; Bitazza projects; any change to who may merge, release or deploy.</p>
 </div>
 
 <div class="foot">Full spec: docs/specs/2026-12-19-dedicated-seats-design.md</div>

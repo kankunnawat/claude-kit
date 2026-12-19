@@ -90,7 +90,10 @@ A lead whose area is put on hold gives status only: no launches, no asks.
    ledger row and log line in one command), with `--repo` set to the area
    checkout or the lane worktree. An area whose roster row names a
    provider passes it with `--provider` and `--model`; `default` in that
-   column means omit `--provider`. In watch mode the worker opens
+   column means omit `--provider`.
+   For new Gemini work, including parallel launches, use AGY-2 (`antigravity_2`, Ultra). Use AGY-1 (`antigravity`) only when AGY-2 exhausts its five-hour or weekly Gemini quota. Honor explicit account choices and keep existing threads on their account.
+   For local Gemini launches, omit `--provider` so the launcher checks quota before starting.
+   In watch mode the worker opens
    the PR the way the repo's own close-out says.
 4. **Capture before review** for any change the owner can see. A text
    review passes defects a screenshot shows.

@@ -277,7 +277,10 @@ this thread. Each run:
 7. In the morning, add one job-health line (owner, 2026-12-01): each
    scheduled job whose last run failed, by name, from `launchctl list`
    (a `com.kan*` agent with a non-zero last exit) and the t3 scheduled
-   tasks; "jobs: all ok" when none fail. Report only; never fix, reload
+   tasks, and each solo repo the rosters name whose last `main` CI run
+   failed or never started (`gh run list -R <repo> -b main -L 1`; owner,
+   2026-12-19, after dotfiles CI sat refused by GitHub billing for 15
+   days); "jobs: all ok" when none fail. Report only; never fix, reload
    or unload a job.
 8. In the evening, run the retro.
 9. Update the queue page in place. Build the page and the record's CURRENT

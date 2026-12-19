@@ -86,8 +86,9 @@ whose card is still pending.
    shells and claims on the sessions board. Re-check any of them before
    you rely on it. Provider ids differ per Mac, so run
    `agy-route --provider-id` again before a Gemini launch. Moved threads
-   have new ids on <target>: before you message or wait on another
-   thread, wait for a message that starts with `move-out: ids`."
+   have new ids on <target>: before you message or wait on a thread that
+   existed before the move, wait for a message that starts with
+   `move-out: ids`."
    For a thread with bound tasks, put this before the go, between-turns or
    queued text: "Tasks bound to your old id stayed on <this Mac>
    (environmentId <this Mac's id>): <title, scheduledTaskId and schedule
@@ -175,7 +176,7 @@ whose card is still pending.
    > `~/.claude-kit/skills/lead/scripts/capacity.sh --machine-json <file>
    > <flags>`. If running < cap and `slots` > 0, start the next queue entry:
    > send a moved thread `move-out: go. Continue.`, send a relaunched idle
-   > thread its start message. Start one entry per run. Then call
+   > thread `move-out: go.` followed by its start message. Start one entry per run. Then call
    > `schedule_task` with task id <id> to move it from Queue to Started.
    > When the queue is empty, set `enabled: false`.
 8. **Move this thread last.** Report what moved, what is queued, what was

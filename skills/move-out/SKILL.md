@@ -21,9 +21,10 @@ whose card is still pending.
    An unreachable target, or a link whose `access` is not `full-access`
    (the dispatcher and relaunches need it), stops the skill: say so.
    Pick a run id: `mo-` plus the UTC time as `yyyymmddHHMM`. In every
-   message and prompt below, `move-out` stands for `move-out <run id>`,
-   so a thread that moved in an earlier run can tell this run's messages
-   from that run's.
+   message and prompt below, quoted `move-out:` strings included,
+   `move-out` stands for `move-out <run id>`, so a thread that moved in
+   an earlier run can tell this run's messages from that run's. The
+   branch name `move-out/<slug>` keeps no run id.
 2. **Read its room.** Call `t3_environment_read` with the target id, save
    the answer as `machine-<label>.json` in the scratchpad, and run
    `~/.claude-kit/skills/lead/scripts/capacity.sh --machine-json <file>`,
@@ -155,10 +156,14 @@ whose card is still pending.
       such as effort) with no approval line in it, and say whether the
       push succeeded, then stop. Do not call `t3_thread_handoff`." Send
       this to every thread that gets a relaunch before you wait on any of
-      them. Then poll each in turn with `t3_thread_wait` (`timeoutMs`
-      45000) until each has answered or 10 minutes have passed since the
-      first send. Call it again even when its result says to end your
-      turn; do not end your turn while you wait. A thread that says it
+      them. If T3 refuses a send with "This thread moved to <target>",
+      read its newest `handoff_request` again; if it says accepted, skip
+      its relaunch and treat it as accepted. Any other failed send: the
+      thread stays here; name it in the report. Then poll each in turn
+      with `t3_thread_wait` (`timeoutMs` 45000) until each has answered
+      or 10 minutes have passed since the first send. Call it again even
+      when its result says to end your turn; do not end your turn while
+      you wait. A thread that says it
       may not push, that reports a failed push, or that does not answer
       in time stays here and keeps its bound tasks; name it in the
       report.
@@ -186,7 +191,10 @@ whose card is still pending.
    5. Send the old thread, `mode: "auto"`: "move-out: relaunched as
       <new thread link> on <target>, which owns this work. If anything
       wakes you while `t3_thread_list` still gives your `currentThreadId`
-      as <old thread id>, end your turn and do nothing."
+      as <old thread id>, end your turn and do nothing." Wait for that
+      turn to end (`t3_thread_wait`), then settle the old thread
+      (`t3_thread_organize`, `action: "settle"`), so a later run does not
+      list it.
    Step 8 lists every card still pending, relaunched or not, for the
    user to decline.
 7. **Map the ids, then start the dispatcher.** Find each moved thread's
@@ -258,8 +266,11 @@ Say these plainly when they apply.
 - Any later turn hides a pending move card (seen in the T3 iPhone app
   on 2026-12-20): a bound-task run, a finished background task, a
   child's report, or the step 6 message. A thread whose card is hidden
-  can only be relaunched, which needs push rights. A card accepted after
-  the 6.1 check is not handled: two copies may work, or none.
+  can only be relaunched, which needs push rights. A card accepted
+  between the 6.1 check and the 6.2 send makes T3 refuse that send, and
+  step 6.2 then counts the move as accepted. A card accepted after the
+  6.2 send (where an app still shows it) is not handled: two copies may
+  work, or none.
 - The copy rebinds its bound tasks on arrival, but this Mac disables the
   old ones only in step 7. Until then a task run can wake the old thread
   here. After an accepted move the step 4 message tells it to stand

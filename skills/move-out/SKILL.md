@@ -168,7 +168,8 @@ whose card is still pending.
       "Then end your turn; your start message comes later." Pass a
       **between-turns** thread the start message with "Stay idle until the
       user writes." added.
-   Step 8 lists the pending cards the user should now decline.
+   Step 8 lists every card still pending, relaunched or not, for the
+   user to decline.
 7. **Map the ids, then start the dispatcher.** Find each moved thread's
    new id on the target: `t3_thread_list` with the target `environmentId`
    and `allProjects`, paged with `cursor` until `nextCursor` is null; the
@@ -219,11 +220,10 @@ whose card is still pending.
    > move it from Queue to Started.
    > When the queue is empty, set `enabled: false`.
 8. **Move this thread last.** Report what moved, what is queued, what was
-   relaunched (and which pending cards to decline), what stayed and why,
-   the map of old to new ids, the bound tasks disabled here (so the user
-   can check that each copy rebound them), and the dispatcher task id.
-   Then call
-   `t3_thread_handoff` to the target with "Report the move-out result
+   relaunched, every card still pending (decline any you still see),
+   what stayed and why, the map of old to new ids, the bound tasks
+   disabled here (so the user can check that each copy rebound them), and
+   the dispatcher task id. Then call `t3_thread_handoff` to the target with "Report the move-out result
    again and stop" and end the turn.
 
 ## Limits
@@ -235,6 +235,10 @@ Say these plainly when they apply.
 - This Mac must stay awake until step 8. If the lid closes first, the
   backstop and the fallback do not run.
 - A relaunched thread starts from its handoff note, not its full chat.
+- Once a thread takes another turn, its pending move card is no longer
+  shown, so the step 6 message ends the chance to accept it (seen in the
+  T3 iPhone app on 2026-12-20). A card accepted after step 6 anyway is
+  not handled: two copies may work, or none.
 - This Mac disables a thread's bound tasks once its copy appears on the
   target, before the copy has rebound them. If the rebind fails, those
   tasks stop until someone rebinds them.

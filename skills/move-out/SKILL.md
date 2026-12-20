@@ -82,7 +82,8 @@ whose card is still pending.
    > environmentId `<target id>` and the continuationPrompt below, with
    > `<remaining work>` replaced by one paragraph on what is left (no
    > approval line in it), and end your turn. If the move card is
-   > declined, stop and wait.
+   > declined, stop and wait. If anything wakes you here after your card
+   > is accepted, end your turn and do nothing.
    > continuationPrompt: "<arrival text>"
 
    Arrival text:
@@ -112,14 +113,16 @@ whose card is still pending.
 
    Never put an approval line (`merge #N`, `release #N`) in any message.
 5. **Tell the user.** One line per thread with its link, then: "Accept N
-   move cards (one per thread sent a move message). I relaunch any thread
+   the move cards you see (one per thread sent a move message; a thread
+   that takes another turn first hides its card). I relaunch any thread
    whose card is still pending after 10 minutes, or now when you say
    done." First schedule a backstop: `schedule_task` with
    `schedule: {type: "once"}` 10 minutes out, bound to this thread,
    prompt `move-out: fallback check`. Keep its id. Then run step 6's
    numbered steps for the relaunch-only threads.
-6. **Fallback.** Step 6 runs once. A later "done" or fallback check
-   only repeats the step 8 report. On "done", the backstop, or 10
+6. **Fallback.** Step 6 runs once; the step 5 pass for relaunch-only
+   threads does not count. A later "done" or fallback check only repeats
+   the step 8 report. On "done", the backstop, or 10
    minutes, first disable the backstop (`schedule_task` with its
    `scheduledTaskId`, `enabled: false`).
    Then read each thread sent a move message (`t3_thread_read`,
@@ -141,10 +144,12 @@ whose card is still pending.
       branch, push to a new `move-out/<slug>` branch instead. Reply with a
       handoff note (goal, state, next step, branch, PR, your model options
       such as effort) with no approval line in it, and say whether the
-      push succeeded, then stop." Send this to every thread that gets a
-      relaunch before you wait on any of them. Then wait on all of them
-      together with `t3_thread_wait`, under one 10-minute deadline from
-      the first send. A thread that says it may not
+      push succeeded, then stop. Do not call `t3_thread_handoff`." Send
+      this to every thread that gets a relaunch before you wait on any of
+      them. Then poll each in turn with `t3_thread_wait` (`timeoutMs`
+      45000) until each has answered or 10 minutes have passed since the
+      first send. Do not end your turn while you wait. A thread that says
+      it may not
       push, that reports a failed push, or that does not answer in time
       stays here and keeps its bound tasks; name it in the report.
    3. Build the start message: the handoff note, "You are the relaunched
@@ -235,13 +240,15 @@ Say these plainly when they apply.
 - This Mac must stay awake until step 8. If the lid closes first, the
   backstop and the fallback do not run.
 - A relaunched thread starts from its handoff note, not its full chat.
-- Once a thread takes another turn, its pending move card is no longer
-  shown, so the step 6 message ends the chance to accept it (seen in the
-  T3 iPhone app on 2026-12-20). A card accepted after step 6 anyway is
-  not handled: two copies may work, or none.
-- This Mac disables a thread's bound tasks once its copy appears on the
-  target, before the copy has rebound them. If the rebind fails, those
-  tasks stop until someone rebinds them.
+- Any later turn hides a pending move card (seen in the T3 iPhone app
+  on 2026-12-20): a bound-task run, a finished background task, a
+  child's report, or the step 6 message. A thread whose card is hidden
+  can only be relaunched, which needs push rights. A card accepted after
+  the 6.1 check is not handled: two copies may work, or none.
+- The copy rebinds its bound tasks on arrival, but this Mac disables the
+  old ones only in step 7. Until then a task run can wake the old thread
+  here; the move message tells it to stand down. If the rebind fails,
+  those tasks stop once step 7 disables them.
 - Cap limits the moved threads only. Threads that already ran on the target
   keep running, and capacity readings are one sample.
 - Heavy checks on the target still queue through `verify-lane` there.

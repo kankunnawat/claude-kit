@@ -82,8 +82,10 @@ whose card is still pending.
    > environmentId `<target id>` and the continuationPrompt below, with
    > `<remaining work>` replaced by one paragraph on what is left (no
    > approval line in it), and end your turn. If the move card is
-   > declined, stop and wait. If anything wakes you here after your card
-   > is accepted, end your turn and do nothing.
+   > declined, stop and wait. If anything later wakes you on <this Mac>,
+   > read your newest `handoff_request` (`t3_thread_read` on <old thread
+   > id>, `view: "activity"`); if it says accepted, end your turn and do
+   > nothing.
    > continuationPrompt: "<arrival text>"
 
    Arrival text:
@@ -112,25 +114,26 @@ whose card is still pending.
    <this Mac> disables the old ones."
 
    Never put an approval line (`merge #N`, `release #N`) in any message.
-5. **Tell the user.** One line per thread with its link, then: "Accept N
-   the move cards you see (one per thread sent a move message; a thread
-   that takes another turn first hides its card). I relaunch any thread
-   whose card is still pending after 10 minutes, or now when you say
-   done." First schedule a backstop: `schedule_task` with
+5. **Tell the user.** One line per thread with its link, then: "Accept
+   the move cards you see, up to N (one per thread sent a move message;
+   a thread that takes another turn first hides its card). I relaunch
+   any thread whose card is still pending after 10 minutes, or now when
+   you say done." First schedule a backstop: `schedule_task` with
    `schedule: {type: "once"}` 10 minutes out, bound to this thread,
    prompt `move-out: fallback check`. Keep its id. Then run step 6's
    numbered steps for the relaunch-only threads.
 6. **Fallback.** Step 6 runs once; the step 5 pass for relaunch-only
    threads does not count. A later "done" or fallback check only repeats
-   the step 8 report. On "done", the backstop, or 10
-   minutes, first disable the backstop (`schedule_task` with its
-   `scheduledTaskId`, `enabled: false`).
+   the step 8 report. On "done", the backstop, or 10 minutes, first
+   disable the backstop (`schedule_task` with its `scheduledTaskId`,
+   `enabled: false`).
    Then read each thread sent a move message (`t3_thread_read`,
    `view: "activity"`) and its newest `handoff_request` item made after
-   step 4. Its text says pending, accepted, accepted but failed, or
-   declined. A declined thread stays here; report it. A pending one, one
-   whose move failed, and one that never made a request get a relaunch,
-   as relaunch-only threads do:
+   step 4, paging back with `beforePosition` until you find one or reach
+   the step 4 message. Its text says pending, accepted, accepted but
+   failed, or declined. A declined thread stays here; report it. A
+   pending one, one whose move failed, and one that never made a request
+   get a relaunch, as relaunch-only threads do:
    1. Read its newest `handoff_request` again, unless it is
       relaunch-only. If the user accepted the card (and the move did not
       fail) or declined it meanwhile, treat it as above and skip the
@@ -148,10 +151,11 @@ whose card is still pending.
       this to every thread that gets a relaunch before you wait on any of
       them. Then poll each in turn with `t3_thread_wait` (`timeoutMs`
       45000) until each has answered or 10 minutes have passed since the
-      first send. Do not end your turn while you wait. A thread that says
-      it may not
-      push, that reports a failed push, or that does not answer in time
-      stays here and keeps its bound tasks; name it in the report.
+      first send. Call it again even when its result says to end your
+      turn; do not end your turn while you wait. A thread that says it
+      may not push, that reports a failed push, or that does not answer
+      in time stays here and keeps its bound tasks; name it in the
+      report.
    3. Build the start message: the handoff note, "You are the relaunched
       copy of <old thread link> and own this work.", the shared note, the
       bound-task text from step 4 if it has bound tasks (not for a queued
@@ -173,6 +177,9 @@ whose card is still pending.
       "Then end your turn; your start message comes later." Pass a
       **between-turns** thread the start message with "Stay idle until the
       user writes." added.
+   5. Send the old thread, `mode: "auto"`: "move-out: relaunched as
+      <new thread link> on <target>, which owns this work. If anything
+      wakes you on <this Mac>, end your turn and do nothing."
    Step 8 lists every card still pending, relaunched or not, for the
    user to decline.
 7. **Map the ids, then start the dispatcher.** Find each moved thread's
@@ -247,7 +254,8 @@ Say these plainly when they apply.
   the 6.1 check is not handled: two copies may work, or none.
 - The copy rebinds its bound tasks on arrival, but this Mac disables the
   old ones only in step 7. Until then a task run can wake the old thread
-  here; the move message tells it to stand down. If the rebind fails,
+  here; the step 4 or step 6.5 message tells it to stand down. If the
+  rebind fails,
   those tasks stop once step 7 disables them.
 - Cap limits the moved threads only. Threads that already ran on the target
   keep running, and capacity readings are one sample.

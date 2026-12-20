@@ -20,6 +20,10 @@ whose card is still pending.
    user named, else the one labelled BX, else the only reachable one.
    An unreachable target, or a link whose `access` is not `full-access`
    (the dispatcher and relaunches need it), stops the skill: say so.
+   Pick a run id: `mo-` plus the UTC time as `yyyymmddHHMM`. In every
+   message and prompt below, `move-out` stands for `move-out <run id>`,
+   so a thread that moved in an earlier run can tell this run's messages
+   from that run's.
 2. **Read its room.** Call `t3_environment_read` with the target id, save
    the answer as `machine-<label>.json` in the scratchpad, and run
    `~/.claude-kit/skills/lead/scripts/capacity.sh --machine-json <file>`,
@@ -82,16 +86,18 @@ whose card is still pending.
    > environmentId `<target id>` and the continuationPrompt below, with
    > `<remaining work>` replaced by one paragraph on what is left (no
    > approval line in it), and end your turn. If the move card is
-   > declined, stop and wait. If anything later wakes you on <this Mac>,
-   > read your newest `handoff_request` (`t3_thread_read` on <old thread
-   > id>, `view: "activity"`); if it says accepted, end your turn and do
-   > nothing.
+   > declined, stop and wait. If anything later wakes you while
+   > `t3_thread_list` still gives your `currentThreadId` as <old thread
+   > id>, read your newest `handoff_request` (`t3_thread_read`,
+   > `view: "activity"`); if it says accepted and the move did not fail,
+   > end your turn and do nothing.
    > continuationPrompt: "<arrival text>"
 
    Arrival text:
    "move-out source: <old thread id>. You moved from <this Mac> to
-   <target>. If an earlier message told you your move was not accepted,
-   a relaunched copy owns this work: end your turn and do nothing.
+   <target>. If a message that starts `move-out: your move was not
+   accepted` came before this one, a relaunched copy owns this work: end
+   your turn and do nothing.
    <shared note>"
    Then, for a **go** thread: "Then: <remaining work>". For a
    **between-turns** thread: "You were between turns; stay idle." For a
@@ -179,7 +185,8 @@ whose card is still pending.
       user writes." added.
    5. Send the old thread, `mode: "auto"`: "move-out: relaunched as
       <new thread link> on <target>, which owns this work. If anything
-      wakes you on <this Mac>, end your turn and do nothing."
+      wakes you while `t3_thread_list` still gives your `currentThreadId`
+      as <old thread id>, end your turn and do nothing."
    Step 8 lists every card still pending, relaunched or not, for the
    user to decline.
 7. **Map the ids, then start the dispatcher.** Find each moved thread's
@@ -187,10 +194,11 @@ whose card is still pending.
    and `allProjects`, paged with `cursor` until `nextCursor` is null; the
    copy has the same title, was created after step 4, and has an id
    starting `thread:import:`. When titles tie, read each candidate
-   (`t3_thread_read`) and match the `move-out source:` line in its
-   arrival text. Use the relaunched threads' ids from step 6. When an
-   accepted thread's copy has another title, match the `move-out source:`
-   line across the `thread:import:` threads made after step 4. A thread
+   (`t3_thread_read`, paging back with `beforePosition`) until you find
+   the `move-out source:` line in its arrival text, and match on it. Use
+   the relaunched threads' ids from step 6. When an accepted thread's
+   copy has another title, match the `move-out source:` line across the
+   `thread:import:` threads made after step 4, read the same way. A thread
    with no copy found keeps its bound tasks; report a declined or pending
    one as stayed, and an accepted one as "moved, copy not found".
    For each thread found there, disable its bound tasks here
@@ -254,9 +262,10 @@ Say these plainly when they apply.
   the 6.1 check is not handled: two copies may work, or none.
 - The copy rebinds its bound tasks on arrival, but this Mac disables the
   old ones only in step 7. Until then a task run can wake the old thread
-  here; the step 4 or step 6.5 message tells it to stand down. If the
-  rebind fails,
-  those tasks stop once step 7 disables them.
+  here. After an accepted move the step 4 message tells it to stand
+  down, and after a relaunch the step 6.5 message does. Between its step
+  6.2 reply and its step 6.5 message, nothing stops a wake. If the
+  rebind fails, those tasks stop once step 7 disables them.
 - Cap limits the moved threads only. Threads that already ran on the target
   keep running, and capacity readings are one sample.
 - Heavy checks on the target still queue through `verify-lane` there.

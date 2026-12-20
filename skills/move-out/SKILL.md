@@ -223,8 +223,8 @@ whose card is still pending.
    relaunched, every card still pending (decline any you still see),
    what stayed and why, the map of old to new ids, the bound tasks
    disabled here (so the user can check that each copy rebound them), and
-   the dispatcher task id. Then call `t3_thread_handoff` to the target with "Report the move-out result
-   again and stop" and end the turn.
+   the dispatcher task id. Then call `t3_thread_handoff` to the target
+   with "Report the move-out result again and stop" and end the turn.
 
 ## Limits
 

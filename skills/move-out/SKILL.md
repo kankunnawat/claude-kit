@@ -49,8 +49,9 @@ whose card is still pending.
    stop. A delegated child (`relationshipToParent: "subagent"`, not
    `readOnly`) is a working thread and moves on its own. Every moved
    thread gets a new id; step 7 sends each one the map of old to new ids.
-   Find each thread's project on the target with `t3_project_list`,
-   matched by `repositoryIdentity.canonicalKey`. If several match, take
+   Find each thread's project on the target with `t3_project_list`
+   (target `environmentId`, paged with `cursor` until `nextCursor` is
+   null), matched by `repositoryIdentity.canonicalKey`. If several match, take
    the one whose root folder has the same name as this Mac's project root.
    If that still ties, or nothing matches, the thread stays here. Sort
    them:
@@ -113,13 +114,14 @@ whose card is still pending.
 5. **Tell the user.** One line per thread with its link, then: "Accept N
    move cards (one per thread sent a move message). I relaunch any thread
    whose card is still pending after 10 minutes, or now when you say
-   done." Then run step 6's numbered steps for the relaunch-only threads
-   at once.
-   Schedule a backstop:
-   `schedule_task` with `schedule: {type: "once"}` 10 minutes out, bound
-   to this thread, prompt `move-out: fallback check`. Keep its id.
-6. **Fallback.** On "done", the backstop, or 10 minutes, first disable the
-   backstop (`schedule_task` with its `scheduledTaskId`, `enabled: false`).
+   done." First schedule a backstop: `schedule_task` with
+   `schedule: {type: "once"}` 10 minutes out, bound to this thread,
+   prompt `move-out: fallback check`. Keep its id. Then run step 6's
+   numbered steps for the relaunch-only threads.
+6. **Fallback.** Step 6 runs once. A later "done" or fallback check
+   only repeats the step 8 report. On "done", the backstop, or 10
+   minutes, first disable the backstop (`schedule_task` with its
+   `scheduledTaskId`, `enabled: false`).
    Then read each thread sent a move message (`t3_thread_read`,
    `view: "activity"`) and its newest `handoff_request` item made after
    step 4. Its text says pending, accepted, accepted but failed, or
@@ -139,8 +141,10 @@ whose card is still pending.
       branch, push to a new `move-out/<slug>` branch instead. Reply with a
       handoff note (goal, state, next step, branch, PR, your model options
       such as effort) with no approval line in it, and say whether the
-      push succeeded, then stop." Wait for that turn with
-      `t3_thread_wait`, up to 10 minutes. A thread that says it may not
+      push succeeded, then stop." Send this to every thread that gets a
+      relaunch before you wait on any of them. Then wait on all of them
+      together with `t3_thread_wait`, under one 10-minute deadline from
+      the first send. A thread that says it may not
       push, that reports a failed push, or that does not answer in time
       stays here and keeps its bound tasks; name it in the report.
    3. Build the start message: the handoff note, "You are the relaunched
@@ -171,8 +175,11 @@ whose card is still pending.
    copy has the same title, was created after step 4, and has an id
    starting `thread:import:`. When titles tie, read each candidate
    (`t3_thread_read`) and match the `move-out source:` line in its
-   arrival text. Use the relaunched threads' ids from step 6. A thread
-   not found on the target counts as stayed and keeps its bound tasks.
+   arrival text. Use the relaunched threads' ids from step 6. When an
+   accepted thread's copy has another title, match the `move-out source:`
+   line across the `thread:import:` threads made after step 4. A thread
+   with no copy found keeps its bound tasks; report a declined or pending
+   one as stayed, and an accepted one as "moved, copy not found".
    For each thread found there, disable its bound tasks here
    (`schedule_task` with each `scheduledTaskId` and `enabled: false`).
    Send each moved thread on the target (`t3_thread_send`, target
@@ -196,7 +203,7 @@ whose card is still pending.
 
    > move-out dispatcher, task id <id>. Cap: <max(cap, 1)>.
    > Started: <the go threads' ids on the target>.
-   > Queue, in order: <title, thread id on this machine, and for a
+   > Queue, in order: <title, thread id on <target>, and for a
    > relaunch its start message>.
    > Each run: page `t3_thread_list` (`allProjects`, `cursor`) until every
    > Started id is found, and count those whose status is `running`,

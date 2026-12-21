@@ -167,6 +167,12 @@ fields=$(launch --brief "$T/brief-$on_origin.md" --bucket implement --worktree "
   --machine-json "$T/calm.json" | sed -n 's/^launch=//p' | jq -r '.modelSelection | .model + " " + .options.effort')
 if [ "$fields" = "claude-opus-5-6 medium" ]; then echo "  ok   implement defaults to medium"; else
   echo "  FAIL implement default effort: $fields"; fails=$((fails+1)); fi
+# Claude models on Antigravity stop at high, so the default follows the provider.
+for bucket in review implement; do
+  c "Antigravity Claude $bucket defaults to high" 0 '"thought_level":"high"' -- \
+    --brief "$T/brief-$on_origin.md" --bucket "$bucket" --worktree "$on_origin" --on Studio-Pro \
+    --machine-json "$T/calm.json" --provider antigravity_2 --model claude-opus-5-5
+done
 
 # Only the launch machine knows its provider IDs and quota.
 cat > "$T/home/.local/bin/agy-route" <<'SH'

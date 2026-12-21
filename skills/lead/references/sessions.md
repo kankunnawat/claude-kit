@@ -8,7 +8,7 @@ True for every area. Read before the first launch or send.
   which runs `~/.t3/bin/t3 thread start` from that folder, so the session
   lands in the area's t3 project. Every start passes `--provider`,
   `--model` and `--option` for effort: Claude Opus 5.6, effort xhigh for a
-  review and medium for a lane, unless
+  review and medium for a lane (other providers: high), unless
   `--provider`, `--model` or `--effort` name others (the provider an area's
   roster row names, or the second provider for a lane the owner routed
   there).

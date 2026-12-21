@@ -107,11 +107,11 @@ c "local brief without a send refuses" fail "no report line (t3 thread send)" --
 rm -f "$T/t3-called"
 before=$(cat "$T/record.md")
 out=$(launch --brief "$T/brief-$on_origin.md" --bucket implement --worktree "$on_origin" \
-  --on Studio-Pro --machine-json "$T/calm.json" --model claude-opus-5-5 --effort xhigh -- --max 2); code=$?
+  --on Studio-Pro --machine-json "$T/calm.json" --model claude-opus-5-6 --effort xhigh -- --max 2); code=$?
 fields=$(printf '%s\n' "$out" | sed -n 's/^launch=//p')
 if [ "$code" -eq 0 ] && [ ! -e "$T/t3-called" ] && [ "$(cat "$T/record.md")" = "$before" ] &&
   ! printf '%s\n' "$out" | grep -q '^ledger=' &&
-  [ "$(printf '%s' "$fields" | jq -r '[.workspaceStrategy.type, .workspaceStrategy.baseRef, .workspaceStrategy.startFromOrigin, .modelSelection.instanceId, .modelSelection.model, .modelSelection.options.effort, .notifyOnCompletion] | join(" ")')" = "worktree $on_origin true claudeAgent claude-opus-5-5 xhigh true" ] &&
+  [ "$(printf '%s' "$fields" | jq -r '[.workspaceStrategy.type, .workspaceStrategy.baseRef, .workspaceStrategy.startFromOrigin, .modelSelection.instanceId, .modelSelection.model, .modelSelection.options.effort, .notifyOnCompletion] | join(" ")')" = "worktree $on_origin true claudeAgent claude-opus-5-6 xhigh true" ] &&
   printf '%s' "$fields" | jq -e '.clientRequestId | startswith("cos-scout-x-")' > /dev/null &&
   [ "$(printf '%s' "$fields" | jq -j .message)" = "$(cat "$T/brief-$on_origin.md")" ]; then
   echo "  ok   remote first run prints launch fields and records nothing"
@@ -131,7 +131,7 @@ fi
 # and with a sha that origin no longer shows.
 rm -f "$T/t3-called"
 out=$(launch --brief "$T/brief-$on_origin.md" --bucket implement --worktree "$local_only" \
-  --on Studio-Pro --machine-json "$T/busy.json" --started mcp:launch:abc --model claude-opus-5-5 --effort xhigh); code=$?
+  --on Studio-Pro --machine-json "$T/busy.json" --started mcp:launch:abc --model claude-opus-5-6 --effort xhigh); code=$?
 if [ "$code" -eq 0 ] && [ ! -e "$T/t3-called" ] && printf '%s\n' "$out" | grep -q '^ledger=L-1$' &&
   grep -q 'Started "scout-x" on Studio-Pro thread mcp:launch:abc (ledger L-1). Task: scout x$' "$T/record.md"; then
   echo "  ok   remote --started opens the ledger row and logs the thread"
@@ -157,6 +157,16 @@ if [ "$code" -eq 0 ] && [ -e "$T/t3-called" ] && printf '%s\n' "$out" | grep -q 
 else
   echo "  FAIL local start: exit $code, out: $out"; fails=$((fails+1))
 fi
+
+# Without --effort, a Claude review gets xhigh and a Claude lane gets medium.
+fields=$(launch --brief "$T/remote-brief.md" --bucket review --on Studio-Pro \
+  --machine-json "$T/calm.json" | sed -n 's/^launch=//p' | jq -r '.modelSelection | .model + " " + .options.effort')
+if [ "$fields" = "claude-opus-5-6 xhigh" ]; then echo "  ok   review defaults to xhigh"; else
+  echo "  FAIL review default effort: $fields"; fails=$((fails+1)); fi
+fields=$(launch --brief "$T/brief-$on_origin.md" --bucket implement --worktree "$on_origin" --on Studio-Pro \
+  --machine-json "$T/calm.json" | sed -n 's/^launch=//p' | jq -r '.modelSelection | .model + " " + .options.effort')
+if [ "$fields" = "claude-opus-5-6 medium" ]; then echo "  ok   implement defaults to medium"; else
+  echo "  FAIL implement default effort: $fields"; fails=$((fails+1)); fi
 
 # Only the launch machine knows its provider IDs and quota.
 cat > "$T/home/.local/bin/agy-route" <<'SH'

@@ -10,7 +10,8 @@
 # refused when it prints slots=0. Flags after -- go to capacity.sh (the
 # machine's numbers from the roster, --quiet-hours).
 # Every start names its provider, model and effort (default claudeAgent,
-# claude-opus-5-5, high), so no session runs on a project default.
+# claude-opus-5-6; effort xhigh for
+# review, medium for implement, high on other models), so no session runs on a project default.
 # --repo is required: the area checkout, or a lane's own worktree. The thread
 # starts in that folder's t3 project, never in the folder the script ran from.
 # An implement lane needs --worktree (new lane) or --repo set to the lane's
@@ -37,7 +38,7 @@ set -euo pipefail
 
 title="" brief="" bucket="" task="" record="" worktree="" repo="" repo_set=0 model_set=0
 on="" machine_json="" started=""
-model="claude-opus-5-5" provider="" effort="high" dry=0
+model="claude-opus-5-6" provider="" effort="" dry=0
 capacity_flags=()
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -66,6 +67,13 @@ fail() { echo "cos-launch: $1" >&2; exit 1; }
 [ -n "$started" ] || [ -s "$brief" ] || fail "brief missing or empty: $brief"
 [ -f "$record" ] || fail "record not found: $record"
 case "$bucket" in implement|review) ;; *) fail "bucket must be implement or review" ;; esac
+if [ -z "$effort" ]; then
+  effort=high
+  if [[ "$model" == claude-* ]]; then
+    effort=medium
+    if [ "$bucket" = review ]; then effort=xhigh; fi
+  fi
+fi
 [ "$repo_set" -eq 1 ] || fail "--repo is required: the area checkout or the lane's worktree"
 if [ -z "$provider" ] && [[ "$model" != gemini-* ]]; then
   provider=claudeAgent

@@ -1,8 +1,8 @@
 ---
 name: unblock-here
 description: >-
-  Use when the user types /unblock-here, or says "bring the decisions here",
-  "ask me here", "ask me in this thread" or "what do you need from me here".
+  Use when the user types /unblock-here, or wants this thread's open decisions
+  asked in this thread.
   Collects this thread's own open decisions and asks them in the thread with
   AskUserQuestion, each with a recommendation, then acts on the answers. For
   every thread at once, use unblock-all.

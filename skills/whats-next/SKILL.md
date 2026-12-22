@@ -1,11 +1,9 @@
 ---
 name: whats-next
 description: >-
-  Use when the user asks "what's next", "whats next", "what's our current
-  status",
-  "is it done?", or "where are we" — a position check against this repo's live
-  tracker, not a request to start work. Trigger: /whats-next or any of those
-  phrases as a standalone prompt.
+  Use when the user types /whats-next, or asks as a standalone prompt where the
+  work stands, whether it is done, or what comes next — a position check against
+  this repo's live tracker, not a request to start work.
 ---
 
 # whats-next
@@ -39,7 +37,7 @@ A pull request awaiting review or verification outranks the next tracker ticket.
 
 ## Answer shape
 
-ADHD shape, ≤6 lines, no headers:
+ADHD shape, no headers, short enough to take in at a glance:
 
 1. First line: the one next concrete action (command, ticket, or step).
 2. Position: "X done, Y in progress/awaiting QA" with the 1-3 items named.

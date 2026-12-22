@@ -1,6 +1,6 @@
 ---
 name: move-out
-description: Use when the user types /move-out, says "move my threads to BX", "I'm switching Macs", "taking the MacBook out" or "move everything to the other Mac", or asks for a dry run of that. Moves every working t3 thread on this Mac to another linked Mac (usually BX). The target's load decides how many run at once; the rest arrive paused and a dispatcher on the target starts them as room frees. It never merges, approves or deletes anything.
+description: Use when the user types /move-out, is switching Macs or taking this one away and wants its threads moved to another Mac, or asks for a dry run of that. Moves every working t3 thread on this Mac to another linked Mac (usually BX). The target's load decides how many run at once; the rest arrive paused and a dispatcher on the target starts them as room frees. It never merges, approves or deletes anything.
 ---
 
 # Move out

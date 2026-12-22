@@ -1,6 +1,6 @@
 ---
 name: night-mode
-description: Use when the user says "night mode", "going to sleep", "work quietly", "no fan noise" or "queue it overnight", or says "day mode" or "I'm up" to end it. Keeps every agent on this Mac working while heavy checks wait for a cool machine and run one at a time, so the fans stay low. It only limits heavy checks; it never starts, kills or approves anything.
+description: Use when the user says "night mode" or wants agents to keep working quietly while they sleep, or says "day mode" or that they are up, to end it. Keeps every agent on this Mac working while heavy checks wait for a cool machine and run one at a time, so the fans stay low. It only limits heavy checks; it never starts, kills or approves anything.
 ---
 
 # Night mode

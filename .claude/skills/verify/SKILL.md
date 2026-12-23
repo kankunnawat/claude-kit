@@ -3,23 +3,25 @@ name: verify
 description: "Check a change to claude-kit by installing it into a throwaway home and using the changed skill or script for real. Use before shipping any change to a skill, a script, install.sh or cloud-setup.sh, but not for README or docs alone."
 ---
 
-Run everything from the repo root.
-Never install into your real home.
-Install into a temporary one, in a single command, because variables do not last from one command to the next:
-`tmp=$(mktemp -d); mkdir -p "$tmp"/.claude/skills "$tmp"/.codex/skills "$tmp"/.agents/skills; env -u CLAUDE_CONFIG_DIR HOME="$tmp" bash install.sh`
-Without those folders `install.sh` installs nothing and still exits 0.
+Work in a separate worktree or a cloud session, from the repo root.
+Two rules keep a test away from your real setup and live accounts:
+
+- **Temporary home.** Set it in the same command as the run, because variables do not last from one command to the next:
+  `tmp=$(mktemp -d) && mkdir -p "$tmp"/.claude/skills "$tmp"/.codex/skills "$tmp"/.agents/skills && env -u CLAUDE_CONFIG_DIR HOME="$tmp" bash install.sh`
+  Without those folders `install.sh` installs nothing and still exits 0.
+- **Nothing live.** Read a script or skill before you run it. Some call `gh`, `t3` or Telegram directly, by full path or through MCP, so a fake on `PATH` is not always enough.
+  Use its dry run or its own tests with a fake network. If it could still reach something live, do not run it, and say so.
 
 1. Run the two quick checks: `bash test-install.sh` and `python3 test-portability.py`.
 2. Run the tests that sit next to what you changed, for example `skills/<name>/test*` or `skills/<name>/scripts/test*`.
    Run `shellcheck -S warning` on each shell script you changed. In a cloud session, install it first with `apt-get install -y shellcheck`.
 3. Use the change:
-   - A script: run it against fixtures in a temporary folder. Try missing arguments, an empty input and the same call twice.
-     If it calls an outside tool, fake that tool first, under a temporary `HOME` when the script calls it by full path.
-   - A skill: copy it into `.claude/skills/` of a throwaway repo. Start fresh sessions there with `claude -p "<request>" --setting-sources project --strict-mcp-config`, one request the skill should catch and one it should not, and check that it does what the text says.
-     Without the first flag your installed copy of the skill loads, not the changed one. That flag also turns off your own hooks. The second flag keeps live MCP tools out.
-     So first put a fake version of every outside tool the skill calls (`gh`, `t3`, senders) on `PATH` and use a local bare git remote. A fake on `PATH` does not catch a tool called by its full path, such as `~/.t3/bin/t3`. If you cannot fake a tool, do not run the skill, and say so.
+   - A script: run it on made-up files in the temporary home. Try missing arguments, an empty input and the same call twice.
+   - A skill: copy it into `.claude/skills/` of a throwaway repo with a local bare remote.
+     Run `claude -p "<request>" --setting-sources project --strict-mcp-config --output-format stream-json --verbose` there, once with a request the skill should catch and once with one it should not. The output shows whether the skill loaded. Check that it does what the text says.
+     The first flag loads the changed copy instead of your installed one, and also turns off your own hooks. The second keeps MCP tools out.
      If `claude -p` cannot sign in, say that this check did not run.
-   - `install.sh`: run it twice in a temporary home. The second run must leave the same links.
-   - `cloud-setup.sh`: run it twice with a temporary home, and only in a cloud session or a container, because it installs system packages for real.
+   - `install.sh`: run it twice in the same temporary home. The second run must leave the same links.
+   - `cloud-setup.sh`: do the same, with the same `env -u CLAUDE_CONFIG_DIR HOME="$tmp"`, and only in a cloud session or a container, because it installs system packages for real.
 4. Say what you ran and what it showed.
    If something did not run, give the error.

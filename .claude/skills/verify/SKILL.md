@@ -14,11 +14,12 @@ Two rules keep a test away from your real setup and live accounts:
 
 1. Run the two quick checks: `bash test-install.sh` and `python3 test-portability.py`.
 2. Run the tests that sit next to what you changed, for example `skills/<name>/test*` or `skills/<name>/scripts/test*`.
-   Run `shellcheck -S warning` on each shell script you changed. In a cloud session, install it first with `apt-get install -y shellcheck`.
+   Run `shellcheck -S warning` on each shell script you changed. In a cloud session, install it first with `apt-get update && apt-get install -y shellcheck`.
 3. Use the change:
    - A script: run it on made-up files in the temporary home. Try missing arguments, an empty input and the same call twice.
    - A skill: copy it into `.claude/skills/` of a throwaway repo with a local bare remote.
-     Run `claude -p "<request>" --setting-sources project --strict-mcp-config --output-format stream-json --verbose` there, once with a request the skill should catch and once with one it should not. The output shows whether the skill loaded. Check that it does what the text says.
+     Run `claude -p "<request>" --setting-sources project --strict-mcp-config --no-session-persistence --output-format stream-json --verbose` there, once with a request the skill should catch and once with one it should not. The output shows whether the skill loaded.
+     This run refuses writes and most commands, so follow the skill's steps yourself in the throwaway repo to check that they do what the text says. Never loosen its permissions, because it runs in your real home.
      The first flag loads the changed copy instead of your installed one, and also turns off your own hooks. The second keeps MCP tools out.
      If `claude -p` cannot sign in, say that this check did not run.
    - `install.sh`: run it twice in the same temporary home. The second run must leave the same links.

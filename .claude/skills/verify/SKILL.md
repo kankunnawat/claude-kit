@@ -14,6 +14,7 @@ Without those folders `install.sh` installs nothing and still exits 0.
    Run `shellcheck -S warning` on each shell script you changed. In a cloud session, install it first with `apt-get install -y shellcheck`.
 3. Use the change:
    - A script: run it against fixtures in a temporary folder. Try missing arguments, an empty input and the same call twice.
+     If it calls an outside tool, fake that tool first, under a temporary `HOME` when the script calls it by full path.
    - A skill: copy it into `.claude/skills/` of a throwaway repo. Start fresh sessions there with `claude -p "<request>" --setting-sources project --strict-mcp-config`, one request the skill should catch and one it should not, and check that it does what the text says.
      Without the first flag your installed copy of the skill loads, not the changed one. That flag also turns off your own hooks. The second flag keeps live MCP tools out.
      So first put a fake version of every outside tool the skill calls (`gh`, `t3`, senders) on `PATH` and use a local bare git remote. A fake on `PATH` does not catch a tool called by its full path, such as `~/.t3/bin/t3`. If you cannot fake a tool, do not run the skill, and say so.

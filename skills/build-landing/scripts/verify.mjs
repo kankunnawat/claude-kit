@@ -47,7 +47,21 @@ const { chromium } = (() => {
 
 const pause = page => page.waitForTimeout(650);
 const settle = async page => { await page.evaluate(() => document.fonts.ready).catch(() => {}); await pause(page); };
-const scroll = async (page, y) => { await page.evaluate(y => scrollTo(0, y), y); await pause(page); };
+// A slow page can still be mid-scroll after a fixed pause. Count rendered frames, so a stalled page never looks still.
+// Resolves false when the position (and the target's, for an inner scroller) keeps changing until the timeout.
+const scrollStopped = (page, targetId = null) => page.evaluate(id => new Promise(done => {
+  const read = () => `${scrollX},${scrollY},${document.getElementById(id)?.getBoundingClientRect().top}`;
+  let last = read(), since = performance.now(), frames = 0;
+  setTimeout(() => done(false), 15000);
+  requestAnimationFrame(function check() {
+    const now = read();
+    if (now === last) frames += 1;
+    else { last = now; since = performance.now(); frames = 0; }
+    if (frames >= 10 && performance.now() - since >= 500) done(true);
+    else requestAnimationFrame(check);
+  });
+}), targetId);
+const scroll = async (page, y) => { await page.evaluate(y => scrollTo(0, y), y); await pause(page); return scrollStopped(page); };
 const overflow = page => page.evaluate(() => ({ scrollWidth: document.scrollingElement.scrollWidth, innerWidth, scrollY }));
 const box = async (page, selector) => {
   const el = page.locator(selector).first();
@@ -58,6 +72,7 @@ const box = async (page, selector) => {
   });
 };
 // Each run keeps its own evidence, so the report follows the order of the runs, not which one finished first.
+// Each also has its own browser: Chrome requests a missing favicon once, and a run that ignores console errors could take it.
 const newRun = (label, check) => {
   const checks = {};
   const shots = [];
@@ -65,12 +80,16 @@ const newRun = (label, check) => {
   const shoot = async (page, name, fullPage = false) => {
     shots.push({ path: resolve(out, name), image: await page.screenshot({ fullPage }) });
   };
-  return { label, checks, shots, start: () => check({ record, shoot }) };
+  const start = async () => {
+    const browser = await chromium.launch({ channel: 'chrome' });
+    try { await check({ browser, record, shoot }); } finally { await browser.close(); }
+  };
+  return { label, checks, shots, start };
 };
 
 const first = viewports[0];
 const runs = [
-  ...viewports.map(({ width, height }) => newRun(`${width}x${height}`, async ({ record, shoot }) => {
+  ...viewports.map(({ width, height }) => newRun(`${width}x${height}`, async ({ browser, record, shoot }) => {
     const tag = String(width);
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2 });
     const page = await context.newPage();
@@ -134,21 +153,22 @@ const runs = [
     }
 
     if (headerSelector) {
-      await scroll(page, 800);
+      const settled = await scroll(page, 800);
       const header = await box(page, headerSelector);
       const pinned = Math.abs(header.top) <= 1;
       const hidden = header.bottom <= 0 && ['sticky', 'fixed'].includes(header.position);
-      record(`stickyHeader:${tag}`, pinned || hidden, { mode: header.missing ? 'selector not found' : pinned ? 'pinned' : hidden ? 'hides on scroll' : 'scrolled away', ...header });
+      record(`stickyHeader:${tag}`, settled && (pinned || hidden), { settled, mode: header.missing ? 'selector not found' : pinned ? 'pinned' : hidden ? 'hides on scroll' : 'scrolled away', ...header });
     }
 
     if (anchor) {
-      await scroll(page, 0);
+      const reset = await scroll(page, 0);
       await page.evaluate(id => { location.hash = `#${id}`; }, anchor);
       await pause(page); await pause(page);
+      const settled = await scrollStopped(page, anchor) && reset;
       const target = await box(page, `#${anchor}`);
       const header = headerSelector ? await box(page, headerSelector) : { bottom: 0 };
       const floor = Math.max(0, header.bottom || 0);
-      record(`anchorOffset:${tag}`, !target.missing && target.top >= floor - 1, { targetTop: target.top, headerBottom: header.bottom, floor, missing: target.missing ?? null });
+      record(`anchorOffset:${tag}`, settled && !target.missing && target.top >= floor - 1, { settled, targetTop: target.top, headerBottom: header.bottom, floor, missing: target.missing ?? null });
     }
 
     if (outbound) {
@@ -161,15 +181,16 @@ const runs = [
 
     await page.evaluate(() => scrollTo(0, document.scrollingElement.scrollHeight));
     await pause(page);
+    const settled = await scrollStopped(page);
     const overflowBottom = await overflow(page);
-    record(`noOverflow:${tag}`, [overflowTop, overflowBottom].every(v => v.scrollWidth <= v.innerWidth), { top: overflowTop, bottom: overflowBottom });
+    record(`noOverflow:${tag}`, settled && [overflowTop, overflowBottom].every(v => v.scrollWidth <= v.innerWidth), { settled, top: overflowTop, bottom: overflowBottom });
     await shoot(page, `full-${tag}.png`, true);
 
     if (article) { route = article; await page.goto(new URL(article, url).href); await settle(page); }
     record(`consoleClean:${tag}`, errors.length === 0, errors);
     await context.close();
   })),
-  newRun('reducedMotion', async ({ record }) => {
+  newRun('reducedMotion', async ({ browser, record }) => {
     const reduced = await browser.newContext({ viewport: first, deviceScaleFactor: 2, reducedMotion: 'reduce' });
     const reducedPage = await reduced.newPage();
     await reducedPage.goto(url); await settle(reducedPage);
@@ -180,7 +201,7 @@ const runs = [
     record('reducedMotion', motion.running.length === 0 && motion.textLength > 200, motion);
     await reduced.close();
   }),
-  newRun('noJs', async ({ record }) => {
+  newRun('noJs', async ({ browser, record }) => {
     const noJs = await browser.newContext({ viewport: first, deviceScaleFactor: 2, javaScriptEnabled: false });
     const noJsPage = await noJs.newPage();
     await noJsPage.goto(url); await noJsPage.waitForTimeout(650);
@@ -193,16 +214,20 @@ const runs = [
   }),
 ];
 
-const browser = await chromium.launch({ channel: 'chrome' });
-const results = await Promise.allSettled(runs.map(run => run.start()));
-await browser.close();
+const failures = [];
+const queue = runs.values();
+// More pages at once would starve each other of frames; four covers the default viewports.
+await Promise.all(Array.from({ length: 4 }, async () => {
+  for (const run of queue) await run.start().catch(error => failures.push(`${run.label}: ${error.stack}`));
+}));
 
+const screenshots = [];
+for (const { path, image } of runs.flatMap(run => run.shots)) {
+  try { writeFileSync(path, image); screenshots.push(path); } catch (error) { failures.push(`screenshot: ${error.stack}`); }
+}
 const checks = Object.assign({}, ...runs.map(run => run.checks));
-const failures = results.flatMap(({ reason, status }, i) => status === 'rejected' ? [`${runs[i].label}: ${reason.stack}`] : []);
 if (failures.length) checks.executionComplete = { pass: false, value: { error: failures.join('\n\n') } };
-const shots = runs.flatMap(run => run.shots);
-for (const { path, image } of shots) writeFileSync(path, image);
-const report = { url, checks, screenshots: shots.map(shot => shot.path) };
+const report = { url, checks, screenshots };
 writeFileSync(resolve(out, 'checks.json'), `${JSON.stringify(report, null, 2)}\n`);
 console.log(JSON.stringify(report, null, 2));
 if (Object.values(checks).some(check => !check.pass)) process.exitCode = 1;

@@ -65,10 +65,10 @@ fixture() {
   HEAD_SHA=$(run git -C "$WT" rev-parse HEAD)
 }
 
-# cleanup <state> <pr head> [VAR=value ...]: runs the script inside the worktree.
+# cleanup <state> <pr head> [VAR=value ...]: runs the script inside the worktree, or in $FROM below it.
 cleanup() {
   local state=$1 head=$2; shift 2
-  OUT=$(cd "$WT" && run MOCK_PR_STATE="$state" MOCK_PR_HEAD="$head" \
+  OUT=$(cd "$WT/${FROM:-}" && run MOCK_PR_STATE="$state" MOCK_PR_HEAD="$head" \
     MOCK_PR_URL="https://example.invalid/pr/1" "$@" bash "$CLEANUP" 2>&1)
 }
 
@@ -133,6 +133,18 @@ run git -C "$MAIN" push -q origin --delete "$BR"
 cleanup MERGED 0000000000000000000000000000000000000000 LAND_PR_CLOSE_OUT=1
 if [ -d "$WT" ]; then ok "worktree stays"; else bad "worktree stays"; fi
 case "$OUT" in (*"PR ended at"*) ok "output says the PR ended at another commit";; (*) bad "output says the PR ended at another commit";; esac
+
+echo "case j: PR merged, run from a subfolder, .env only in the worktree root"
+fixture j
+echo .env > "$MAIN/.git/info/exclude"
+echo secret > "$WT/.env"
+mkdir "$WT/sub"
+FROM=sub cleanup MERGED "$HEAD_SHA"
+if [ -f "$WT/.env" ]; then ok ".env stays"; else bad ".env stays"; fi
+case "$OUT" in (*"ignored files exist only here"*".env"*) ok "output names the .env";; (*) bad "output names the .env";; esac
+cp "$WT/.env" "$MAIN/.env"
+FROM=sub cleanup MERGED "$HEAD_SHA"
+if [ ! -d "$WT" ]; then ok "worktree removed once the main checkout has the same .env"; else bad "worktree removed once the main checkout has the same .env"; fi
 
 echo
 [ "$fails" -eq 0 ] && echo "all checks passed" || echo "$fails check(s) failed"

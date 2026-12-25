@@ -6,6 +6,8 @@
 skip() { echo "CLEANUP SKIPPED: $*"; exit 0; }
 WT=$(git rev-parse --show-toplevel) || skip "not in a git worktree"
 WT=$(cd "$WT" && pwd -P)
+# From a subfolder, git ls-files below would miss ignored files elsewhere in the worktree.
+cd "$WT" || skip "cannot cd to $WT"
 CD=$(cd "$(git rev-parse --git-common-dir)" && pwd -P)
 MAIN=$(git -C "$CD" worktree list --porcelain | sed -n '1s/^worktree //p')
 [ "$WT" != "$MAIN" ] || skip "$WT is the main checkout, not a ticket worktree"

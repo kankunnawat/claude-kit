@@ -20,6 +20,7 @@ printf 'body{}\n' > "$fixture/dist/_astro/site.css"
 printf 'console.log("current")\n' > "$fixture/dist/_astro/site.js"
 printf '<svg>current</svg>\n' > "$fixture/dist/brand mark.svg"
 printf 'font current\n' > "$fixture/dist/_astro/site.woff2"
+printf '<svg>odd</svg>\n' > "$fixture/dist/odd \"name\" #1 [é] 100%.svg"
 cp -R "$fixture/dist/." "$fixture/live/"
 
 cat > "$fixture/bin/npm" <<'STUB'
@@ -76,11 +77,13 @@ set -euo pipefail
 printf 'curl' >> "$CURL_LOG"
 printf ' <%s>' "$@" >> "$CURL_LOG"
 printf '\n' >> "$CURL_LOG"
-output= url= headers=false
+output= url= config= headers=false fail_early=false
 while [ "$#" -gt 0 ]; do
   case "$1" in
     -D) headers=true; shift 2 ;;
     -o) output=$2; shift 2 ;;
+    -K) config=$2; shift 2 ;;
+    --fail-early) fail_early=true; shift ;;
     https://*) url=$1; shift ;;
     *) shift ;;
   esac
@@ -92,16 +95,37 @@ if [ "$headers" = true ]; then
   exit 0
 fi
 [ "$HTTP_STATUS" = 200 ] || exit 22
-path=${url#https://example.test}
-path=${path//%20/ }
-case "$path" in /|*/) path="${path}index.html" ;; esac
-cp "$LIVE_ROOT$path" "$output"
+fetch() {
+  local path=${1#https://example.test}
+  printf 'fetch <%s>\n' "$1" >> "$CURL_LOG"
+  path=$(printf '%b' "${path//%/\\x}")
+  case "$path" in /|*/) path="${path}index.html" ;; esac
+  [ -f "$LIVE_ROOT$path" ] || return 22
+  cp "$LIVE_ROOT$path" "$2"
+}
+[ -n "$config" ] || { fetch "$url" "$output"; exit; }
+# Like curl, report only the last transfer unless --fail-early stops the run.
+status=0
+while IFS= read -r line; do
+  value=${line#* = \"}; value=${value%\"}
+  case "$line" in
+    'url = '*) url=$value ;;
+    'output = '*)
+      status=0
+      fetch "$url" "$value" || status=$?
+      [ "$status" = 0 ] || [ "$fail_early" = false ] || exit "$status"
+      ;;
+    *) echo "unexpected curl config: $line" >&2; exit 2 ;;
+  esac
+done < "$config"
+[ "$CURL_LATE_FAIL" = 0 ] || exit 56
+exit "$status"
 STUB
 chmod +x "$fixture/bin/npm" "$fixture/bin/vercel" "$fixture/bin/curl"
 
 export PATH="$fixture/bin:$PATH" LIVE_ROOT="$fixture/live"
 export CALLS_LOG="$fixture/calls.log" CURL_LOG="$fixture/curl.log"
-export HTTP_STATUS=200 HOST_BUILD_FAIL=0 HOST_OUTPUT_MISSING=0
+export HTTP_STATUS=200 HOST_BUILD_FAIL=0 HOST_OUTPUT_MISSING=0 CURL_LATE_FAIL=0
 export ROBOTS_HEADERS='x-robots-tag: noindex, nofollow'
 cd "$fixture"
 fails=0
@@ -132,6 +156,11 @@ run_case matching pass '' --check-only
 check 'check-only calls no Vercel command' no_call 'vercel'
 check 'check-only rebuilds locally' grep -Fxq 'npm <run> <build>' "$CALLS_LOG"
 check 'filename with spaces is fetched as one encoded URL' grep -Fq '<https://example.test/brand%20mark.svg>' "$CURL_LOG"
+check 'filename with URL and config syntax is encoded' grep -Fq '<https://example.test/odd%20%22name%22%20%231%20%5B%C3%A9%5D%20100%25.svg>' "$CURL_LOG"
+check 'every built file is compared' grep -Fq ' 7 built static files match' "$fixture/matching.log"
+check 'every built file is fetched' test "$(grep -c '^fetch ' "$CURL_LOG")" -eq 7
+check 'all files share one curl run after the header request' test "$(grep -c '^curl ' "$CURL_LOG")" -eq 2
+check 'the shared run ignores curlrc and stops at the first failure' grep -Fq 'curl <-q> <-fsSL> <--fail-early> <-K>' "$CURL_LOG"
 check 'check-only prints pinned preflight' grep -Fq 'vercel build --prod --project fixture-project --yes --scope fixture-scope' "$fixture/matching.log"
 check 'check-only prints pinned prebuilt deploy' grep -Fq 'vercel deploy --prebuilt --prod --project fixture-project --yes --scope fixture-scope' "$fixture/matching.log"
 check 'check-only prints pinned domain binding' grep -Fq 'vercel domains add example.test fixture-project --scope fixture-scope' "$fixture/matching.log"
@@ -173,6 +202,20 @@ for asset in 'brand mark.svg' '_astro/site.woff2'; do
   run_case "missing-$name" fail "cannot fetch /$asset" --check-only
   cp "$fixture/dist/$asset" "$fixture/live/$asset"
 done
+
+middle=$(find dist -type f | sed -n 3p); middle=${middle#dist/}
+mv "$fixture/live/$middle" "$fixture/missing-middle"
+run_case missing-middle fail "cannot fetch /${middle%index.html} from" --check-only
+cp "$fixture/dist/$middle" "$fixture/live/$middle"
+export CURL_LATE_FAIL=1
+run_case curl-fails-after-match fail 'curl failed while fetching files' --check-only
+export CURL_LATE_FAIL=0
+mv dist "$fixture/full-dist"
+mkdir dist
+ln -s "$fixture/full-dist/index.html" dist/index.html
+run_case no-regular-files pass ' 0 built static files match' --check-only
+mv dist "$fixture/empty-dist"
+mv "$fixture/full-dist" dist
 
 export HTTP_STATUS=401
 run_case unsigned-non200 fail 'does not answer 200' --check-only

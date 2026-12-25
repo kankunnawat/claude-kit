@@ -45,9 +45,6 @@ const { chromium } = (() => {
   return createRequire(resolve(globalRoot, '@playwright/test/package.json'))('playwright');
 })();
 
-const checks = {};
-const screenshots = [];
-const record = (name, pass, value) => { checks[name] = { pass: Boolean(pass), value }; };
 const pause = page => page.waitForTimeout(650);
 const settle = async page => { await page.evaluate(() => document.fonts.ready).catch(() => {}); await pause(page); };
 const scroll = async (page, y) => { await page.evaluate(y => scrollTo(0, y), y); await pause(page); };
@@ -60,15 +57,20 @@ const box = async (page, selector) => {
     return { top: r.top, bottom: r.bottom, height: r.height, position: getComputedStyle(el).position };
   });
 };
-const shoot = async (page, name, fullPage = false) => {
-  const path = resolve(out, name);
-  await page.screenshot({ path, fullPage });
-  screenshots.push(path);
+// Each run keeps its own evidence, so the report follows the order of the runs, not which one finished first.
+const newRun = (label, check) => {
+  const checks = {};
+  const shots = [];
+  const record = (name, pass, value) => { checks[name] = { pass: Boolean(pass), value }; };
+  const shoot = async (page, name, fullPage = false) => {
+    shots.push({ path: resolve(out, name), image: await page.screenshot({ fullPage }) });
+  };
+  return { label, checks, shots, start: () => check({ record, shoot }) };
 };
 
-const browser = await chromium.launch({ channel: 'chrome' });
-try {
-  for (const { width, height } of viewports) {
+const first = viewports[0];
+const runs = [
+  ...viewports.map(({ width, height }) => newRun(`${width}x${height}`, async ({ record, shoot }) => {
     const tag = String(width);
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2 });
     const page = await context.newPage();
@@ -166,34 +168,41 @@ try {
     if (article) { route = article; await page.goto(new URL(article, url).href); await settle(page); }
     record(`consoleClean:${tag}`, errors.length === 0, errors);
     await context.close();
-  }
+  })),
+  newRun('reducedMotion', async ({ record }) => {
+    const reduced = await browser.newContext({ viewport: first, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+    const reducedPage = await reduced.newPage();
+    await reducedPage.goto(url); await settle(reducedPage);
+    const motion = await reducedPage.evaluate(() => ({
+      running: document.getAnimations().filter(a => a.playState === 'running').map(a => a.animationName ?? a.constructor.name),
+      textLength: document.body.innerText.length,
+    }));
+    record('reducedMotion', motion.running.length === 0 && motion.textLength > 200, motion);
+    await reduced.close();
+  }),
+  newRun('noJs', async ({ record }) => {
+    const noJs = await browser.newContext({ viewport: first, deviceScaleFactor: 2, javaScriptEnabled: false });
+    const noJsPage = await noJs.newPage();
+    await noJsPage.goto(url); await noJsPage.waitForTimeout(650);
+    const stateWithoutJs = {
+      textLength: (await noJsPage.locator('body').innerText()).length,
+      h1Visible: await noJsPage.locator('h1').first().evaluate(el => el.checkVisibility()),
+    };
+    record('noJs', stateWithoutJs.textLength > 200 && stateWithoutJs.h1Visible, stateWithoutJs);
+    await noJs.close();
+  }),
+];
 
-  const first = viewports[0];
-  const reduced = await browser.newContext({ viewport: first, deviceScaleFactor: 2, reducedMotion: 'reduce' });
-  const reducedPage = await reduced.newPage();
-  await reducedPage.goto(url); await settle(reducedPage);
-  const motion = await reducedPage.evaluate(() => ({
-    running: document.getAnimations().filter(a => a.playState === 'running').map(a => a.animationName ?? a.constructor.name),
-    textLength: document.body.innerText.length,
-  }));
-  record('reducedMotion', motion.running.length === 0 && motion.textLength > 200, motion);
-  await reduced.close();
+const browser = await chromium.launch({ channel: 'chrome' });
+const results = await Promise.allSettled(runs.map(run => run.start()));
+await browser.close();
 
-  const noJs = await browser.newContext({ viewport: first, deviceScaleFactor: 2, javaScriptEnabled: false });
-  const noJsPage = await noJs.newPage();
-  await noJsPage.goto(url); await noJsPage.waitForTimeout(650);
-  const stateWithoutJs = {
-    textLength: (await noJsPage.locator('body').innerText()).length,
-    h1Visible: await noJsPage.locator('h1').first().evaluate(el => el.checkVisibility()),
-  };
-  record('noJs', stateWithoutJs.textLength > 200 && stateWithoutJs.h1Visible, stateWithoutJs);
-  await noJs.close();
-} catch (error) {
-  record('executionComplete', false, { error: error.stack });
-} finally {
-  await browser.close();
-  const report = { url, checks, screenshots };
-  writeFileSync(resolve(out, 'checks.json'), `${JSON.stringify(report, null, 2)}\n`);
-  console.log(JSON.stringify(report, null, 2));
-  if (Object.values(checks).some(check => !check.pass)) process.exitCode = 1;
-}
+const checks = Object.assign({}, ...runs.map(run => run.checks));
+const failures = results.flatMap(({ reason, status }, i) => status === 'rejected' ? [`${runs[i].label}: ${reason.stack}`] : []);
+if (failures.length) checks.executionComplete = { pass: false, value: { error: failures.join('\n\n') } };
+const shots = runs.flatMap(run => run.shots);
+for (const { path, image } of shots) writeFileSync(path, image);
+const report = { url, checks, screenshots: shots.map(shot => shot.path) };
+writeFileSync(resolve(out, 'checks.json'), `${JSON.stringify(report, null, 2)}\n`);
+console.log(JSON.stringify(report, null, 2));
+if (Object.values(checks).some(check => !check.pass)) process.exitCode = 1;

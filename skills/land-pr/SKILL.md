@@ -37,6 +37,7 @@ Worktree: in place, or rebuilt from the branch
 - `../unblock-all/references/owner-contract.md`: the shared rules on authority and consent.
 
 You type every write yourself, so the merge guard judges it.
+The one exception is `../finish/cleanup.sh` in step 11, which never merges: it can push a `wip/backup-<name>` branch and remove the worktree, and the guard sees neither.
 
 ## How it runs
 
@@ -160,7 +161,7 @@ You type every write yourself, so the merge guard judges it.
     Run only three parts of `/finish`, in this order.
     - The tracker update that its step 5 lists, under that step's approval rule, with the ticket key and comment shape resolved as its step 1 does.
     - The daily log of its step 9.
-    - Its step 7 block, run from inside the worktree, with `LAND_PR_CLOSE_OUT=1` exported in the same command as the block.
+    - Its step 7 script: `LAND_PR_CLOSE_OUT=1 bash <finish skill dir>/cleanup.sh`, by its absolute path from inside the worktree, never after `cd` into the skill directory.
 
     This step makes no new commit on the PR branch, merges nothing and deploys nothing.
     A new commit would move the head past the verdict, and after a merge step 7 would keep the worktree because HEAD no longer equals the PR head.

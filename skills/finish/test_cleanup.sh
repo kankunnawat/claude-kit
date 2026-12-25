@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Runs the step 7 cleanup block of SKILL.md against a throwaway repo.
+# Runs cleanup.sh, step 7 of SKILL.md, against a throwaway repo.
 # Each case builds a bare origin, a main checkout and a linked worktree on a
-# pushed branch, then runs the block from inside the worktree with a mock gh.
-# The block is read from SKILL.md, never copied here.
+# pushed branch, then runs the script from inside the worktree with a mock gh.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 command -v jq >/dev/null || { echo "jq is required (the mock gh applies -q with it)"; exit 2; }
@@ -14,12 +13,8 @@ T="$(mktemp -d)" || exit 2
 T="$(cd "$T" && pwd -P)" || exit 2
 trap 'find "$T" -depth -delete 2>/dev/null' EXIT
 
-BLOCK="$T/block.sh"
-awk '/^7\. \*\*Clean up the ticket worktree/{s=1}
-     s && /^ *```bash/{f=1; next}
-     f && /^ *```/{exit}
-     f{sub(/^   /, ""); print}' "$HERE/SKILL.md" > "$BLOCK"
-grep -q 'git worktree remove' "$BLOCK" || { echo "could not extract the step 7 bash block from SKILL.md"; exit 2; }
+CLEANUP="$HERE/cleanup.sh"
+[ -x "$CLEANUP" ] || { echo "$CLEANUP is missing or not executable"; exit 2; }
 
 # Mock tools. gh answers `pr view <branch> --json ... [-q expr]` from MOCK_PR_*.
 # lsof prints nothing: a real system-wide scan is slow and not hermetic.
@@ -70,11 +65,11 @@ fixture() {
   HEAD_SHA=$(run git -C "$WT" rev-parse HEAD)
 }
 
-# cleanup <state> <pr head> [VAR=value ...]: runs the block inside the worktree.
+# cleanup <state> <pr head> [VAR=value ...]: runs the script inside the worktree, or in $FROM below it.
 cleanup() {
   local state=$1 head=$2; shift 2
-  OUT=$(cd "$WT" && run MOCK_PR_STATE="$state" MOCK_PR_HEAD="$head" \
-    MOCK_PR_URL="https://example.invalid/pr/1" "$@" bash "$BLOCK" 2>&1)
+  OUT=$(cd "$WT/${FROM:-}" && run MOCK_PR_STATE="$state" MOCK_PR_HEAD="$head" \
+    MOCK_PR_URL="https://example.invalid/pr/1" "$@" bash "$CLEANUP" 2>&1)
 }
 
 branch_kept() { run git -C "$MAIN" rev-parse -q --verify "refs/heads/$BR" >/dev/null; }
@@ -138,6 +133,51 @@ run git -C "$MAIN" push -q origin --delete "$BR"
 cleanup MERGED 0000000000000000000000000000000000000000 LAND_PR_CLOSE_OUT=1
 if [ -d "$WT" ]; then ok "worktree stays"; else bad "worktree stays"; fi
 case "$OUT" in (*"PR ended at"*) ok "output says the PR ended at another commit";; (*) bad "output says the PR ended at another commit";; esac
+
+echo "case j: PR merged, run from a subfolder, .env only in the worktree root"
+fixture j
+echo .env > "$MAIN/.git/info/exclude"
+echo secret > "$WT/.env"
+mkdir "$WT/sub"
+FROM=sub cleanup MERGED "$HEAD_SHA"
+if [ -f "$WT/.env" ]; then ok ".env stays"; else bad ".env stays"; fi
+case "$OUT" in (*"ignored files exist only here"*".env"*) ok "output names the .env";; (*) bad "output names the .env";; esac
+cp "$WT/.env" "$MAIN/.env"
+FROM=sub cleanup MERGED "$HEAD_SHA"
+if [ ! -d "$WT" ]; then ok "worktree removed once the main checkout has the same .env"; else bad "worktree removed once the main checkout has the same .env"; fi
+
+echo "case k: PR merged, untracked file hidden by status.showUntrackedFiles=no"
+fixture k
+run git -C "$MAIN" config status.showUntrackedFiles no
+echo notes > "$WT/notes.txt"
+cleanup MERGED "$HEAD_SHA"
+if [ -f "$WT/notes.txt" ]; then ok "file stays"; else bad "file stays"; fi
+if run git -C "$C/origin.git" show wip/backup-wt:notes.txt >/dev/null 2>&1; then ok "file backed up"; else bad "file backed up"; fi
+
+echo "case l: PR merged, the backup commit fails, an earlier backup is on origin"
+fixture l
+run git -C "$WT" push -q origin "HEAD:refs/heads/wip/backup-wt"
+run git init -q "$WT/nested"
+cleanup MERGED "$HEAD_SHA"
+if [ -d "$WT/nested" ]; then ok "worktree stays"; else bad "worktree stays"; fi
+if run git -C "$C/origin.git" rev-parse -q --verify refs/heads/wip/backup-wt >/dev/null; then ok "earlier backup stays"; else bad "earlier backup stays"; fi
+case "$OUT" in (*"backed up"*) bad "output does not claim a backup";; (*) ok "output does not claim a backup";; esac
+
+echo "case m: PR merged, ignored files with cache names, or in a tracked build folder"
+fixture m
+printf '.env\ntarget\nnode_modules\n' > "$MAIN/.git/info/exclude"
+mkdir "$WT/build" "$WT/node_modules"
+echo x > "$WT/build/tracked"; echo x > "$WT/node_modules/pkg"
+run git -C "$WT" add build/tracked
+run git -C "$WT" commit -q -m build
+HEAD_SHA=$(run git -C "$WT" rev-parse HEAD)
+echo secret > "$WT/build/.env"; echo secret > "$WT/target"
+cleanup MERGED "$HEAD_SHA"
+if [ -f "$WT/build/.env" ] && [ -f "$WT/target" ]; then ok "files stay"; else bad "files stay"; fi
+case "$OUT" in (*build/.env*target*) ok "output names both";; (*) bad "output names both";; esac
+rm -f "$WT/build/.env" "$WT/target"
+cleanup MERGED "$HEAD_SHA"
+if [ ! -d "$WT" ]; then ok "worktree with only node_modules removed"; else bad "worktree with only node_modules removed"; fi
 
 echo
 [ "$fails" -eq 0 ] && echo "all checks passed" || echo "$fails check(s) failed"

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Runs the step 7 cleanup block of SKILL.md against a throwaway repo.
+# Runs cleanup.sh, step 7 of SKILL.md, against a throwaway repo.
 # Each case builds a bare origin, a main checkout and a linked worktree on a
-# pushed branch, then runs the block from inside the worktree with a mock gh.
-# The block is read from SKILL.md, never copied here.
+# pushed branch, then runs the script from inside the worktree with a mock gh.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 command -v jq >/dev/null || { echo "jq is required (the mock gh applies -q with it)"; exit 2; }
@@ -14,12 +13,8 @@ T="$(mktemp -d)" || exit 2
 T="$(cd "$T" && pwd -P)" || exit 2
 trap 'find "$T" -depth -delete 2>/dev/null' EXIT
 
-BLOCK="$T/block.sh"
-awk '/^7\. \*\*Clean up the ticket worktree/{s=1}
-     s && /^ *```bash/{f=1; next}
-     f && /^ *```/{exit}
-     f{sub(/^   /, ""); print}' "$HERE/SKILL.md" > "$BLOCK"
-grep -q 'git worktree remove' "$BLOCK" || { echo "could not extract the step 7 bash block from SKILL.md"; exit 2; }
+CLEANUP="$HERE/cleanup.sh"
+[ -x "$CLEANUP" ] || { echo "$CLEANUP is missing or not executable"; exit 2; }
 
 # Mock tools. gh answers `pr view <branch> --json ... [-q expr]` from MOCK_PR_*.
 # lsof prints nothing: a real system-wide scan is slow and not hermetic.
@@ -70,11 +65,11 @@ fixture() {
   HEAD_SHA=$(run git -C "$WT" rev-parse HEAD)
 }
 
-# cleanup <state> <pr head> [VAR=value ...]: runs the block inside the worktree.
+# cleanup <state> <pr head> [VAR=value ...]: runs the script inside the worktree.
 cleanup() {
   local state=$1 head=$2; shift 2
   OUT=$(cd "$WT" && run MOCK_PR_STATE="$state" MOCK_PR_HEAD="$head" \
-    MOCK_PR_URL="https://example.invalid/pr/1" "$@" bash "$BLOCK" 2>&1)
+    MOCK_PR_URL="https://example.invalid/pr/1" "$@" bash "$CLEANUP" 2>&1)
 }
 
 branch_kept() { run git -C "$MAIN" rev-parse -q --verify "refs/heads/$BR" >/dev/null; }

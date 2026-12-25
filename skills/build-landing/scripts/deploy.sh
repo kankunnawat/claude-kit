@@ -116,9 +116,9 @@ if [ -n "$expect_robots" ]; then
 fi
 
 echo "== all static file parity"
-response_file=$(mktemp)
-trap 'rm -f "$response_file"' EXIT
-checked=0
+responses=$(mktemp -d)
+trap 'rm -rf "$responses"' EXIT
+files=(); paths=()
 while IFS= read -r -d '' file; do
   relative=${file#dist/}
   path="/$relative"
@@ -126,11 +126,27 @@ while IFS= read -r -d '' file; do
     index.html) path=/ ;;
     */index.html) path="/${relative%index.html}" ;;
   esac
-  url_path=$(node -e 'process.stdout.write(process.argv[1].split("/").map(encodeURIComponent).join("/"))' "$path")
-  curl -q -fsSL "https://$host$url_path" -o "$response_file" || { echo "cannot fetch $path from $host" >&2; exit 1; }
-  cmp -s "$file" "$response_file" || { echo "served $path differs from the local build" >&2; exit 1; }
-  checked=$((checked + 1))
+  files+=("$file"); paths+=("$path")
 done < <(find dist -type f -print0)
+checked=0; fetched=true
+if [ ${#files[@]} -gt 0 ]; then
+  # One curl run reuses the connection; response N belongs to files[N].
+  printf '%s\0' "${paths[@]}" | node -e '
+    const [host, directory] = process.argv.slice(1);
+    require("fs").readFileSync(0, "utf8").split("\0").slice(0, -1).forEach((path, index) => {
+      const url = `https://${host}${path.split("/").map(encodeURIComponent).join("/")}`;
+      console.log(`url = ${JSON.stringify(url)}\noutput = ${JSON.stringify(`${directory}/${index}`)}`);
+    });
+  ' "$host" "$responses" > "$responses/config"
+  curl -q -fsSL --fail-early -K "$responses/config" || fetched=false
+fi
+while [ "$checked" -lt ${#files[@]} ]; do
+  path=${paths[$checked]}
+  [ -f "$responses/$checked" ] || { echo "cannot fetch $path from $host" >&2; exit 1; }
+  cmp -s "${files[$checked]}" "$responses/$checked" || { echo "served $path differs from the local build" >&2; exit 1; }
+  checked=$((checked + 1))
+done
+[ "$fetched" = true ] || { echo "curl failed while fetching files from $host" >&2; exit 1; }
 echo "   $checked built static files match"
 
 echo "== verified: $host serves all static files from this build, unsigned, with ${robots:-x-robots-tag: (none)}"

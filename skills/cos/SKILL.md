@@ -281,7 +281,8 @@ this thread. Each run:
    failed or never started (`gh run list -R <repo> -b main -L 1`; owner,
    2026-12-19, after dotfiles CI sat refused by GitHub billing for 15
    days); "jobs: all ok" when none fail. Report only; never fix, reload
-   or unload a job.
+   or unload a job. In both reports, list each CI runner that GitHub shows
+   offline for the active areas (retro, 2026-12-27).
 8. In the evening, run the retro.
 9. Update the queue page in place. Build the page and the record's CURRENT
    STATE with scripts/queue_page.py and an items file; it refuses on a

@@ -4,7 +4,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-if len(sys.argv) < 3 or not sys.argv[1]:
+if len(sys.argv) < 3 or not sys.argv[1] or any(not name.strip() for name in sys.argv[2:]):
     print("usage: sweep-check.py <time-file> <machine> ...", file=sys.stderr)
     sys.exit(2)
 
@@ -16,7 +16,7 @@ try:
         raise FileNotFoundError(f"folder not found: {path.parent}")
     lines = path.read_text().splitlines() if path.exists() else []
     for number, line in enumerate(lines, 1):
-        fields = line.split()
+        fields = line.strip().rsplit(None, 1)
         if not fields:
             continue
         try:

@@ -168,12 +168,13 @@ report.
    read only `## CURRENT STATE` and the recent tail of `cos/records/<date>.md`,
    and run multi-thread sweeps in a read-only subagent or compact `jq`/Python
    summary instead of dumping raw thread JSON into this thread.
-3. **Sweep check.** Before every reply, run
+3. **Act, then check sweeps.** Off hold, first set a hold, relay an
+   answer, change a roster row or build a report as needed. Nothing else.
+   Before replying, run
    `scripts/sweep-check.py <local-folder>/last-settle-sweep.txt <machine> ...`
    with each roster Mac and any other linked Mac. Fix path errors and retry.
-   Sweep due Macs per `unblock-all` step 5 unless the flag pass will sweep
-   them this tick (owner, 2026-12-28).
-   Off hold, relay an answer, change a row or build a report. Nothing else.
+   Sweep due Macs per `unblock-all` step 5 unless the flag pass already
+   swept them this tick (owner, 2026-12-28).
 4. **Write.** Append one Log line to today's record. Rewrite CURRENT STATE
    when it changed.
 5. **Reply.** If nothing changed, one line. A lead's report that went as
@@ -250,7 +251,7 @@ this thread. Each run:
    off.
 2. Pull the brains and read both rosters. Stop if the holder line names
    another thread.
-3. Run the Tick step 3 check, then `unblock-all` in flag mode.
+3. Run `unblock-all` in flag mode, then the Tick step 3 check.
    It skips every area on hold. When a flagged PR has merged,
    compare the merged head with the approval record.
    Flag mismatches for reconciliation before closing the reminder.

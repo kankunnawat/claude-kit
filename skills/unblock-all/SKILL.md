@@ -250,7 +250,7 @@ As soon as the user answers:
   30 minutes ago. A full pass never skips it (owner, 2026-11-29).
   After a complete sweep and re-list, run this in the local folder
   with `machine` set to that Mac's name (owner, 2026-12-28):
-  `printf '%s %s\n' "$machine" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> last-settle-sweep.txt`
+  `printf '%s %s\n' "${machine:?}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> last-settle-sweep.txt`
 - Consider only top-level threads outside the never-settle list.
   Under the owner's standing approval, the chief of staff settles and
   records done threads unless pinned or carrying an open ask.
@@ -262,9 +262,10 @@ As soon as the user answers:
   in local triage (owner, 2026-12-28). On the second consecutive listing
   on that Mac, read more history once, even if unchanged. Settle if done
   and unpinned. For a pin, open ask or remaining doubt, ask the owner
-  one clear question instead. Record it and stop relisting the thread.
-  Use "Needs you" in flag mode. Defer questions during a chief of staff
-  hold or a hold on that area.
+  one clear question instead. Use "Needs you" in flag mode.
+  During a chief of staff or area hold, keep the question pending in
+  local triage. Ask it on the first sweep after both holds clear.
+  Stop relisting only after settling the thread or asking the question.
 - Keep that sweep cheap. Filter on the thread list alone first (status,
   pending requests, `updatedAt`, roster names, the never-settle list), and
   read only the threads that pass: one item each, at most 800 characters.

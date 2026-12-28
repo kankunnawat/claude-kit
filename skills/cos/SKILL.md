@@ -173,7 +173,7 @@ report.
    with each roster Mac and any other linked Mac. Fix path errors and retry.
    Sweep due Macs per `unblock-all` step 5 unless the flag pass will sweep
    them this tick (owner, 2026-12-28).
-   Off hold, relay an answer, change a row or build a report as needed.
+   Off hold, relay an answer, change a row or build a report. Nothing else.
 4. **Write.** Append one Log line to today's record. Rewrite CURRENT STATE
    when it changed.
 5. **Reply.** If nothing changed, one line. A lead's report that went as

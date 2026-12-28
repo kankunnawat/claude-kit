@@ -9,23 +9,34 @@ if len(sys.argv) < 3 or not sys.argv[1]:
     sys.exit(2)
 
 path = Path(sys.argv[1])
+now = datetime.now(timezone.utc)
 last = {}
 try:
     if not path.parent.is_dir():
         raise FileNotFoundError(f"folder not found: {path.parent}")
     lines = path.read_text().splitlines() if path.exists() else []
-    for line in lines:
+    for number, line in enumerate(lines, 1):
         fields = line.split()
-        if len(fields) < 2:  # Legacy timestamps have no machine.
+        if not fields:
             continue
-        machine, stamp = fields
-        when = datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        try:
+            if len(fields) == 1:  # Legacy timestamps have no machine.
+                datetime.fromisoformat(line.strip().replace("Z", "+00:00"))
+                continue
+            machine, stamp = fields
+            when = datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        except ValueError:
+            print(f"sweep-check: invalid entry on line {number}", file=sys.stderr)
+            continue
+        if when > now:
+            print(f"sweep-check: future time on line {number}", file=sys.stderr)
+            continue
         last[machine] = max(when, last.get(machine, when))
 except (OSError, ValueError) as error:
     print(f"sweep-check: {error}", file=sys.stderr)
     sys.exit(2)
 
-cutoff = datetime.now(timezone.utc) - timedelta(minutes=30)
+cutoff = now - timedelta(minutes=30)
 for machine in sys.argv[2:]:
     when = last.get(machine)
     stamp = when.strftime("%Y-%m-%dT%H:%M:%SZ") if when else "never"

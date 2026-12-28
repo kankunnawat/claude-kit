@@ -31,3 +31,28 @@ code=0
 "$check" "$tmp/missing/file" A || code=$?
 [[ $code == 2 ]]
 echo "wrong path exit=$code"
+
+read -r under over future < <(python3 - <<'PY'
+from datetime import datetime, timedelta, timezone
+now = datetime.now(timezone.utc)
+print(*[(now - timedelta(seconds=s)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        for s in (1790, 1810, -3600)])
+PY
+)
+printf 'A %s\nB %s\nC %s\nD %s\nD %s\n' \
+  "$under" "$over" "$future" "$future" "$over" > "$file"
+expect "A last=$under due=no
+B last=$over due=yes
+C last=never due=yes
+D last=$over due=yes" A B C D
+
+printf 'A invalid\nB %s\nA extra fields\nbroken\n' "$now" > "$file"
+expect "A last=never due=yes
+B last=$now due=no" A B 2> "$tmp/errors"
+grep 'line 1' "$tmp/errors"
+grep 'line 3' "$tmp/errors"
+grep 'line 4' "$tmp/errors"
+code=0
+"$check" "$file" || code=$?
+[[ $code == 2 ]]
+echo "missing machine exit=$code"

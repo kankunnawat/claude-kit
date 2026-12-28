@@ -357,15 +357,28 @@ the owner-yes rule below):
 2. a 1-line rule update in that repo's `CLAUDE.md` / `AGENTS.md`, or
 3. a cheap deterministic gate.
 
-Output at most three proposals, the costliest defects first; list the rest
-by PR number so the next retro routes them. Each has the evidence (record lines), the
-exact change (file and text), and what it saves. The owner answers yes or
-no to each. Apply a yes the same evening and log it. Never raise a declined
-proposal again; keep the declined list in the file the proposal targeted,
-or in the main roster when it targeted a skill.
+If a roster names a folder under `Nightly proposals:`, read its newest dated file.
+Consider an older unanswered item only if a newer file or today's records show the problem again.
+Never scan the backlog.
 
-The retro never edits a skill, a rule file, a roster number or a manual
-without that yes.
+Check each target file and the declined list.
+Drop changes already in place and proposals the owner declined.
+Merge duplicates across both sources.
+Ask about at most three proposals total, costliest problem first.
+List remaining escaped defects by PR number for the next retro.
+Keep each area's evidence and decisions in its own records.
+
+Show the evidence, exact change (file and text) and what it saves.
+Ask for a yes or no with the question tool.
+Never ask the owner to tick a file.
+For each nightly item the owner answers, mark its line in the source file:
+`[x] approve` or `[x] reject, because: <the owner's words>`.
+Leave unasked and unanswered items unmarked.
+
+Never change a target without the owner's yes.
+Apply approved changes through the target's normal process that evening and log them.
+Never raise a declined proposal again.
+Keep the declined list in the target file, or in the main roster for skills.
 
 Track two numbers per day, counted from the records, never from memory:
 owner asks open at the report and the age of the oldest.

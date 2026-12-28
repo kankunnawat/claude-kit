@@ -219,9 +219,9 @@ The owner has one queue, across every area.
   session that merges; never merge here. A bare `merge #<n>` counts only
   in a thread that runs in that repo (retro, 2026-12-04).
 - When an owner ask is whether to land a PR the merge guard lets an agent
-  merge, on any machine, ask here in plain words and relay any clear yes
-  ("go", "approve"); never ask the owner to type a merge word or send them
-  to another thread to type one (owner, 2026-12-06).
+  merge, ask in plain words and relay any clear yes ("go", "approve");
+  never ask the owner to type a merge word or send them to another thread
+  to type one (owner, 2026-12-06).
 - When an owner ask is whether to land a PR that needs the owner's own
   word and verified CoS approval is unavailable, ask the exact approval question here
   (`merge <repo>#<n> at <full head>?`, options `Approve merge #<n>` and

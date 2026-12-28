@@ -85,15 +85,16 @@ A rule that two of them need lives here, once.
   ("go", "approve", "yes") is the approval; relay it. Never ask the owner
   to type an exact phrase, or to type it in another thread. When the guard
   keeps the PR for the owner (`review:flagged`, a held path, another
-  author), use the verified CoS procedure below when available.
+  author), use the verified CoS procedure below when available
+  and only when both sessions run on the same Mac.
   Otherwise ask the one-click approval question in the thread the owner is
   in, or in the merging session's own thread when that session runs on
   another machine (`merge <repo>#<n> at <full head>?`, options
   `Approve merge #<n>` and `Not now`, alone in its call), so one click
   is the approval. Ask for a typed merge word only where the repo's own
   rules forbid that click.
-  Ask it last: report finished work first, where the owner can read it
-  while the question is open (owner, 2026-12-28).
+  Ask it last: report finished work first, because an open question stops
+  the thread (owner, 2026-12-28).
 - A standing approval is written in the area's manual, with its date and
   its exact scope: for a batch area its manual text, for a watch area a
   section "Standing approvals" of the area file. It is the owner's own

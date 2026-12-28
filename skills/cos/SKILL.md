@@ -121,8 +121,8 @@ launches, no asks, no relays that start work.
   order, and say in the reply that the hold ended (retro, 2026-12-14). A
   new question or pushback sets it again. This hold is the chief of
   staff's own. It does not put any area on hold.
-- **Only the last message of a turn is visible to the owner.** Put
-  everything they need in it. A question from the owner ends the turn with
+- **Put everything the owner needs in the last message** unless a tool
+  shows them the full report mid-turn. A question from the owner ends the turn with
   its answer and nothing started.
 - **Open asks lead every reply.** After the "▶ YOU:" line, list at most
   three things still waiting on the owner, from the top of the queue, each
@@ -283,7 +283,7 @@ this thread. Each run:
    days); "jobs: all ok" when none fail. Report only; never fix, reload
    or unload a job. In both reports, list each CI runner that GitHub shows
    offline for the active areas (retro, 2026-12-27).
-8. In the evening, prepare the retro. Ask last, after the page update, push and report.
+8. In the evening, prepare the retro. Wait until after step 10 to ask.
 9. Update the queue page in place. Build the page and the record's CURRENT
    STATE with scripts/queue_page.py and an items file; it refuses on a
    banned string. Name each items file `YYYY-MM-DD-<kind>-items.json` in
@@ -294,8 +294,9 @@ this thread. Each run:
    stamp more than 2 minutes ahead of the clock (owner, 2026-12-11).
 10. Commit and push the record in each brain that changed.
 
-The report is the last message of the turn. It opens with the next
-action for the owner, as the owner contract's "Status reply" says. A ping goes out only where an
+End the turn with the report unless you send it mid-turn before retro questions (see Retro).
+It opens with the next action for the owner, as the owner contract's "Status reply" says.
+A ping goes out only where an
 area's manual has a ping rule that allows one at this hour.
 
 ## Handoff
@@ -358,30 +359,42 @@ the owner-yes rule below):
 3. a cheap deterministic gate.
 
 If a roster names a folder under `Nightly proposals:`, read its newest dated file.
-Consider an older unanswered item only if a newer file or today's records show the problem again.
+Consider an older unasked item only if a newer file or today's records show the problem again.
 Never scan the backlog.
 
 Map paths from other machines to the same local files before checking targets.
 Check each target and the declined lists, including the main roster's.
 Drop changes already in place and proposals the owner declined.
 Merge duplicates across both sources.
-Select at most three proposals total, costliest problem first.
+Unanswered questions from earlier retros come first and count toward the limit of three.
+Fill any remaining slots with the costliest problems first.
 List remaining escaped defects by PR number for the next retro.
 Keep each area's evidence and decisions in its own records.
 
 Before asking, save each proposal in the day's Log with its target and exact change.
 Include every source file and item number, even for merged duplicates.
-Keep a link to the entry in CURRENT STATE until answered.
-Finish the page update, push and send the report before opening the question tool.
-Ask for a yes or no there, never by ticking a file.
+For a multi-line change, preserve the line breaks in a file and link it from the Log line.
+In each report's items file, put the Log link in `state_after` for CURRENT STATE.
+Keep it until the owner declines or the change merges or goes live.
+
+After step 10, use a mid-turn message tool if it keeps the full report visible during questions.
+Send the report first, then ask with the question tool.
+Without such a tool, end the turn with the report including one plain-text line per retro question.
+For “run the retro now”, save and push, then ask directly with the question tool.
+Ask for a yes or no, never a tick in a file.
 Show the evidence, exact change, savings and any “Check before approving” line.
 
 Whichever chief of staff session receives the answer, even days later, uses that entry.
 Mark every matching nightly item `[x] approve` or `[x] reject, because: <the owner's words>`.
 Leave unasked and unanswered items unmarked.
-Apply only approved changes through the target's normal process and log the result.
+Apply a yes through the target's normal process that evening, or immediately if the answer comes later.
+If the target requires a PR, open it then.
+Log the result and write the commit or PR beside each `[x] approve`.
+The retro never edits a skill, a rule file, a roster number or a manual without that yes.
+
 Never raise a declined proposal again.
 Keep one line per declined nightly item in the main roster's declined list.
+Give the source date, target and gist of the change so reworded copies match.
 For other declines, use the target file or the main roster for skills.
 Commit and push the marked files, record and any updated declined list.
 

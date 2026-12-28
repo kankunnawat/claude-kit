@@ -283,7 +283,7 @@ this thread. Each run:
    days); "jobs: all ok" when none fail. Report only; never fix, reload
    or unload a job. In both reports, list each CI runner that GitHub shows
    offline for the active areas (retro, 2026-12-27).
-8. In the evening, run the retro.
+8. In the evening, prepare the retro. Ask last, after the page update, push and report.
 9. Update the queue page in place. Build the page and the record's CURRENT
    STATE with scripts/queue_page.py and an items file; it refuses on a
    banned string. Name each items file `YYYY-MM-DD-<kind>-items.json` in
@@ -361,24 +361,29 @@ If a roster names a folder under `Nightly proposals:`, read its newest dated fil
 Consider an older unanswered item only if a newer file or today's records show the problem again.
 Never scan the backlog.
 
-Check each target file and the declined list.
+Map paths from other machines to the same local files before checking targets.
+Check each target and the declined lists, including the main roster's.
 Drop changes already in place and proposals the owner declined.
 Merge duplicates across both sources.
-Ask about at most three proposals total, costliest problem first.
+Select at most three proposals total, costliest problem first.
 List remaining escaped defects by PR number for the next retro.
 Keep each area's evidence and decisions in its own records.
 
-Show the evidence, exact change (file and text) and what it saves.
-Ask for a yes or no with the question tool.
-Never ask the owner to tick a file.
-For each nightly item the owner answers, mark its line in the source file:
-`[x] approve` or `[x] reject, because: <the owner's words>`.
-Leave unasked and unanswered items unmarked.
+Before asking, save each proposal in the day's Log with its target and exact change.
+Include every source file and item number, even for merged duplicates.
+Keep a link to the entry in CURRENT STATE until answered.
+Finish the page update, push and send the report before opening the question tool.
+Ask for a yes or no there, never by ticking a file.
+Show the evidence, exact change, savings and any “Check before approving” line.
 
-Never change a target without the owner's yes.
-Apply approved changes through the target's normal process that evening and log them.
+Whichever chief of staff session receives the answer, even days later, uses that entry.
+Mark every matching nightly item `[x] approve` or `[x] reject, because: <the owner's words>`.
+Leave unasked and unanswered items unmarked.
+Apply only approved changes through the target's normal process and log the result.
 Never raise a declined proposal again.
-Keep the declined list in the target file, or in the main roster for skills.
+Keep one line per declined nightly item in the main roster's declined list.
+For other declines, use the target file or the main roster for skills.
+Commit and push the marked files, record and any updated declined list.
 
 Track two numbers per day, counted from the records, never from memory:
 owner asks open at the report and the age of the oldest.

@@ -59,11 +59,10 @@ The rules shared with `cos`, `lead`, `merge-agent`, `land-pr` and
   - send each bucket 6 item back to its thread; never file it as a to-do,
     and count them in one "sent back for evidence: n" line of the list
     (outside the 8 lines; left out when n is 0);
-  - when the chief of staff runs the pass, settle the threads that pass
-    the done test of step 5, minus its never-settle list, and name each in
-    one "settled: n" line (outside the 8 lines). Any other session settles
-    none. Count the rest that look finished in one "looks finished: n"
-    line that names each in a few words (outside the 8 lines);
+  - only the chief of staff settles in this pass, per step 5.
+    Outside the 8 lines, name each settle in "settled: n", including
+    tick settles since the last report. All sessions name remaining
+    candidates in "looks finished: n" per step 5;
   - ask nothing and never call `AskUserQuestion`;
   - end with one "Needs you" list across every area. It is the owner's one
     queue. Order: what blocks running work first, then reviews that are
@@ -110,8 +109,8 @@ Do this before asking anything.
     message has role `user` and its `updatedAt` is under 15 minutes old.
   - The CLI cannot show a pending request's question or pick its options.
     Link the thread. The CLI cannot settle threads.
-    List the threads that pass the done test as "looks
-    finished". It reads this machine only: each linked machine
+    List "looks finished" candidates per step 5. The CLI reads this
+    machine only: each linked machine
     (`t3 environment list`) is not covered, and so is any project that no
     row, folder or named thread leads to.
 - Also read these sources where this session has a tool for them; a source
@@ -247,20 +246,33 @@ As soon as the user answers:
   final report is recorded (owner, 2026-12-06). A finished worker or
   fix-round thread that a lead launched passes even while its PR is
   open, once the lead has its report: the lead owns that PR.
-- The chief of staff settles every top-level thread that passes the done
-  test, at every tick and every pass, under the owner's standing approval
-  (owner, 2026-11-29: "On every tick"). A tick less than 30 minutes after
-  the last sweep skips it (owner: "Cap at 30 min"); a pass never skips it.
-  The time of the last sweep goes in the local file. It names each settle in its record
-  and in one "settled: n" line. A thread it is unsure about stays
-  unsettled and goes in the "looks finished: n" line.
+- The chief of staff skips a Mac on ticks only if swept less than
+  30 minutes ago. A full pass never skips it (owner, 2026-11-29).
+  After a complete sweep and re-list, run this in the local folder
+  with `machine` set to that Mac's name (owner, 2026-12-28):
+  `printf '%s %s\n' "${machine:?}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> last-settle-sweep.txt`
+- Consider only top-level threads outside the never-settle list.
+  Under the owner's standing approval, the chief of staff settles and
+  records done threads unless pinned or carrying an open ask.
+  For a replaced thread, wait for the successor to confirm takeover
+  instead of waiting two hours (owner, 2026-12-28). For a lead or holder,
+  the roster row must already name the successor.
+- "Looks finished" means a done or apparently done candidate left
+  unsettled without a decision. The chief of staff tracks these by id
+  in local triage (owner, 2026-12-28). On the second consecutive listing
+  on that Mac, read more history once, even if unchanged. Settle if done
+  and unpinned. For a pin, open ask or remaining doubt, ask the owner
+  one clear question instead. Use "Needs you" in flag mode.
+  During a chief of staff or area hold, keep the question pending in
+  local triage. Ask it on the first sweep after both holds clear.
+  Stop relisting only after settling the thread or asking the question.
 - Keep that sweep cheap. Filter on the thread list alone first (status,
   pending requests, `updatedAt`, roster names, the never-settle list), and
   read only the threads that pass: one item each, at most 800 characters.
   Keep a local file with one line per thread read: its id, `updatedAt`,
   `pendingRequestCount` and triage (done or not, and its ask in a few
-  words). Read such a thread again only when one of those two fields
-  changed.
+  words). Except for the second listing above, reread only when
+  one of those two fields changes.
 - A lead settles the threads it launched, as the lead skill's Tick says.
 - Any other session never settles on its own judgment. It lists the
   threads that pass the done test and asks the user before settling any.

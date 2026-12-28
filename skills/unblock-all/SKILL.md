@@ -59,11 +59,9 @@ The rules shared with `cos`, `lead`, `merge-agent`, `land-pr` and
   - send each bucket 6 item back to its thread; never file it as a to-do,
     and count them in one "sent back for evidence: n" line of the list
     (outside the 8 lines; left out when n is 0);
-  - when the chief of staff runs the pass, settle the threads that pass
-    the done test of step 5, minus its never-settle list, and name each in
-    one "settled: n" line (outside the 8 lines). Any other session settles
-    none. Count the rest that look finished in one "looks finished: n"
-    line that names each in a few words (outside the 8 lines);
+  - only the chief of staff settles in this pass, per step 5.
+    Outside the 8 lines, name each in "settled: n" and each uncertain
+    thread in "looks finished: n", in a few words;
   - ask nothing and never call `AskUserQuestion`;
   - end with one "Needs you" list across every area. It is the owner's one
     queue. Order: what blocks running work first, then reviews that are
@@ -247,13 +245,20 @@ As soon as the user answers:
   final report is recorded (owner, 2026-12-06). A finished worker or
   fix-round thread that a lead launched passes even while its PR is
   open, once the lead has its report: the lead owns that PR.
-- The chief of staff settles every top-level thread that passes the done
-  test, at every tick and every pass, under the owner's standing approval
-  (owner, 2026-11-29: "On every tick"). A tick less than 30 minutes after
-  the last sweep skips it (owner: "Cap at 30 min"); a pass never skips it.
-  The time of the last sweep goes in the local file. It names each settle in its record
-  and in one "settled: n" line. A thread it is unsure about stays
-  unsettled and goes in the "looks finished: n" line.
+- The chief of staff skips a Mac on ticks only if swept less than
+  30 minutes ago. A full pass never skips it (owner, 2026-11-29).
+  Only after a complete sweep and re-list, append `<machine> YYYY-MM-DDTHH:MM:SSZ`
+  (UTC) to local `last-settle-sweep.txt` (owner, 2026-12-28).
+- Consider only top-level threads outside the never-settle list.
+  Settle and record done threads unless pinned or carrying an open ask.
+  For a replaced thread, wait for the successor to confirm takeover
+  instead of waiting two hours (owner, 2026-12-28). For a lead or holder,
+  the roster row must already name the successor.
+- Track uncertain and pinned candidates as "looks finished" by id in local triage
+  (owner, 2026-12-28). On the second consecutive sighting on that Mac, settle
+  if done and unpinned. For a pin, open ask or remaining doubt, put one
+  clear question to the owner instead. Record it and stop listing the
+  thread as uncertain. Use "Needs you" in flag mode. Defer questions on hold.
 - Keep that sweep cheap. Filter on the thread list alone first (status,
   pending requests, `updatedAt`, roster names, the never-settle list), and
   read only the threads that pass: one item each, at most 800 characters.

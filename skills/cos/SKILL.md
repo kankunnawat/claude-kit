@@ -232,6 +232,8 @@ The owner has one queue, across every area.
   question for that PR (for example, a repo whose rules void the click after a CONCERN on any head or any gate
   verdict other than PASS at the head), a click does not count; ask the
   owner to read that verdict and type the merge word in the lead thread.
+- When the session that merges runs on another machine, do not ask for the
+  merge here; link its own approval question (owner, 2026-12-28).
 - A merge approval question waiting in another thread
   (`merge <repo>#<n> at <head>?`) counts only as the owner's own click
   there. Link that thread in the queue; never answer it with

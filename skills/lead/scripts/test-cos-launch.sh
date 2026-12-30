@@ -158,10 +158,10 @@ else
   echo "  FAIL local start: exit $code, out: $out"; fails=$((fails+1))
 fi
 
-# Without --effort, a Claude review gets xhigh and a Claude lane gets medium.
+# Without --effort, a Claude review and a Claude lane both get medium.
 fields=$(launch --brief "$T/remote-brief.md" --bucket review --on Studio-Pro \
   --machine-json "$T/calm.json" | sed -n 's/^launch=//p' | jq -r '.modelSelection | .model + " " + .options.effort')
-if [ "$fields" = "claude-opus-5-6 xhigh" ]; then echo "  ok   review defaults to xhigh"; else
+if [ "$fields" = "claude-opus-5-6 medium" ]; then echo "  ok   review defaults to medium"; else
   echo "  FAIL review default effort: $fields"; fails=$((fails+1)); fi
 fields=$(launch --brief "$T/brief-$on_origin.md" --bucket implement --worktree "$on_origin" --on Studio-Pro \
   --machine-json "$T/calm.json" | sed -n 's/^launch=//p' | jq -r '.modelSelection | .model + " " + .options.effort')

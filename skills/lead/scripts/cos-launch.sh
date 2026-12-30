@@ -10,7 +10,7 @@
 # refused when it prints slots=0. Flags after -- go to capacity.sh (the
 # machine's numbers from the roster, --quiet-hours).
 # Every start names its provider, model and effort (default claudeAgent,
-# claude-opus-5-6; effort xhigh for review and medium for implement on
+# claude-opus-5-6; effort medium for review and implement on
 # claudeAgent and claudeWork, high on every other provider), so no session
 # runs on a project default.
 # --repo is required: the area checkout, or a lane's own worktree. The thread
@@ -74,8 +74,7 @@ if [ -z "$provider" ] && [[ "$model" != gemini-* ]]; then
 fi
 if [ -z "$effort" ]; then
   case "$provider:$bucket" in
-    claudeAgent:review|claudeWork:review) effort=xhigh ;;
-    claudeAgent:implement|claudeWork:implement) effort=medium ;;
+    claudeAgent:*|claudeWork:*) effort=medium ;;
     *) effort=high ;;
   esac
 fi

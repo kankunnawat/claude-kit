@@ -195,20 +195,32 @@ Follow "Triage each ask" in [the decision rules](references/decision-rules.md).
 ## 3. Present one batch
 
 Follow "Present one batch" in the same file.
+Ask in the thread the user is in whenever a click or a word is enough.
+This includes a merge that the merge guard lets the user approve by a
+click, asked in the exact one-click form (`merge <repo>#<N> at <full head>?`,
+options `Approve merge #<N>` and `Not now`, with no "(Recommended)" marker),
+alone in its call.
+Send the user to another thread only for hands-on work, or where the
+repo's own rules, a question already waiting there, or a source this skill
+cannot send to (`list_sessions`, Duet) require it.
 
 ## 4. Relay the answers
 
-As soon as the user answers:
+As soon as the user answers, and before the final reply:
 
-- Pick the thread that owns the next step for each answer.
-  When a lead or another coordinating thread runs the workers, send
-  to it, not to its workers. Tell it about
-  anything you changed in its workers' threads (settles, closed to-dos).
+- Send each answer straight to the thread that asked, or to its lead when
+  a lead or another coordinating thread runs the workers (send to the
+  lead, not to its workers).
+  Never route an answer through an inbox thread.
+  Tell the lead about anything you changed in its workers' threads
+  (settles, closed to-dos).
 - An answer that needs no action ("keep", "leave it") still goes to the
   thread that listed the item, so it stops listing it.
 - Include the user's words, the option text they picked, and any limit that
   still applies. When the user typed their own answer, quote it word for word.
   Add no action, target or scope that the option text did not name.
+  Never write or relay a merge or release approval line in a message to
+  another session.
 - Check and send to one target at a time. Never batch the checks.
   Send only if a fresh read shows `.thread.pendingRequestCount` is 0.
   With MCP, call `t3_thread_read` immediately before that target's

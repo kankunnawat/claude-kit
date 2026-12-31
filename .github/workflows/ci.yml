@@ -22,60 +22,62 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Install test tools
+      # shellcheck and python3-yaml come with the ubuntu-24.04 image.
+      - name: Install gitleaks
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y python3-yaml
           curl -sSfL -o /tmp/gitleaks.tgz \
             https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tgz" | sha256sum -c -
           tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
 
-      - name: Secret scan
-        run: /tmp/gitleaks git --no-banner --redact .
+      # These only read the checkout or use their own temp directories, so they
+      # run at once. If one fails, the group fails the job.
+      - parallel:
+          - name: Secret scan
+            run: /tmp/gitleaks git --no-banner --redact .
 
-      - name: Shellcheck
-        run: git ls-files -z '*.sh' | xargs -0 shellcheck -S warning
+          - name: Shellcheck
+            run: git ls-files -z '*.sh' | xargs -0 shellcheck -S warning
 
-      - name: Skill frontmatter name matches folder
-        run: |
-          fails=0
-          for f in skills/*/SKILL.md; do
-            dir=$(basename "$(dirname "$f")")
-            name=$(awk 'NR==1 && $0!="---" {exit} NR>1 && $0=="---" {exit} /^name:/ {sub(/^name:[ \t]*/, ""); sub(/[ \t]+$/, ""); gsub(/["'\'']/, ""); print; exit}' "$f")
-            if [ "$name" != "$dir" ]; then
-              echo "::error file=$f::name '$name' does not match folder '$dir'"
-              fails=$((fails + 1))
-            fi
-          done
-          [ "$fails" -eq 0 ]
+          - name: Skill frontmatter name matches folder
+            run: |
+              fails=0
+              for f in skills/*/SKILL.md; do
+                dir=$(basename "$(dirname "$f")")
+                name=$(awk 'NR==1 && $0!="---" {exit} NR>1 && $0=="---" {exit} /^name:/ {sub(/^name:[ \t]*/, ""); sub(/[ \t]+$/, ""); gsub(/["'\'']/, ""); print; exit}' "$f")
+                if [ "$name" != "$dir" ]; then
+                  echo "::error file=$f::name '$name' does not match folder '$dir'"
+                  fails=$((fails + 1))
+                fi
+              done
+              [ "$fails" -eq 0 ]
 
-      - name: install.sh test
-        run: bash test-install.sh
+          - name: install.sh test
+            run: bash test-install.sh
 
-      - name: Portability test
-        run: python3 test-portability.py
+          - name: Portability test
+            run: python3 test-portability.py
 
-      - name: finish cleanup test
-        run: bash skills/finish/test_cleanup.sh
+          - name: finish cleanup test
+            run: bash skills/finish/test_cleanup.sh
 
-      - name: build-landing deploy test
-        run: bash skills/build-landing/scripts/test-deploy.sh
+          - name: build-landing deploy test
+            run: bash skills/build-landing/scripts/test-deploy.sh
 
-      - name: merge-agent test
-        run: python3 skills/merge-agent/test_merge_agent.py
+          - name: merge-agent test
+            run: python3 skills/merge-agent/test_merge_agent.py
 
-      - name: queue page test
-        run: python3 skills/cos/scripts/test_queue_page.py
+          - name: queue page test
+            run: python3 skills/cos/scripts/test_queue_page.py
 
-      - name: outer-loop metrics test
-        run: python3 skills/cos/scripts/test_outer_loop_metrics.py
+          - name: outer-loop metrics test
+            run: python3 skills/cos/scripts/test_outer_loop_metrics.py
 
-      - name: capacity test
-        run: bash skills/lead/scripts/test-capacity.sh
+          - name: capacity test
+            run: bash skills/lead/scripts/test-capacity.sh
 
-      - name: hold check test
-        run: bash skills/cos/scripts/test-hold-check.sh
+          - name: hold check test
+            run: bash skills/cos/scripts/test-hold-check.sh
 
-      - name: log rotation test
-        run: python3 skills/lead/scripts/test_cos_log.py
+          - name: log rotation test
+            run: python3 skills/lead/scripts/test_cos_log.py

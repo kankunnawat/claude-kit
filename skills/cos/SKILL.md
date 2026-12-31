@@ -388,14 +388,15 @@ Never scan the backlog.
 Pull every brain and read `## CURRENT STATE` of each brain's newest record to find open proposals.
 Map paths from other machines to local files before checking targets.
 Before deduplicating, check each brain's open approved lines by resolving each saved Log entry:
-- PR merged or change live: remove the line.
+- PR merged or change live: update every matching nightly item that still says `not applied yet` with the PR or commit, when there is one, or `live`, then remove the line.
 - PR closed without merging: log it in that brain, set the line's state back to `unanswered, last asked YYYY-MM-DD` (today's Bangkok date) to ask again on a later day, and return every matching nightly item to `[ ]`.
-- `approved, not applied yet`: retry applying it through the target's normal process, under the approval already given and only for the exact change the owner approved. Never re-ask for that approval. On success, log the result, update every matching nightly item's `[x] approve` mark with the PR link or commit, and update the saved line's state to `approved, <PR link or commit>` (or remove it if live). If it still cannot be applied, log the blocker in that brain and add one plain-words status line to the report naming what blocks it (for another brain, follow the other-brain rule below: no code, customer data, secrets or copied text, plus the link to its Log entry in that brain).
+- `approved, not applied yet`: first check for an existing PR or commit for that exact change instead of opening a second one. A PR closed without merging follows the closed-PR rule above. If none exists, retry applying it through the target's normal process, under the approval already given and only for the exact change the owner approved; never re-ask for that approval. Record an existing open or merged PR or commit, or a successful retry: log the result, update every matching nightly item's `[x] approve` mark with the PR link or commit, and update the saved line to `approved, <PR link or commit>` (or remove it if merged or live). If it still cannot be applied, log the blocker in that brain and add one plain-words status line to the report (or to the reply for "run the retro now") naming what blocks it (for another brain, follow the other-brain rule below: no code, customer data, secrets or copied text, plus the link to its Log entry in that brain).
 
 Drop changes already in place, nightly items already marked `[x]`, and proposals on any declined list (each target file, each area file and each brain's roster).
 Merge duplicates across both sources only within one brain.
 When a later nightly item duplicates an open proposal, append a full new Log entry in that brain with the same slug, every proposal field below and the combined sources, then point the saved line at it.
-If that proposal is approved, leave its state unchanged, do not ask, and mark the nightly item `[x] approve` with the existing PR link, commit or `not applied yet`.
+For an approved proposal, copy the target and exact change word for word from the approved entry and add only the new sources and any new evidence; leave its state unchanged, do not ask, and mark the nightly item `[x] approve` with the existing PR link, commit or `not applied yet`.
+A nightly item whose target or exact change differs in substance from an approved proposal is not a duplicate: treat it as a new, unanswered proposal with its own slug.
 Raise at most three proposals per retro.
 Unanswered proposals last asked on an earlier Bangkok date come first and count toward those three; fill remaining slots with the costliest problems first.
 Ask an unanswered proposal again only on a later Bangkok date, or when the owner asks for it; never re-ask an approved one.
@@ -411,7 +412,7 @@ Update `last asked` when an unanswered proposal is asked again, switch to `appro
 To resolve a saved line, look up its record, stamp and slug; if rotated out, look up the same stamp and slug in `<record-stem>.log-<YYYY-MM>.md` beside that record for that entry's month.
 
 A scheduled report always ends its turn after step 10 with the report last and the retro questions listed as text, however recently the owner wrote.
-Use the question tool only for "run the retro now", or in a later turn the owner starts; save and push the record, any retro change files and any updated nightly files in each brain that changed first, then end the turn with the reply.
+Use the question tool only for "run the retro now", or in a later turn the owner starts; save and push the record, any retro change files and any updated nightly files in each brain that changed first, then end the turn with the reply, including any blocked-apply status lines.
 Ask for a yes or no, never a tick in a file, with the savings and any "Check before approving" line.
 For a main-brain proposal, the report lists one plain-text line (area, short ask and Log link) and the question tool shows the evidence and exact change directly.
 For another brain's proposal, follow "The queue" in both the report and the question tool: give one plain-words line (no code, customer data, secrets or copied text from that brain) plus the link to its Log entry in that brain so the owner can read the exact change before answering.

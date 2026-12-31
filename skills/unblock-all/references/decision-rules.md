@@ -43,8 +43,13 @@ Put every ask in exactly one bucket:
    the thread's own rules reserve for the user.
 4. **Someone else must act.** Draft the message for the user to send (a
    paste-by-hand file, per the user's rules) instead of asking a question.
-5. **Action for the user.** A review, a click in a UI, a setting only they can
-   change. List it with the exact place to go; it is not a question.
+5. **Action for the user.** Hands-on work only the user can do (a review,
+   a click in an external UI, a setting only they can change), or an ask
+   whose repo rules, a question already waiting in that thread, or a source
+   this skill cannot send to require the user to go there.
+   List it with the exact place to go; it is not a question.
+   Do not put an ask here when a click or a word in the thread the user is
+   in is enough.
    A secret a thread needs is in this bucket: the user enters it on that
    machine, in the thread's own secret form or in a file they write
    themselves, never in a message.
@@ -77,9 +82,17 @@ Merge asks that share one root cause. Drop asks made stale by later events
 
 ## Present one batch
 
+Ask in the thread the user is in whenever a click or a word is enough.
+Send the user to another thread only for hands-on work, or where the
+repo's own rules or a question already waiting there require it.
+
 Ask with `AskUserQuestion`: one question per decision, at most 4 per call.
 With more than 4, ask the 4 that unblock the most, then the rest after the
 answers come back.
+A merge that the merge guard lets the user approve by a click uses the
+exact one-click form (`merge <repo>#<N> at <full head>?`, options
+`Approve merge #<N>` and `Not now`, with no "(Recommended)" marker), alone
+in its call.
 
 Keep every question and option short. The user reads them on a phone.
 
@@ -108,8 +121,10 @@ Keep every question and option short. The user reads them on a phone.
   answer.
 - Never re-ask what the user declined or already answered.
 - Never use letters from a non-Latin script in labels.
-- Never send the user to a PR, a doc or a board to answer. Link one only
-  when the answer needs their eyes on an artifact or a UI.
+- Never send the user to another thread, a PR, a doc or a board to answer
+  when a click or a word here is enough. Link one only for hands-on work,
+  eyes on an artifact or a UI, or where the repo's own rules or a question
+  already waiting there require it.
 - Without `AskUserQuestion`, send one text reply: number the decisions D1,
   D2 and the options 1, 2, 3, so "D1 2, D2 1" cannot be misread.
 

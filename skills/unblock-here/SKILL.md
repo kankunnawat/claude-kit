@@ -22,7 +22,7 @@ recording an answer there.
 
 ## 1. Collect
 
-Only this conversation. No thread sweep.
+Only this conversation's asks. No thread sweep.
 
 - Questions you left for the user that are still unanswered.
 - "Owner ruling needed" lists in a file or PR you wrote.
@@ -32,6 +32,11 @@ Only this conversation. No thread sweep.
 
 Read live state before you keep an ask: PR state, the tracker, the file.
 An old message is not evidence.
+Before asking, pull the brain repo your rules name, if any, and read
+today's chief of staff record (`cos/records/<date>.md`) and the area's
+decision record.
+If the user already answered an ask there, do not ask it again.
+Act on that answer and cite the line.
 
 ## 2. Triage and ask
 

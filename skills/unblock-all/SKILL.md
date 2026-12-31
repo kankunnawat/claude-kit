@@ -196,13 +196,16 @@ Follow "Triage each ask" in [the decision rules](references/decision-rules.md).
 
 Follow "Present one batch" in the same file.
 Ask in the thread the user is in whenever a click or a word is enough.
-This includes a merge that the merge guard lets the user approve by a
-click, asked in the exact one-click form (`merge <repo>#<N> at <full head>?`,
-options `Approve merge #<N>` and `Not now`, with no "(Recommended)" marker),
-alone in its call.
-Send the user to another thread only for hands-on work, or where the
-repo's own rules, a question already waiting there, or a source this skill
-cannot send to (`list_sessions`, Duet) require it.
+This includes a same-machine merge that the merge guard lets the user
+approve by a click, asked in the exact one-click form
+(`merge <repo>#<N> at <full head>?`, options `Approve merge #<N>` and
+`Not now`, with no "(Recommended)" marker), alone in its call.
+For merges, follow "Asking the owner to land a PR" in
+[the owner contract](references/owner-contract.md). Never ask locally when
+the merging session runs on another machine.
+Send the user to another thread only for hands-on work, an other-machine
+merge, or where the repo's own rules, a question already waiting there, or
+a source this skill cannot send to (`list_sessions`, Duet) require it.
 
 ## 4. Relay the answers
 

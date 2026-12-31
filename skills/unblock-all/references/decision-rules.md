@@ -36,7 +36,8 @@ Put every ask in exactly one bucket:
 3. **The user's decision.** Product scope, architecture, anything written to an
    external tracker or posted under the user's name
    (except what bucket 2 allows), messages to other people,
-   merges, production deploys and live writes, spending (prices, quotes,
+   merges (except what bucket 5 lists),
+   production deploys and live writes, spending (prices, quotes,
    purchases), deleting data, force-pushes, closing a PR, pushes to a
    protected branch, real customer data, a command that restarts, stops or
    reconfigures running sessions or the app that hosts them, and anything
@@ -44,12 +45,16 @@ Put every ask in exactly one bucket:
 4. **Someone else must act.** Draft the message for the user to send (a
    paste-by-hand file, per the user's rules) instead of asking a question.
 5. **Action for the user.** Hands-on work only the user can do (a review,
-   a click in an external UI, a setting only they can change), or an ask
-   whose repo rules, a question already waiting in that thread, or a source
-   this skill cannot send to require the user to go there.
+   a click in an external UI, a setting only they can change), a merge whose
+   merging session runs on another machine (see "Asking the owner to land a
+   PR" in [the owner contract](owner-contract.md)), or an ask whose repo
+   rules, a question already waiting in that thread, or a source this skill
+   cannot send to require the user to go there.
    List it with the exact place to go; it is not a question.
+   For an other-machine merge with no question open there, tell the merging
+   session to open one only as that section allows.
    Do not put an ask here when a click or a word in the thread the user is
-   in is enough.
+   in is enough, except for those other-machine merges.
    A secret a thread needs is in this bucket: the user enters it on that
    machine, in the thread's own secret form or in a file they write
    themselves, never in a message.
@@ -83,14 +88,17 @@ Merge asks that share one root cause. Drop asks made stale by later events
 ## Present one batch
 
 Ask in the thread the user is in whenever a click or a word is enough.
-Send the user to another thread only for hands-on work, or where the
-repo's own rules or a question already waiting there require it.
+For merges, follow "Asking the owner to land a PR" in
+[the owner contract](owner-contract.md). Never ask locally when the merging
+session runs on another machine. Send the user to another thread only for
+hands-on work, an other-machine merge, or where the repo's own rules or a
+question already waiting there require it.
 
 Ask with `AskUserQuestion`: one question per decision, at most 4 per call.
 With more than 4, ask the 4 that unblock the most, then the rest after the
 answers come back.
-A merge that the merge guard lets the user approve by a click uses the
-exact one-click form (`merge <repo>#<N> at <full head>?`, options
+A same-machine merge that the merge guard lets the user approve by a click
+uses the exact one-click form (`merge <repo>#<N> at <full head>?`, options
 `Approve merge #<N>` and `Not now`, with no "(Recommended)" marker), alone
 in its call.
 
@@ -122,9 +130,11 @@ Keep every question and option short. The user reads them on a phone.
 - Never re-ask what the user declined or already answered.
 - Never use letters from a non-Latin script in labels.
 - Never send the user to another thread, a PR, a doc or a board to answer
-  when a click or a word here is enough. Link one only for hands-on work,
-  eyes on an artifact or a UI, or where the repo's own rules or a question
-  already waiting there require it.
+  when a click or a word here is enough, except for a merge whose merging
+  session runs on another machine ("Asking the owner to land a PR" in
+  [the owner contract](owner-contract.md)). Link one only for hands-on
+  work, eyes on an artifact or a UI, an other-machine merge, or where the
+  repo's own rules or a question already waiting there require it.
 - Without `AskUserQuestion`, send one text reply: number the decisions D1,
   D2 and the options 1, 2, 3, so "D1 2, D2 1" cannot be misread.
 

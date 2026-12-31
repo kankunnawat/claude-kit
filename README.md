@@ -42,8 +42,11 @@ you don't, most of them still stand alone.
 
 `blast-radius`, `reflect`, and `sharpen` come from pstack (`~/.agents/pstack`), not from this kit.
 
-Skill names are deliberately unprefixed, so a skill can refer to another by
-bare name and behave identically on every machine.
+Skill names installed by `install.sh` are unprefixed, so a skill can refer to
+another by bare name across machines.
+When installed as the `kan` Claude plugin, every skill carries the `kan:` prefix
+(for example `kan:ship`), and bare-name calls between skills are not verified in
+a plugin-only install.
 
 ## Install
 

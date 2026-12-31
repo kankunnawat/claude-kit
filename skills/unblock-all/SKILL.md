@@ -298,9 +298,15 @@ after the relays. Any other session changes no pin but its own.
 `pins.txt` in the local folder holds one line per ask this step pinned: the
 environment id, the thread id and the ask in a few words.
 
-- **Pin** each top-level thread whose own ask is in bucket 3 or 5, or in
-  bucket 4 with a message the owner has yet to send, with
-  `t3_thread_organize` action `pin`, then add its line. Skip a thread that:
+- **First unpin.** For each line whose ask no longer waits on the owner (it
+  was answered, or live state made it stale: the PR merged, the item
+  closed), remove the pin if it is still there, then delete the line. Keep
+  the line when this pass could not read the thread or the unpin failed.
+  Do the same for a pin the thread set itself, when its activity shows that
+  it set a pin and has not removed it since.
+- **Then pin** each top-level thread whose own ask is in bucket 3 or 5, or
+  in bucket 4 with a message the owner has yet to send, with
+  `t3_thread_organize` action `pin`, and add its line. Skip a thread that:
   - is already pinned, or has a line for the same ask (the owner removed
     that pin);
   - belongs to an area on hold;
@@ -308,13 +314,6 @@ environment id, the thread id and the ask in a few words.
   - is being driven by the owner;
   - was launched by a lead, which carries its ask, unless the owner must
     answer in that thread. Read its first message to tell.
-- **Unpin** when a line's ask no longer waits on the owner: it was
-  answered, or live state made it stale (the PR merged, the item closed).
-  If the thread now waits with a new ask, keep the pin and update the line.
-  Otherwise remove the pin if it is still there, and delete the line. Leave
-  the line alone when this pass could not read the thread.
-- Do the same for a pin the thread set itself, when its activity shows that
-  it set a pin and has not removed it since.
 - Every other pin is the owner's, and so is one you are unsure about.
   Leave it. Change no pin in an area on hold.
 - Without the t3 MCP tools, change no pin.

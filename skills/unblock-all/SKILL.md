@@ -62,11 +62,11 @@ The rules shared with `cos`, `lead`, `merge-agent`, `land-pr` and
   - send each bucket 6 item back to its thread; never file it as a to-do,
     and count them in one "sent back for evidence: n" line of the list
     (outside the 8 lines; left out when n is 0);
+  - the chief of staff runs "Pins" below, before it settles anything;
   - only the chief of staff settles in this pass, per step 5.
     Outside the 8 lines, name each settle in "settled: n", including
     tick settles since the last report. All sessions name remaining
     candidates in "looks finished: n" per step 5;
-  - the chief of staff also runs "Pins" below, before the list;
   - ask nothing and never call `AskUserQuestion`;
   - end with one "Needs you" list across every area in scope. A pass over
     every area is the owner's one queue. Order: what blocks running work first, then reviews that are
@@ -104,7 +104,8 @@ A pass over one area follows every step below, with these limits:
 
 - Keep only items that belong to the area, by the rule at the top. Before
   reading any thread, drop those whose project is another area's repo,
-  unless the list row links a PR in this area's repo. Read the rest,
+  unless the list row links a PR in this area's repo or the thread is
+  this area's lead or holder, or the chief of staff. Read the rest,
   threads in a scratch project included. When a thread's
   checkout, PR and ticket do not settle its area, leave it out and count it
   in one "area unclear: n" line, outside the 8 lines. This thread's own
@@ -113,8 +114,9 @@ A pass over one area follows every step below, with these limits:
   "nothing needs you". Write "nothing in <area> needs you" only when every
   source was read and "area unclear" is 0. Never write
   `last-settle-sweep.txt`, and never update the queue page.
-- When the owner runs it in ask mode, ask the area's open decisions in
-  that thread, even one the chief of staff record already lists. The
+- When the owner runs it, ask (or in flag mode list) the area's open
+  decisions in that thread, even one the chief of staff record already
+  lists. The
   answer logged in the area's record takes it off the one queue.
 
 ## 1. Collect
@@ -293,27 +295,26 @@ Only the chief of staff runs it, its scheduled reports included, and only
 over every area. It runs in both modes after triage and, in ask mode, again
 after the relays. Any other session changes no pin but its own.
 
-`pins.txt` in the local folder holds one line per pin this step set: the
-environment id, the thread id and the ask in a few words. Carry its lines
-in the handoff.
+`pins.txt` in the local folder holds one line per ask this step pinned: the
+environment id, the thread id and the ask in a few words.
 
-- **First, reconcile.** When a listed thread is no longer pinned, someone
-  else removed the pin. Mark its line `removed`. A later pin on that thread
-  is not this step's.
 - **Pin** each top-level thread whose own ask is in bucket 3 or 5, or in
   bucket 4 with a message the owner has yet to send, with
   `t3_thread_organize` action `pin`, then add its line. Skip a thread that:
-  - is already pinned, or has a `removed` line for the same ask;
+  - is already pinned, or has a line for the same ask (the owner removed
+    that pin);
   - belongs to an area on hold;
   - is running, or waits on its own background work, with no pending request;
   - is being driven by the owner;
-  - was launched by a lead, as its first message shows (the lead carries
-    its ask), unless the owner must answer in that thread.
-- **Unpin** a thread when it no longer waits on the owner: the ask was
+  - was launched by a lead, which carries its ask, unless the owner must
+    answer in that thread. Read its first message to tell.
+- **Unpin** when a line's ask no longer waits on the owner: it was
   answered, or live state made it stale (the PR merged, the item closed).
-  Do this only for a pin with an unmarked line in `pins.txt`, or when the
-  thread's activity shows that it set a pin and has not removed it since.
-  Then delete its line.
+  If the thread now waits with a new ask, keep the pin and update the line.
+  Otherwise remove the pin if it is still there, and delete the line. Leave
+  the line alone when this pass could not read the thread.
+- Do the same for a pin the thread set itself, when its activity shows that
+  it set a pin and has not removed it since.
 - Every other pin is the owner's, and so is one you are unsure about.
   Leave it. Change no pin in an area on hold.
 - Without the t3 MCP tools, change no pin.
@@ -341,8 +342,8 @@ in the handoff.
 - Consider only top-level threads outside the never-settle list.
   Under the owner's standing approval, the chief of staff settles and
   records done threads unless pinned or carrying an open ask.
-  First remove a pin that "Pins" lets it remove; only the owner's own pin
-  then holds a done thread.
+  In a pass over every area, first remove a pin that "Pins" lets it
+  remove, and its line. Any pin that is left holds the thread.
   For a replaced thread, wait for the successor to confirm takeover
   instead of waiting two hours (owner, 2026-12-28). For a lead or holder,
   the roster row must already name the successor.

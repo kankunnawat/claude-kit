@@ -316,7 +316,7 @@ this thread. Each run:
    from the clock right before the build
    (`TZ=Asia/Bangkok date '+%Y-%m-%d %H:%M'`); the builder refuses a
    stamp more than 2 minutes ahead of the clock (owner, 2026-12-11).
-10. Commit and push the record and any saved retro change files in each brain that changed.
+10. Commit and push the record, any saved retro change files and any marked nightly files in each brain that changed.
 
 The report is the last message of the turn. It opens with the next
 action for the owner, as the owner contract's "Status reply" says. A ping goes out only where an
@@ -387,8 +387,10 @@ Never scan the backlog.
 
 Pull every brain and read `## CURRENT STATE` of each brain's newest record to find open proposals.
 Map paths from other machines to local files before checking targets.
-Drop changes already in place, nightly items already marked `[x]`, and proposals on any declined list (each target file and each brain's roster).
-Merge duplicates across both sources; when a later nightly item duplicates an open proposal, append a new Log entry in that brain with the combined sources and point the saved line at it.
+Drop changes already in place, nightly items already marked `[x]`, and proposals on any declined list (each target file, each area file and each brain's roster).
+Merge duplicates across both sources only within one brain.
+When a later nightly item duplicates an unanswered proposal, append a full new Log entry in that brain with the same slug, every proposal field below and the combined sources, then point the saved line at it.
+When it duplicates an approved proposal, do not ask: mark the nightly item `[x] approve` with the existing PR link or commit (or `not applied yet`) and log it in that brain.
 Raise at most three proposals per retro.
 Unanswered proposals last asked on an earlier Bangkok date come first and count toward those three; fill remaining slots with the costliest problems first.
 Ask an unanswered proposal again only on a later Bangkok date, or when the owner asks for it; never re-ask an approved one.
@@ -397,16 +399,18 @@ Keep each area's evidence, saved lines and decisions in the brain that owns it.
 
 Before asking, give each proposal a short unique slug (reusing `<slug>` from `cos/records/retro/<date>-<slug>.md` when a multi-line change needs that file in that brain to keep line breaks).
 Log the proposal in that brain's day record with its slug, target, exact change (or link to the retro file), evidence, savings, any "Check before approving" line, and every source file and item number.
-Track each open proposal in its own brain's newest record `CURRENT STATE` with its record path, `YYYY-MM-DD HH:MMZ` stamp, slug and state: `unanswered, last asked YYYY-MM-DD` (Bangkok time), or `approved, <PR link or commit>`.
-Only main-brain lines go in the report items file's `state_after` (write them by hand for "run the retro now", then carry them into the next report's items file); update other brains' `CURRENT STATE` directly (carrying open lines into each new day's record), and read every brain's newest record `CURRENT STATE` at each report and retro.
-Update `last asked` when an unanswered proposal is asked again, switch to `approved, <PR link or commit>` on a yes until the change merges or goes live, and remove the line once it merges, goes live or is declined.
+Track each open proposal in its own brain's newest record `CURRENT STATE` with its record path, `YYYY-MM-DD HH:MMZ` stamp, slug and state: `unanswered, last asked YYYY-MM-DD` (Bangkok time), `approved, not applied yet`, or `approved, <PR link or commit>`.
+Every brain, the main one included, carries its open lines into each new day's record and each handoff, and every report and retro reads each brain's newest record `CURRENT STATE`.
+Only main-brain lines go in each report items file's `state_after` (write them by hand for "run the retro now", then carry them into the next report's items file); update other brains' `CURRENT STATE` directly.
+Update `last asked` when an unanswered proposal is asked again, switch to `approved, <PR link or commit>` (or `approved, not applied yet` when a yes cannot be applied at once) until it merges or goes live, and remove the line once it merges, goes live or is declined.
+If an approved proposal's PR closes without merging, log it in that brain and set the line back to `unanswered, last asked YYYY-MM-DD` (today's Bangkok date), so the owner is asked again on a later day.
 To resolve a saved line, look up its record, stamp and slug; if rotated out, look up the same stamp and slug in `<record-stem>.log-<YYYY-MM>.md` beside that record for that entry's month.
 
 A scheduled report always ends its turn after step 10 with the report last and the retro questions listed as text, however recently the owner wrote.
-Use the question tool only for "run the retro now", or in a later turn the owner starts; save and push the record and any retro change files first, then end the turn with the reply.
+Use the question tool only for "run the retro now", or in a later turn the owner starts; save and push the record, any retro change files and any marked nightly files in each brain that changed first, then end the turn with the reply.
 Ask for a yes or no, never a tick in a file, with the savings and any "Check before approving" line.
-In the report, list each question as one plain-text line (the area, short ask and its Log link in the owning brain for the evidence and full change); for another brain, follow "The queue" and keep it to one plain-words line with no code, customer data, secrets or copied text from that brain.
-In the question tool, show the evidence and exact change directly, keeping that same rule for other brains.
+For a main-brain proposal, the report lists one plain-text line (area, short ask and Log link) and the question tool shows the evidence and exact change directly.
+For another brain's proposal, follow "The queue" in both the report and the question tool: give one plain-words line (no code, customer data, secrets or copied text from that brain) plus the link to its Log entry in that brain so the owner can read the exact change before answering.
 
 Whichever chief of staff session gets the answer, even days later, looks up that Log entry by record, stamp and slug.
 Mark every matching nightly item `[x] approve` or `[x] reject, because: <the owner's words>`, and leave unasked or unanswered items unmarked.

@@ -220,18 +220,21 @@ The owner has one queue, across every area.
 - The owner clears it in batches here. Relay each answer to the lead that
   owns the next step, with their words quoted, and read the returned
   status. An answer about the roster is acted on here.
-- For owner-held PRs where a record can lift the hold, prefer [verified CoS approval](../unblock-all/references/owner-contract.md#verified-cos-merge-approval).
+- For owner-held PRs whose merging session runs on this machine and where a
+  record can lift the hold, prefer [verified CoS approval](../unblock-all/references/owner-contract.md#verified-cos-merge-approval).
   Keep the direct methods below for cases the verifier cannot handle.
 - A merge approval that names its repo and is typed alone on a line
   (`merge <repo>#<n>`) is recorded from this thread. Relay it to the
   session that merges; never merge here. A bare `merge #<n>` counts only
   in a thread that runs in that repo (retro, 2026-12-04).
 - When an owner ask is whether to land a PR the merge guard lets an agent
-  merge, ask in plain words and relay any clear yes ("go", "approve");
-  never ask the owner to type a merge word or send them to another thread
-  to type one (owner, 2026-12-06).
+  merge and the merging session runs on this machine, ask in plain words
+  and relay any clear yes ("go", "approve"); never ask the owner to type
+  a merge word or send them to another thread to type one (owner,
+  2026-12-06).
 - When an owner ask is whether to land a PR that needs the owner's own
-  word and verified CoS approval is unavailable, ask the exact approval question here
+  word, the merging session runs on this machine and verified CoS approval
+  is unavailable, ask the exact approval question here
   (`merge <repo>#<n> at <full head>?`, options `Approve merge #<n>` and
   `Not now`, alone in its call), not a question with a recommended
   option, because only that click is recorded. Relay the hook's
@@ -241,7 +244,13 @@ The owner has one queue, across every area.
   verdict other than PASS at the head), a click does not count; ask the
   owner to read that verdict and type the merge word in the lead thread.
 - When the session that merges runs on another machine, do not ask for the
-  merge here; link its own approval question (owner, 2026-12-28).
+  merge here; link its own approval question (owner, 2026-12-28). This
+  covers both agent-mergeable and owner-held PRs. Where the repo's own
+  rules forbid the one-click question, link that thread for the typed
+  merge word instead. Otherwise, if no question is open there, tell the
+  merging session to open one under "A send can answer a pending question"
+  in the owner contract (only when `.thread.pendingRequestCount` is 0),
+  and link its thread.
 - A merge approval question waiting in another thread
   (`merge <repo>#<n> at <head>?`) counts only as the owner's own click
   there. Link that thread in the queue; never answer it with

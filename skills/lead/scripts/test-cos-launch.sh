@@ -158,10 +158,10 @@ else
   echo "  FAIL local start: exit $code, out: $out"; fails=$((fails+1))
 fi
 
-# Without --effort, a Claude review gets xhigh and a Claude lane gets medium.
+# Without --effort, a Claude review and a Claude lane both get medium.
 fields=$(launch --brief "$T/remote-brief.md" --bucket review --on Studio-Pro \
   --machine-json "$T/calm.json" | sed -n 's/^launch=//p' | jq -r '.modelSelection | .model + " " + .options.effort')
-if [ "$fields" = "claude-opus-5-6 xhigh" ]; then echo "  ok   review defaults to xhigh"; else
+if [ "$fields" = "claude-opus-5-6 medium" ]; then echo "  ok   review defaults to medium"; else
   echo "  FAIL review default effort: $fields"; fails=$((fails+1)); fi
 fields=$(launch --brief "$T/brief-$on_origin.md" --bucket implement --worktree "$on_origin" --on Studio-Pro \
   --machine-json "$T/calm.json" | sed -n 's/^launch=//p' | jq -r '.modelSelection | .model + " " + .options.effort')
@@ -183,7 +183,7 @@ SH
 chmod +x "$T/home/.local/bin/agy-route"
 export CAPACITY_READINGS="10 1.5 10 60 60"
 gemini=(--brief "$T/local-brief.md" --bucket review --model gemini-test)
-for id in antigravity_2 antigravity_antigravity_2 antigravity; do
+for id in antigravity_2 antigravity_antigravity_2 antigravity_agy2 antigravity; do
   if ROUTE="$id" launch "${gemini[@]}" >/dev/null &&
     grep -qF -- "--provider $id --model gemini-test --option thought_level=high" "$T/start-args"; then
     echo "  ok   local Gemini uses $id"
@@ -201,5 +201,7 @@ remote=(--brief "$T/remote-brief.md" --bucket review --on Studio-Pro --machine-j
 c "remote Gemini needs the target provider" fail "pass --provider" -- "${remote[@]}"
 c "remote Gemini keeps the target provider" 0 '"instanceId":"antigravity_antigravity_2"' -- \
   "${remote[@]}" --provider antigravity_antigravity_2
+c "remote Gemini keeps antigravity_agy2" 0 '"instanceId":"antigravity_agy2"' -- \
+  "${remote[@]}" --provider antigravity_agy2
 
 if [ "$fails" -eq 0 ]; then echo "all checks passed"; else echo "$fails failed"; exit 1; fi

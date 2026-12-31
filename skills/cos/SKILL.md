@@ -96,7 +96,7 @@ three: which to hold?".
   way. The owner's yes stands; do not ask for it again.
   Otherwise start one thread in the area's checkout, on the provider the
   row names, with the model and effort named in the launch (Claude Opus
-  5.6, effort xhigh, unless the owner names another), never the session
+  5.6, effort medium, unless the owner names another), never the session
   default, and read the setting back before reporting. Send the message "Be the lead for this area: follow the lead
   skill's `/lead` table." The lead writes its own thread id into the row.
 - **A lead thread that cannot answer**: its status is failed or
@@ -148,9 +148,12 @@ launches, no asks, no relays that start work.
 - **Check before you offer.** Before an option names work for a lead,
   read the live facts it rests on; an option built on a guess is not
   ready to ask (retro, 2026-12-05).
-- **Spend is the owner's.** Relay an ask for a fix round past the lead
-  skill's two with the recommendation "no, it stays at BLOCK", whatever
-  the lead recommends, and say how many reviews the round would start.
+- **Spend is the owner's.** A PR that has used its fix rounds stays
+  blocked without an ask. List it in one report line. Ask only when a
+  date or a live fault depends on it (owner, 2026-12-31). When you do,
+  relay the ask for a fix round past the lead skill's two with the
+  recommendation "no, it stays at BLOCK", whatever the lead recommends,
+  and say how many reviews the round would start.
 
 ## Tick
 
@@ -158,7 +161,7 @@ Every wake is a tick: an owner message, a lead's report or a scheduled
 report.
 
 1. **Hold.** Run `scripts/hold-check.sh` on the local `hold.md` first.
-   On `hold=on`, run only the settle sweep of step 3, then reply one
+   On `hold=on`, run only step 3's check and due sweeps, then reply one
    line (retro, 2026-12-14). On exit 2, fix the path and run it again;
    never treat it as off. A lead's report
    still gets its one log line, and the owner's own message is still
@@ -167,11 +170,16 @@ report.
    lead thread. Never act on the record alone. To keep main context light,
    read only `## CURRENT STATE` and the recent tail of `cos/records/<date>.md`,
    and run multi-thread sweeps in a read-only subagent or compact `jq`/Python
-   summary instead of dumping raw thread JSON into this thread.
-3. **Act.** Relay an answer, change a row, or build a report. Then settle
-   the threads that pass the done test of `unblock-all` step 5, in the
-   cheap way it describes, at every tick, a tick that only relays a
-   lead's report too (owner, 2026-12-06). Nothing else.
+   summary instead of dumping raw thread JSON into this thread. Before you
+   relay a usage reading, check that it belongs to the plan the Macs use,
+   and write its reset time beside it (owner, 2026-12-31).
+3. **Act, then check sweeps.** Off hold, first set a hold, relay an
+   answer, change a roster row or build a report as needed. Nothing else.
+   Before replying, run
+   `scripts/sweep-check.py <local-folder>/last-settle-sweep.txt <machine> ...`
+   with each roster Mac and any other linked Mac. Fix path errors and retry.
+   Sweep due Macs per `unblock-all` step 5 unless the flag pass already
+   swept them this tick (owner, 2026-12-28).
 4. **Write.** Append one Log line to today's record. Rewrite CURRENT STATE
    when it changed.
 5. **Reply.** If nothing changed, one line. A lead's report that went as
@@ -243,15 +251,15 @@ Two a day, at the times the roster names, each a scheduled task bound to
 this thread. Each run:
 
 1. Run `scripts/hold-check.sh` on the local `hold.md` first. On
-   `hold=on`, run only the settle sweep of the Tick's step 3, then reply
+   `hold=on`, run only Tick step 3's check and due sweeps, then reply
    one line. On exit 2, fix the path and run it again; never treat it as
    off.
 2. Pull the brains and read both rosters. Stop if the holder line names
    another thread.
-3. Run `unblock-all` in flag mode. It skips every area on hold. When a
-   flagged PR has merged, compare the merged head with the approval
-   record. Flag mismatches for reconciliation before closing the
-   reminder.
+3. Run `unblock-all` in flag mode, then the Tick step 3 check.
+   It skips every area on hold. When a flagged PR has merged,
+   compare the merged head with the approval record.
+   Flag mismatches for reconciliation before closing the reminder.
 4. Write one line per area: state, lead thread and whether it runs, in
    flight, oldest ask. An area on hold gets "on hold since <date>" and
    nothing else. A batch area with its own report gets a link to it.
@@ -269,7 +277,8 @@ this thread. Each run:
    file, so the page builder keeps it), and offer it again only once the
    lead has finished another item.
    With more than three active areas, add the over-three line of "Areas".
-5. Add the queue.
+5. Add the queue. Show each Mac's last sweep time or "never" after
+   the pass (owner, 2026-12-28).
 6. Add this machine's budget line from `../lead/scripts/capacity.sh`, one
    line for each other machine with a T3 environment in the roster (its
    `t3_environment_read` answer through `capacity.sh --machine-json`), and

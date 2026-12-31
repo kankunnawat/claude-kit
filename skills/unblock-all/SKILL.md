@@ -86,7 +86,8 @@ The rules shared with `cos`, `lead`, `merge-agent`, `land-pr` and
 
 ## Scope
 
-`/unblock-all [flag] [<area>]`. The scope is every area or exactly one.
+`/unblock-all [flag] [<area>]`. The scope is exactly one area, or
+every area together with the items that belong to none.
 
 - **An area is named:** that area only, from any thread. Match the word to
   the Area column of the rosters: the exact name first, else the one area
@@ -94,24 +95,26 @@ The rules shared with `cos`, `lead`, `merge-agent`, `land-pr` and
   the areas and stop. `all` means every area.
 - **No area is named:** every area, except in the thread a roster row names
   as an area's lead (not another role the row mentions). There it means
-  that lead's area. The chief of staff
-  covers every area, whatever group or project its thread sits in, and its
-  scheduled reports never take a scope.
+  that lead's area. The chief of staff covers every area, whatever group
+  or project its thread sits in, and its scheduled reports never take a
+  scope.
 - **The one area is on hold:** say so in one line and stop.
 
 A pass over one area follows every step below, with these limits:
 
 - Keep only items that belong to the area, by the rule at the top. Before
-  reading any thread, drop those whose project is another area's repo. Read
-  the rest, threads in a scratch project included. When a thread's
+  reading any thread, drop those whose project is another area's repo,
+  unless the list row links a PR in this area's repo. Read the rest,
+  threads in a scratch project included. When a thread's
   checkout, PR and ticket do not settle its area, leave it out and count it
   in one "area unclear: n" line, outside the 8 lines. This thread's own
   open decisions count only when they belong to the area.
 - It is a partial sweep. The count line names the area. Never write
-  "nothing needs you", only "nothing in <area> needs you". Never write
+  "nothing needs you". Write "nothing in <area> needs you" only when every
+  source was read and "area unclear" is 0. Never write
   `last-settle-sweep.txt`, and never update the queue page.
-- When the owner runs it in the area's lead thread, ask the area's open
-  decisions there, even one the chief of staff record already lists. The
+- When the owner runs it in ask mode, ask the area's open decisions in
+  that thread, even one the chief of staff record already lists. The
   answer logged in the area's record takes it off the one queue.
 
 ## 1. Collect
@@ -283,23 +286,36 @@ As soon as the user answers, and before the final reply:
 ## Pins
 
 The top of the owner's T3 Code sidebar is for what waits on them, so a pin
-says "this waits on you". A pinned thread that is in a group brings the
-whole folder to the top. A thread pins itself when it needs the owner. This step catches the ones that did not,
-and clears the pins that are done. Only the chief of staff runs it,
-its scheduled reports included, in both modes, after triage and, in ask
-mode, again after the relays, and only over every area. Any other session changes no pin but its own.
+says "this waits on you". A pin on a thread in a group brings the whole
+folder to the top. A thread pins itself when it needs the owner. This step
+catches the ones that did not, and clears the pins that are done.
+Only the chief of staff runs it, its scheduled reports included, and only
+over every area. It runs in both modes after triage and, in ask mode, again
+after the relays. Any other session changes no pin but its own.
 
+`pins.txt` in the local folder holds one line per pin this step set: the
+environment id, the thread id and the ask in a few words. Carry its lines
+in the handoff.
+
+- **First, reconcile.** When a listed thread is no longer pinned, someone
+  else removed the pin. Mark its line `removed`. A later pin on that thread
+  is not this step's.
 - **Pin** each top-level thread whose own ask is in bucket 3 or 5, or in
   bucket 4 with a message the owner has yet to send, with
-  `t3_thread_organize` action `pin`. Skip a thread that is already pinned,
-  belongs to an area on hold, is running or waits on its own background
-  work, is being driven by the owner, or was launched by a lead, as its
-  first message shows (the lead carries its ask). Add its id to `pins.txt` in the local folder.
+  `t3_thread_organize` action `pin`, then add its line. Skip a thread that:
+  - is already pinned, or has a `removed` line for the same ask;
+  - belongs to an area on hold;
+  - is running, or waits on its own background work, with no pending request;
+  - is being driven by the owner;
+  - was launched by a lead, as its first message shows (the lead carries
+    its ask), unless the owner must answer in that thread.
 - **Unpin** a thread when it no longer waits on the owner: the ask was
   answered, or live state made it stale (the PR merged, the item closed).
-  Do this only for a pin that `pins.txt` lists, or that the thread's own
-  activity shows it set itself. Then remove its line from `pins.txt`.
-- Every other pin is the owner's. Leave it.
+  Do this only for a pin with an unmarked line in `pins.txt`, or when the
+  thread's activity shows that it set a pin and has not removed it since.
+  Then delete its line.
+- Every other pin is the owner's, and so is one you are unsure about.
+  Leave it. Change no pin in an area on hold.
 - Without the t3 MCP tools, change no pin.
 
 ## 5. Log and settle

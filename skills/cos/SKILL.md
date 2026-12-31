@@ -36,8 +36,9 @@ has a `cos/` folder with the same layout.
   and its lead's CURRENT STATE.
 - `cos/records/<date>.md` is the chief of staff's record, with CURRENT
   STATE and a Log. A record still written to after its day is rotated at
-  the first tick of a day with `../lead/scripts/cos-log.py --rotate`, and
-  the archive is staged with it.
+  the first tick of a day with `../lead/scripts/cos-log.py --rotate`,
+  moving entries older than 7 days to `<record-stem>.log-<YYYY-MM>.md`
+  beside it by each entry's month; stage the archive with the record.
 
 Pull before reading. Commit and push at each report and at handoff, not at
 every tick. Stage by explicit path.
@@ -139,6 +140,9 @@ launches, no asks, no relays that start work.
   The same holds for the chief of staff's own asks, a send under D178
   included: show the exact text, then ask with the question tool (retro,
   2026-12-05).
+  Scheduled reports are the exception: they never open the question tool,
+  however recently the owner wrote, and list their questions as text in
+  the report.
 - **Old asks are asked while the owner is here.** When the owner messages
   this thread and a queue item is over 12 hours old, the reply also asks
   the top three queue items with the question tool, each with a
@@ -303,7 +307,7 @@ this thread. Each run:
    days); "jobs: all ok" when none fail. Report only; never fix, reload
    or unload a job. In both reports, list each CI runner that GitHub shows
    offline for the active areas (retro, 2026-12-27).
-8. In the evening, run the retro.
+8. In the evening, prepare the retro and list its questions as text in the report.
 9. Update the queue page in place. Build the page and the record's CURRENT
    STATE with scripts/queue_page.py and an items file; it refuses on a
    banned string. Name each items file `YYYY-MM-DD-<kind>-items.json` in
@@ -312,7 +316,7 @@ this thread. Each run:
    from the clock right before the build
    (`TZ=Asia/Bangkok date '+%Y-%m-%d %H:%M'`); the builder refuses a
    stamp more than 2 minutes ahead of the clock (owner, 2026-12-11).
-10. Commit and push the record in each brain that changed.
+10. Commit and push the record, any saved retro change files and any marked nightly files in each brain that changed.
 
 The report is the last message of the turn. It opens with the next
 action for the owner, as the owner contract's "Status reply" says. A ping goes out only where an
@@ -377,15 +381,48 @@ the owner-yes rule below):
 2. a 1-line rule update in that repo's `CLAUDE.md` / `AGENTS.md`, or
 3. a cheap deterministic gate.
 
-Output at most three proposals, the costliest defects first; list the rest
-by PR number so the next retro routes them. Each has the evidence (record lines), the
-exact change (file and text), and what it saves. The owner answers yes or
-no to each. Apply a yes the same evening and log it. Never raise a declined
-proposal again; keep the declined list in the file the proposal targeted,
-or in the main roster when it targeted a skill.
+If a roster names a folder under `Nightly proposals:`, read its newest dated file.
+Consider an older unasked item only when a newer file or today's records show the problem again.
+Never scan the backlog.
 
-The retro never edits a skill, a rule file, a roster number or a manual
-without that yes.
+Pull every brain and read `## CURRENT STATE` of each brain's newest record to find open proposals.
+Map paths from other machines to local files before checking targets.
+Drop changes already in place, nightly items already marked `[x]`, and proposals on any declined list (each target file, each area file and each brain's roster).
+Merge duplicates across both sources only within one brain.
+When a later nightly item duplicates an unanswered proposal, append a full new Log entry in that brain with the same slug, every proposal field below and the combined sources, then point the saved line at it.
+When it duplicates an approved proposal, do not ask: mark the nightly item `[x] approve` with the existing PR link or commit (or `not applied yet`) and log it in that brain.
+Raise at most three proposals per retro.
+Unanswered proposals last asked on an earlier Bangkok date come first and count toward those three; fill remaining slots with the costliest problems first.
+Ask an unanswered proposal again only on a later Bangkok date, or when the owner asks for it; never re-ask an approved one.
+List remaining escaped defects by PR number for the next retro.
+Keep each area's evidence, saved lines and decisions in the brain that owns it.
+
+Before asking, give each proposal a short unique slug (reusing `<slug>` from `cos/records/retro/<date>-<slug>.md` when a multi-line change needs that file in that brain to keep line breaks).
+Log the proposal in that brain's day record with its slug, target, exact change (or link to the retro file), evidence, savings, any "Check before approving" line, and every source file and item number.
+Track each open proposal in its own brain's newest record `CURRENT STATE` with its record path, `YYYY-MM-DD HH:MMZ` stamp, slug and state: `unanswered, last asked YYYY-MM-DD` (Bangkok time), `approved, not applied yet`, or `approved, <PR link or commit>`.
+Every brain, the main one included, carries its open lines into each new day's record and each handoff, and every report and retro reads each brain's newest record `CURRENT STATE`.
+Only main-brain lines go in each report items file's `state_after` (write them by hand for "run the retro now", then carry them into the next report's items file); update other brains' `CURRENT STATE` directly.
+Update `last asked` when an unanswered proposal is asked again, switch to `approved, <PR link or commit>` (or `approved, not applied yet` when a yes cannot be applied at once) until it merges or goes live, and remove the line once it merges, goes live or is declined.
+If an approved proposal's PR closes without merging, log it in that brain and set the line back to `unanswered, last asked YYYY-MM-DD` (today's Bangkok date), so the owner is asked again on a later day.
+To resolve a saved line, look up its record, stamp and slug; if rotated out, look up the same stamp and slug in `<record-stem>.log-<YYYY-MM>.md` beside that record for that entry's month.
+
+A scheduled report always ends its turn after step 10 with the report last and the retro questions listed as text, however recently the owner wrote.
+Use the question tool only for "run the retro now", or in a later turn the owner starts; save and push the record, any retro change files and any marked nightly files in each brain that changed first, then end the turn with the reply.
+Ask for a yes or no, never a tick in a file, with the savings and any "Check before approving" line.
+For a main-brain proposal, the report lists one plain-text line (area, short ask and Log link) and the question tool shows the evidence and exact change directly.
+For another brain's proposal, follow "The queue" in both the report and the question tool: give one plain-words line (no code, customer data, secrets or copied text from that brain) plus the link to its Log entry in that brain so the owner can read the exact change before answering.
+
+Whichever chief of staff session gets the answer, even days later, looks up that Log entry by record, stamp and slug.
+Mark every matching nightly item `[x] approve` or `[x] reject, because: <the owner's words>`, and leave unasked or unanswered items unmarked.
+Apply a yes through the target's normal process that evening, or at once when the answer comes later; if the target requires a PR, open it then.
+Log the result, write the commit or PR beside each `[x] approve`, and update or remove the saved `CURRENT STATE` line in that brain.
+The retro never edits a skill, a rule file, a roster number or a manual without that yes.
+
+Never raise a declined proposal again.
+Record a declined nightly item as one line (source date, target and gist so reworded copies match) in the declined list of `cos/roster.md` in the brain that owns the item.
+The main roster's declined list holds only main-brain items and declines about skills, and a decline that came from a work brain never carries that brain's content into the main brain.
+For other declines, use the target file, or the main roster for skills (still keeping work-brain content out of the main brain).
+Commit and push the marked files, record and any updated declined list in each brain that changed.
 
 Track two numbers per day, counted from the records, never from memory:
 owner asks open at the report and the age of the oldest.

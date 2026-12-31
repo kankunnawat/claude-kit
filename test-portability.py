@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check portable lifecycle routing and resident safety guards."""
 
+import json
 from pathlib import Path
 import re
 import shutil
@@ -48,6 +49,25 @@ class PortabilityTest(unittest.TestCase):
         for path in sorted(ROOT.glob("skills/*/SKILL.md")):
             with self.subTest(path=path):
                 frontmatter(path)
+
+    def test_marketplace_offers_the_whole_kit_as_one_plugin(self):
+        plugin = json.loads(read(ROOT / ".claude-plugin/plugin.json"))
+        marketplace = json.loads(read(ROOT / ".claude-plugin/marketplace.json"))
+        self.assertEqual(marketplace.get("name"), "kan")
+        owner = marketplace.get("owner")
+        self.assertIsInstance(owner, dict)
+        owner_name = owner.get("name")
+        self.assertTrue(isinstance(owner_name, str) and owner_name.strip(), "empty marketplace owner name")
+        self.assertEqual(len(marketplace["plugins"]), 1)
+        entry = marketplace["plugins"][0]
+        self.assertEqual(plugin.get("name"), "kan")
+        self.assertEqual(entry.get("name"), "kan")
+        self.assertEqual(entry.get("source"), "./")
+        # A "skills" list in the entry replaces the scan of skills/ and hides the rest.
+        self.assertNotIn("skills", entry)
+        # A version pins installs until someone raises it, so changes stop syncing.
+        self.assertNotIn("version", plugin)
+        self.assertNotIn("version", entry)
 
     def test_define_goal_description_and_activation_guards(self):
         skill = read(SKILLS["define-goal"])

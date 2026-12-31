@@ -80,16 +80,32 @@ A rule that two of them need lives here, once.
     If the CLI returns `Answered.` (or `delivery: "answered"` with `--json`),
     it used the message as an answer. Report the misdelivery to the owner
     at once and link the thread.
-- **Asking the owner to land a PR** (owner, 2026-12-06). When the merge
-  guard lets an agent merge the PR, any clear yes to the ask that names it
-  ("go", "approve", "yes") is the approval; relay it. Never ask the owner
-  to type an exact phrase, or to type it in another thread. When the guard
-  keeps the PR for the owner (`review:flagged`, a held path, another
-  author), use the verified CoS procedure below when available.
-  Otherwise ask the one-click approval question in the thread the owner is
-  in (`merge <repo>#<n> at <full head>?`, options `Approve merge #<n>` and
-  `Not now`, alone in its call), so one click is the approval. Ask for a
-  typed merge word only where the repo's own rules forbid that click.
+- **Asking the owner to land a PR** (owner, 2026-12-06).
+  - **Same machine.** When the merging session runs on the same machine
+    and the merge guard lets an agent merge the PR, any clear yes to the
+    ask that names it ("go", "approve", "yes") is the approval; relay it.
+    Never ask the owner to type an exact phrase, or to type it in another
+    thread. When the guard keeps the PR for the owner (`review:flagged`, a
+    held path, another author), use the verified CoS procedure below when
+    available and only when both sessions run on the same Mac. Otherwise
+    ask the one-click approval question in the thread the owner is in
+    (`merge <repo>#<n> at <full head>?`, options `Approve merge #<n>` and
+    `Not now`, alone in its call), so one click is the approval. Ask for a
+    typed merge word only where the repo's own rules forbid that click.
+  - **Another machine.** When the merging session runs on another machine,
+    never ask locally, whether an agent may merge the PR or only the owner
+    may approve it. Where the repo's own rules forbid the one-click
+    question, do not open one; link the merging session's thread for the
+    typed merge word instead. Otherwise the merging session opens the
+    one-click approval question in its own thread, and other sessions link
+    that thread. If no question is open there, the session talking to the
+    owner tells the merging session to open one under "A send can answer a
+    pending question" above (only when `.thread.pendingRequestCount` is
+    0), and links that thread.
+  - **When opening a merge question.** Ask it last: report finished work
+    first, because an open question stops the thread (owner, 2026-12-28).
+    Send the report first (a tool that shows a full message mid-turn may
+    carry it), and never change the one-click question's exact text.
 - A standing approval is written in the area's manual, with its date and
   its exact scope: for a batch area its manual text, for a watch area a
   section "Standing approvals" of the area file. It is the owner's own

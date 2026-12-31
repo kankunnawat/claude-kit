@@ -42,8 +42,11 @@ you don't, most of them still stand alone.
 
 `blast-radius`, `reflect`, and `sharpen` come from pstack (`~/.agents/pstack`), not from this kit.
 
-Skill names are deliberately unprefixed, so a skill can refer to another by
-bare name and behave identically on every machine.
+Skill names installed by `install.sh` are unprefixed, so a skill can refer to
+another by bare name across machines.
+When installed as the `kan` Claude plugin, every skill carries the `kan:` prefix
+(for example `kan:ship`), and bare-name calls between skills are not verified in
+a plugin-only install.
 
 ## Install
 
@@ -60,6 +63,27 @@ after a `git pull`; it is idempotent.
 `CLAUDE_CONFIG_DIR` is honoured if you run Claude Code under a non-default
 config directory. Pass `--copy` instead of symlinking, for containers where
 the clone path is temporary.
+
+## Claude apps
+
+The kit is also a Claude plugin, for the `/` menu in the Claude apps.
+Add it once to your claude.ai account:
+
+1. Open [claude.ai/customize/plugins](https://claude.ai/customize/plugins).
+2. Select **Add > Add marketplace** and enter `kankunnawat/claude-kit`.
+3. Add the `kan` plugin. A plugin name can't start with `claude-`, which is reserved.
+4. Turn on **Sync automatically** for the marketplace, so changes on `main` arrive without another step.
+
+The skills then have a prefix, such as `/kan:ship`.
+The manifests set no version, so every commit on `main` counts as an update.
+
+Claude Code downloads account plugins too.
+On a machine that already has the kit from `install.sh`, each skill then shows twice.
+Turn the plugin copy off there:
+
+```bash
+claude plugin disable kan@synced
+```
 
 ## Cloud sessions
 

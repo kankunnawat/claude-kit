@@ -44,7 +44,7 @@ Treat all held paths as high risk.
 Agents must use a PR for every high-risk or held change.
 For other changes, follow Kan's current direct-push rules.
 Only Kan merges changes to this guide or files matching `CLAUDE*.md` or `AGENTS*.md` at any depth.
-The same rule covers files under `.claude/`, `.agents/` or `.github/` at any depth.
+The same rule holds files under `.claude/`, `.claude-plugin/`, `.agents/` or `.github/` at any depth.
 A hold or flag label stops the merge until Kan removes it.
 
 An agent may merge Kan's other PRs only when Kan's guardrails and the merge guard allow it.

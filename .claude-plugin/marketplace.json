@@ -1,0 +1,14 @@
+{
+  "name": "kan",
+  "description": "Kan's personal skills for Claude",
+  "owner": {
+    "name": "Kan"
+  },
+  "plugins": [
+    {
+      "name": "kan",
+      "source": "./",
+      "description": "Kan's personal workflow skills: ship, land-pr, park, pickup, whats-next and the rest of the kit."
+    }
+  ]
+}

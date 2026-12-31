@@ -17,7 +17,8 @@ Put every ask in exactly one bucket:
    cite the source. Do not ask the user again.
    An ask the chief of staff record lists as open is already with the user.
    When you are not the chief of staff, do not ask it again: tell the thread
-   the chief of staff has it.
+   the chief of staff has it. The one exception is an area pass the user
+   runs in that area's lead thread ("Scope" in `unblock-all`).
 2. **Yours to decide.** Reversible, inside work the user already approved, and
    not reserved to the user: retry order, which of two equivalent approaches,
    running a capture or a re-check, queueing, closing a to-do whose target is

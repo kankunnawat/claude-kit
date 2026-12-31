@@ -4,7 +4,9 @@ description: >-
   Use when the user types /unblock-all, says "unblock" with no scope,
   "bring up my decisions", "what needs me" or "settle the done threads", when a chief of staff report runs its flag pass,
   or when a check finds t3code threads waiting on the user. Sweeps every
-  thread, this one included: answers what standing decisions already cover,
+  thread, this one included, or only one area's when an area is named
+  (/unblock-all <area>) or it runs in that area's lead: answers what
+  standing decisions already cover,
   files the rest on the user's to-do list (flag mode) or asks them one by
   one with AskUserQuestion, each with a recommendation (ask mode), relays
   the answers and settles finished threads. For this thread only, use
@@ -13,8 +15,9 @@ description: >-
 
 # Unblock all
 
-One pass over every thread that waits on someone. Each ask becomes an answer
-the thread can act on, or one short question for the user.
+One pass over every thread that waits on someone, in every area or in one
+("Scope" below). Each ask becomes an answer the thread can act on, or one
+short question for the user.
 `unblock-here` is the same pass for the current thread only.
 `unblock-decisions` and `unblock-threads` are old names for this skill.
 The Hermes and Grok Bot version of this pass has the same name in
@@ -63,6 +66,7 @@ The rules shared with `cos`, `lead`, `merge-agent`, `land-pr` and
     Outside the 8 lines, name each settle in "settled: n", including
     tick settles since the last report. All sessions name remaining
     candidates in "looks finished: n" per step 5;
+  - the chief of staff also runs "Pins" below, before the list;
   - ask nothing and never call `AskUserQuestion`;
   - end with one "Needs you" list across every area. It is the owner's one
     queue. Order: what blocks running work first, then reviews that are
@@ -79,6 +83,34 @@ The rules shared with `cos`, `lead`, `merge-agent`, `land-pr` and
   - the chief of staff runs this mode at each scheduled report and uses
     the list as the report's queue, so the report and the to-do lists
     never disagree.
+
+## Scope
+
+`/unblock-all [flag] [<area>]`. The scope is every area or exactly one.
+
+- **An area is named:** that area only, from any thread. Match the word to
+  the Area column of the rosters: the exact name first, else the one area
+  whose name starts with it. When several start with it, or none does, name
+  the areas and stop. `all` means every area.
+- **No area is named:** every area, except in the thread a roster row names
+  as an area's lead. There it means that lead's area. The chief of staff
+  covers every area, whatever group or project its thread sits in, and its
+  scheduled reports never take a scope.
+- **The one area is on hold:** say so in one line and stop.
+
+A pass over one area follows every step below, with these limits:
+
+- Keep only items that belong to the area, by the rule at the top. Filter
+  the thread list by project before reading any thread. When a thread's
+  checkout, PR and ticket do not settle its area, leave it out and count it
+  in one "area unclear: n" line, outside the 8 lines. This thread's own
+  open decisions count only when they belong to the area.
+- It is a partial sweep. The count line names the area. Never write
+  "nothing needs you", only "nothing in <area> needs you". Never write
+  `last-settle-sweep.txt`, and never update the queue page.
+- When the owner runs it in the area's lead thread, ask the area's open
+  decisions there, even one the chief of staff record already lists. The
+  answer logged in the area's record takes it off the one queue.
 
 ## 1. Collect
 
@@ -246,6 +278,26 @@ As soon as the user answers, and before the final reply:
 - Skipped decisions stay open and are not re-asked in the same session unless
   they block everything.
 
+## Pins
+
+A pinned thread stays at the top of the owner's T3 Code sidebar, outside
+the folders, so a pin says "this waits on you". A thread pins itself when
+it stops to wait on the owner. This step catches the ones that did not,
+and clears the pins that are done. Only the chief of staff runs it,
+its scheduled reports included, in both modes, after triage and again after
+the relays, and only over every area. Any other session changes no pin but its own.
+
+- **Pin** each top-level thread whose own ask is in bucket 3, 4 or 5, with
+  `t3_thread_organize` action `pin`. Skip a thread that is already pinned,
+  is running, is being driven by the owner, or was launched by a lead (the
+  lead carries its ask). Add its id to `pins.txt` in the local folder.
+- **Unpin** a thread when it no longer waits on the owner: the ask was
+  answered, or live state made it stale (the PR merged, the item closed).
+  Do this only for a pin that `pins.txt` lists, or that the thread's own
+  activity shows it set itself. Then remove its line from `pins.txt`.
+- Every other pin is the owner's. Leave it.
+- Without the t3 MCP tools, change no pin.
+
 ## 5. Log and settle
 
 - Log each decision in the session's progress record: time, thread, question,
@@ -269,6 +321,8 @@ As soon as the user answers, and before the final reply:
 - Consider only top-level threads outside the never-settle list.
   Under the owner's standing approval, the chief of staff settles and
   records done threads unless pinned or carrying an open ask.
+  First remove a pin that "Pins" lets it remove; only the owner's own pin
+  then holds a done thread.
   For a replaced thread, wait for the successor to confirm takeover
   instead of waiting two hours (owner, 2026-12-28). For a lead or holder,
   the roster row must already name the successor.

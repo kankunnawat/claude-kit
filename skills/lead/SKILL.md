@@ -195,7 +195,8 @@ A lead whose area is put on hold gives status only: no launches, no asks.
    thread. Without that written approval the lead only asks.
 8. **Report.** One report line per finished unit, as the owner contract
    words it. Keep no private ask list: what waits on the owner reaches the
-   one queue through `unblock-all`.
+   one queue through `unblock-all`. When the owner types `/unblock-all` in
+   this thread, it covers this area only (its "Scope" section).
 
 Brief templates: [references/briefs.md](references/briefs.md). Fill the
 blanks; keep every fixed line.

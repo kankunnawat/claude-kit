@@ -11,7 +11,7 @@ A rule that two of them need lives here, once.
 | `cos` | Keeps the roster of areas and the owner's one queue | Each answer to the lead that owns the next step, and two reports a day |
 | `lead` | Turns one area's work into open PRs, each with a fresh review and its evidence | An open PR; the merge agent reviews its head |
 | `merge-agent` | Turns an open PR into a landed one | One line per PR: landed, merge-ready or held, with the reason |
-| `land-pr` | Takes one PR of the owner's through review and fixes to merge-ready | The PR merged where the guardrails let an agent merge; otherwise merge-ready, with the command for the owner |
+| `land-pr` | Takes one PR of the owner's through review and fixes to merge-ready | The PR merged where the guardrails let an agent merge; otherwise merge-ready, with the PR link and what it waits on |
 | `unblock-all` | Builds the queue and carries the owner's decisions | Answers to the session that owns the next step, and one "Needs you" list across every area |
 
 ## Who owns what

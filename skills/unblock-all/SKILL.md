@@ -68,8 +68,8 @@ The rules shared with `cos`, `lead`, `merge-agent`, `land-pr` and
     candidates in "looks finished: n" per step 5;
   - the chief of staff also runs "Pins" below, before the list;
   - ask nothing and never call `AskUserQuestion`;
-  - end with one "Needs you" list across every area. It is the owner's one
-    queue. Order: what blocks running work first, then reviews that are
+  - end with one "Needs you" list across every area in scope. A pass over
+    every area is the owner's one queue. Order: what blocks running work first, then reviews that are
     ready with their evidence, then the rest, oldest first. Each line: the
     area, the item in plain words, a link, a recommendation and the
     minutes it takes. Show at most 8 lines and count the rest;
@@ -93,15 +93,17 @@ The rules shared with `cos`, `lead`, `merge-agent`, `land-pr` and
   whose name starts with it. When several start with it, or none does, name
   the areas and stop. `all` means every area.
 - **No area is named:** every area, except in the thread a roster row names
-  as an area's lead. There it means that lead's area. The chief of staff
+  as an area's lead (not another role the row mentions). There it means
+  that lead's area. The chief of staff
   covers every area, whatever group or project its thread sits in, and its
   scheduled reports never take a scope.
 - **The one area is on hold:** say so in one line and stop.
 
 A pass over one area follows every step below, with these limits:
 
-- Keep only items that belong to the area, by the rule at the top. Filter
-  the thread list by project before reading any thread. When a thread's
+- Keep only items that belong to the area, by the rule at the top. Before
+  reading any thread, drop those whose project is another area's repo. Read
+  the rest, threads in a scratch project included. When a thread's
   checkout, PR and ticket do not settle its area, leave it out and count it
   in one "area unclear: n" line, outside the 8 lines. This thread's own
   open decisions count only when they belong to the area.
@@ -280,17 +282,19 @@ As soon as the user answers, and before the final reply:
 
 ## Pins
 
-A pinned thread stays at the top of the owner's T3 Code sidebar, outside
-the folders, so a pin says "this waits on you". A thread pins itself when
-it stops to wait on the owner. This step catches the ones that did not,
+The top of the owner's T3 Code sidebar is for what waits on them, so a pin
+says "this waits on you". A pinned thread that is in a group brings the
+whole folder to the top. A thread pins itself when it needs the owner. This step catches the ones that did not,
 and clears the pins that are done. Only the chief of staff runs it,
-its scheduled reports included, in both modes, after triage and again after
-the relays, and only over every area. Any other session changes no pin but its own.
+its scheduled reports included, in both modes, after triage and, in ask
+mode, again after the relays, and only over every area. Any other session changes no pin but its own.
 
-- **Pin** each top-level thread whose own ask is in bucket 3, 4 or 5, with
+- **Pin** each top-level thread whose own ask is in bucket 3 or 5, or in
+  bucket 4 with a message the owner has yet to send, with
   `t3_thread_organize` action `pin`. Skip a thread that is already pinned,
-  is running, is being driven by the owner, or was launched by a lead (the
-  lead carries its ask). Add its id to `pins.txt` in the local folder.
+  belongs to an area on hold, is running or waits on its own background
+  work, is being driven by the owner, or was launched by a lead, as its
+  first message shows (the lead carries its ask). Add its id to `pins.txt` in the local folder.
 - **Unpin** a thread when it no longer waits on the owner: the ask was
   answered, or live state made it stale (the PR merged, the item closed).
   Do this only for a pin that `pins.txt` lists, or that the thread's own

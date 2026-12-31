@@ -11,7 +11,7 @@ A rule that two of them need lives here, once.
 | `cos` | Keeps the roster of areas and the owner's one queue | Each answer to the lead that owns the next step, and two reports a day |
 | `lead` | Turns one area's work into open PRs, each with a fresh review and its evidence | An open PR; the merge agent reviews its head |
 | `merge-agent` | Turns an open PR into a landed one | One line per PR: landed, merge-ready or held, with the reason |
-| `land-pr` | Takes one PR of the owner's through review and fixes to merge-ready | The PR merged where the guardrails let an agent merge; otherwise merge-ready, with the command for the owner |
+| `land-pr` | Takes one PR of the owner's through review and fixes to merge-ready | The PR merged where the guardrails let an agent merge; otherwise merge-ready, with the PR link and what it waits on |
 | `unblock-all` | Builds the queue and carries the owner's decisions | Answers to the session that owns the next step, and one "Needs you" list across every area |
 
 ## Who owns what
@@ -187,6 +187,9 @@ Keep every repo's existing review, role and landing requirements.
 - **A private secret form is announced first.** The session tells the
   chief of staff in one line, so the owner hears it in the thread the
   owner is in (retro, 2026-12-05).
+- **Secret cards need the owner there** (owner, 2026-12-31). Open a secret
+  card only while the owner is active in that thread. Otherwise file one
+  ask: open the thread when you are at the screen.
 - **One queue for the owner, across every area.** Every session's held
   items reach it through `unblock-all` flag mode. No session keeps a private ask
   list.
@@ -196,6 +199,9 @@ Keep every repo's existing review, role and landing requirements.
   proposes changes.
 - **Reports from other sessions go to the area's inbox**, when it has
   one, never into the thread the owner is talking in.
+- **Run it yourself** (owner, 2026-12-31). Run a command yourself when
+  your rules allow it. Never hand the owner a command to paste. When a
+  check refuses, send its exact refusal to the lead.
 
 ## Status reply
 

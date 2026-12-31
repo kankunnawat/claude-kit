@@ -148,9 +148,12 @@ launches, no asks, no relays that start work.
 - **Check before you offer.** Before an option names work for a lead,
   read the live facts it rests on; an option built on a guess is not
   ready to ask (retro, 2026-12-05).
-- **Spend is the owner's.** Relay an ask for a fix round past the lead
-  skill's two with the recommendation "no, it stays at BLOCK", whatever
-  the lead recommends, and say how many reviews the round would start.
+- **Spend is the owner's.** A PR that has used its fix rounds stays
+  blocked without an ask. List it in one report line. Ask only when a
+  date or a live fault depends on it (owner, 2026-12-31). When you do,
+  relay the ask for a fix round past the lead skill's two with the
+  recommendation "no, it stays at BLOCK", whatever the lead recommends,
+  and say how many reviews the round would start.
 
 ## Tick
 
@@ -167,7 +170,9 @@ report.
    lead thread. Never act on the record alone. To keep main context light,
    read only `## CURRENT STATE` and the recent tail of `cos/records/<date>.md`,
    and run multi-thread sweeps in a read-only subagent or compact `jq`/Python
-   summary instead of dumping raw thread JSON into this thread.
+   summary instead of dumping raw thread JSON into this thread. Before you
+   relay a usage reading, check that it belongs to the plan the Macs use,
+   and write its reset time beside it (owner, 2026-12-31).
 3. **Act, then check sweeps.** Off hold, first set a hold, relay an
    answer, change a roster row or build a report as needed. Nothing else.
    Before replying, run

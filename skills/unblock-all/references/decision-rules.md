@@ -36,7 +36,8 @@ Put every ask in exactly one bucket:
 3. **The user's decision.** Product scope, architecture, anything written to an
    external tracker or posted under the user's name
    (except what bucket 2 allows), messages to other people,
-   merges, production deploys and live writes, spending (prices, quotes,
+   merges (except what bucket 5 lists),
+   production deploys and live writes, spending (prices, quotes,
    purchases), deleting data, force-pushes, closing a PR, pushes to a
    protected branch, real customer data, a command that restarts, stops or
    reconfigures running sessions or the app that hosts them, and anything
@@ -50,6 +51,8 @@ Put every ask in exactly one bucket:
    rules, a question already waiting in that thread, or a source this skill
    cannot send to require the user to go there.
    List it with the exact place to go; it is not a question.
+   For an other-machine merge with no question open there, tell the merging
+   session to open one only as that section allows.
    Do not put an ask here when a click or a word in the thread the user is
    in is enough, except for those other-machine merges.
    A secret a thread needs is in this bucket: the user enters it on that

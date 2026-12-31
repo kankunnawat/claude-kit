@@ -81,7 +81,7 @@ fi
 case "$provider" in
   claudeAgent|claudeWork) option_key=effort ;;
   codex) option_key=reasoningEffort ;;
-  ""|antigravity|antigravity_2|antigravity_antigravity_2) option_key=thought_level ;;
+  ""|antigravity|antigravity_2|antigravity_antigravity_2|antigravity_agy2) option_key=thought_level ;;
   cursor) option_key="" ;;
   *) fail "no effort option known for provider '$provider'" ;;
 esac
@@ -178,7 +178,7 @@ if [ -z "$provider" ]; then
   [ -z "$on" ] || fail "for Gemini on $on, pass --provider from agy-route --provider-id on that machine"
   provider=$("$HOME/.local/bin/agy-route" --provider-id) || fail "Gemini account check failed"
   case "$provider" in
-    antigravity|antigravity_2|antigravity_antigravity_2) ;;
+    antigravity|antigravity_2|antigravity_antigravity_2|antigravity_agy2) ;;
     *) fail "unexpected Gemini provider from agy-route" ;;
   esac
 fi

@@ -121,8 +121,8 @@ launches, no asks, no relays that start work.
   order, and say in the reply that the hold ended (retro, 2026-12-14). A
   new question or pushback sets it again. This hold is the chief of
   staff's own. It does not put any area on hold.
-- **Put everything the owner needs in the last message** unless a tool
-  shows them the full report mid-turn. A question from the owner ends the turn with
+- **Only the last message of a turn is visible to the owner.** Put
+  everything they need in it. A question from the owner ends the turn with
   its answer and nothing started.
 - **Open asks lead every reply.** After the "▶ YOU:" line, list at most
   three things still waiting on the owner, from the top of the queue, each
@@ -301,11 +301,10 @@ this thread. Each run:
    from the clock right before the build
    (`TZ=Asia/Bangkok date '+%Y-%m-%d %H:%M'`); the builder refuses a
    stamp more than 2 minutes ahead of the clock (owner, 2026-12-11).
-10. Commit and push the record in each brain that changed.
+10. Commit and push the record and any saved retro change files in each brain that changed.
 
-End the turn with the report unless you send it mid-turn before retro questions (see Retro).
-It opens with the next action for the owner, as the owner contract's "Status reply" says.
-A ping goes out only where an
+The report is the last message of the turn. It opens with the next
+action for the owner, as the owner contract's "Status reply" says. A ping goes out only where an
 area's manual has a ping rule that allows one at this hour.
 
 ## Handoff
@@ -368,42 +367,39 @@ the owner-yes rule below):
 3. a cheap deterministic gate.
 
 If a roster names a folder under `Nightly proposals:`, read its newest dated file.
-Consider an older unasked item only if a newer file or today's records show the problem again.
+Consider an older unasked item only when a newer file or today's records show the problem again.
 Never scan the backlog.
 
-Map paths from other machines to the same local files before checking targets.
-Check each target and the declined lists, including the main roster's.
-Drop changes already in place and proposals the owner declined.
+Map paths from other machines to local files before checking targets.
+Drop changes already in place and proposals on any declined list, including the main roster's.
 Merge duplicates across both sources.
-Unanswered questions from earlier retros come first and count toward the limit of three.
-Fill any remaining slots with the costliest problems first.
+Raise at most three proposals per retro.
+Unanswered questions from earlier retros come first and count toward those three; fill remaining slots with the costliest problems first.
 List remaining escaped defects by PR number for the next retro.
 Keep each area's evidence and decisions in its own records.
 
-Before asking, save each proposal in the day's Log with its target and exact change.
-Include every source file and item number, even for merged duplicates.
-For a multi-line change, preserve the line breaks in a file and link it from the Log line.
-In each report's items file, put the Log link in `state_after` for CURRENT STATE.
+Before asking, save each proposal in the day's Log with its target, exact change, evidence and savings.
+Include any "Check before approving" line and every source file and item number, even for merged duplicates.
+For a multi-line change, keep its line breaks in `cos/records/retro/<date>-<slug>.md` in that brain and link it from the Log.
+Commit and push that file with the record.
+Put the Log link in `state_after` of each report's items file for CURRENT STATE.
 Keep it until the owner declines or the change merges or goes live.
+For "run the retro now", add the Log link to CURRENT STATE by hand and carry it into the next report's items file.
 
-After step 10, use a mid-turn message tool if it keeps the full report visible during questions.
-Send the report first, then ask with the question tool.
-Without such a tool, end the turn with the report including one plain-text line per retro question.
-For “run the retro now”, save and push, then ask directly with the question tool.
-Ask for a yes or no, never a tick in a file.
-Show the evidence, exact change, savings and any “Check before approving” line.
+Use the question tool only for "run the retro now", or when the owner's newest message is under 15 minutes old.
+Otherwise, in a scheduled report, end the turn after step 10 with the report and list the retro questions as text.
+When using the question tool, save and push first (after step 10 in a report), ask, then end the turn with the report or reply.
+Ask for a yes or no, never a tick in a file, with the savings and any "Check before approving" line.
+In the report, keep one line per question and link the Log entry for the evidence and any long change; in the question tool, show the evidence and exact change directly.
 
-Whichever chief of staff session receives the answer, even days later, uses that entry.
-Mark every matching nightly item `[x] approve` or `[x] reject, because: <the owner's words>`.
-Leave unasked and unanswered items unmarked.
-Apply a yes through the target's normal process that evening, or immediately if the answer comes later.
-If the target requires a PR, open it then.
+Whichever chief of staff session gets the answer, even days later, uses that Log entry.
+Mark every matching nightly item `[x] approve` or `[x] reject, because: <the owner's words>`, and leave unasked or unanswered items unmarked.
+Apply a yes through the target's normal process that evening, or at once when the answer comes later; if the target requires a PR, open it then.
 Log the result and write the commit or PR beside each `[x] approve`.
 The retro never edits a skill, a rule file, a roster number or a manual without that yes.
 
 Never raise a declined proposal again.
-Keep one line per declined nightly item in the main roster's declined list.
-Give the source date, target and gist of the change so reworded copies match.
+Keep one line per declined nightly item in the main roster's declined list, with the source date, target and gist so reworded copies match.
 For other declines, use the target file or the main roster for skills.
 Commit and push the marked files, record and any updated declined list.
 

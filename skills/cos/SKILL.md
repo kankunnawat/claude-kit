@@ -36,8 +36,9 @@ has a `cos/` folder with the same layout.
   and its lead's CURRENT STATE.
 - `cos/records/<date>.md` is the chief of staff's record, with CURRENT
   STATE and a Log. A record still written to after its day is rotated at
-  the first tick of a day with `../lead/scripts/cos-log.py --rotate`, and
-  the archive is staged with it.
+  the first tick of a day with `../lead/scripts/cos-log.py --rotate`,
+  moving entries older than 7 days to `<record-stem>.log-<YYYY-MM>.md`
+  beside it by each entry's month; stage the archive with the record.
 
 Pull before reading. Commit and push at each report and at handoff, not at
 every tick. Stage by explicit path.
@@ -292,7 +293,7 @@ this thread. Each run:
    days); "jobs: all ok" when none fail. Report only; never fix, reload
    or unload a job. In both reports, list each CI runner that GitHub shows
    offline for the active areas (retro, 2026-12-27).
-8. In the evening, prepare the retro. Wait until after step 10 to ask.
+8. In the evening, prepare the retro and list its questions as text in the report.
 9. Update the queue page in place. Build the page and the record's CURRENT
    STATE with scripts/queue_page.py and an items file; it refuses on a
    banned string. Name each items file `YYYY-MM-DD-<kind>-items.json` in
@@ -374,7 +375,8 @@ Map paths from other machines to local files before checking targets.
 Drop changes already in place and proposals on any declined list, including the main roster's.
 Merge duplicates across both sources.
 Raise at most three proposals per retro.
-Unanswered questions from earlier retros come first and count toward those three; fill remaining slots with the costliest problems first.
+Unanswered questions last asked on an earlier day come first and count toward those three; fill remaining slots with the costliest problems first.
+Ask an unanswered question again only on a later day, or when the owner asks for it.
 List remaining escaped defects by PR number for the next retro.
 Keep each area's evidence and decisions in its own records.
 
@@ -382,13 +384,14 @@ Before asking, save each proposal in the day's Log with its target, exact change
 Include any "Check before approving" line and every source file and item number, even for merged duplicates.
 For a multi-line change, keep its line breaks in `cos/records/retro/<date>-<slug>.md` in that brain and link it from the Log.
 Commit and push that file with the record.
-Put the Log link in `state_after` of each report's items file for CURRENT STATE.
-Keep it until the owner declines or the change merges or goes live.
-For "run the retro now", add the Log link to CURRENT STATE by hand and carry it into the next report's items file.
+In `state_after` of each report's items file for CURRENT STATE, save each proposal's Log link (record path and `YYYY-MM-DD HH:MMZ` stamp) with its `last asked YYYY-MM-DD` date.
+Keep that line, updating the date when asked again, until the owner declines or the change merges or goes live.
+For "run the retro now", add that line to CURRENT STATE by hand and carry it into the next report's items file.
+When a linked entry is not in its record, look it up by stamp in `<record-stem>.log-<YYYY-MM>.md` beside the record for that entry's month.
 
-Use the question tool only for "run the retro now", or when the owner's newest message is under 15 minutes old.
-Otherwise, in a scheduled report, end the turn after step 10 with the report and list the retro questions as text.
-When using the question tool, save and push first (after step 10 in a report), ask, then end the turn with the report or reply.
+A scheduled report always ends its turn after step 10 with the report last and the retro questions listed as text, however recently the owner wrote.
+Use the question tool only for "run the retro now", or in a later turn the owner starts.
+Save and push before asking with the question tool, then end the turn with the reply.
 Ask for a yes or no, never a tick in a file, with the savings and any "Check before approving" line.
 In the report, keep one line per question and link the Log entry for the evidence and any long change; in the question tool, show the evidence and exact change directly.
 

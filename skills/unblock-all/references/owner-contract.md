@@ -187,6 +187,9 @@ Keep every repo's existing review, role and landing requirements.
 - **A private secret form is announced first.** The session tells the
   chief of staff in one line, so the owner hears it in the thread the
   owner is in (retro, 2026-12-05).
+- **Secret cards need the owner there** (owner, 2026-12-31). Open a secret
+  card only while the owner is active in that thread. Otherwise file one
+  ask: open the thread when you are at the screen.
 - **One queue for the owner, across every area.** Every session's held
   items reach it through `unblock-all` flag mode. No session keeps a private ask
   list.
@@ -196,6 +199,9 @@ Keep every repo's existing review, role and landing requirements.
   proposes changes.
 - **Reports from other sessions go to the area's inbox**, when it has
   one, never into the thread the owner is talking in.
+- **Run it yourself** (owner, 2026-12-31). Run a command yourself when
+  your rules allow it. Never hand the owner a command to paste. When a
+  check refuses, send its exact refusal to the lead.
 
 ## Status reply
 

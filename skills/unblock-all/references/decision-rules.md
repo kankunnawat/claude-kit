@@ -116,6 +116,9 @@ Keep every question and option short. The user reads them on a phone.
   write, a comment, a state change, a merge, a message to someone, spending)
   adds a second sentence starting "Approves:". Picking it is that approval,
   for that action, target and scope only.
+- **Deletes:** Before you offer a delete, check that the delete guard lets
+  an agent run it. If it does not, say in the option that the owner must do
+  it by hand.
 - **Cut:** background the user already knows, a restated question, hedging,
   internal file names, and any option nobody would pick.
 - **Plain words:** as "Reaching the owner" in

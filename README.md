@@ -44,8 +44,8 @@ you don't, most of them still stand alone.
 
 Skill names installed by `install.sh` are unprefixed, so a skill can refer to
 another by bare name across machines.
-When installed as the `kan` Claude plugin, every skill carries the `kan:` prefix
-(for example `kan:ship`), and bare-name calls between skills are not verified in
+When installed as the `kan-kit` Claude plugin, every skill carries the `kan-kit:` prefix
+(for example `kan-kit:ship`), and bare-name calls between skills are not verified in
 a plugin-only install.
 
 ## Install
@@ -71,10 +71,10 @@ Add it once to your claude.ai account:
 
 1. Open [claude.ai/customize/plugins](https://claude.ai/customize/plugins).
 2. Select **Add > Add marketplace** and enter `kankunnawat/claude-kit`.
-3. Add the `kan` plugin. A plugin name can't start with `claude-`, which is reserved.
+3. Add the `kan-kit` plugin. A plugin name can't start with `claude-`, which is reserved.
 4. Turn on **Sync automatically** for the marketplace, so changes on `main` arrive without another step.
 
-The skills then have a prefix, such as `/kan:ship`.
+The skills then have a prefix, such as `/kan-kit:ship`.
 The manifests set no version, so every commit on `main` counts as an update.
 
 Claude Code downloads account plugins too.
@@ -82,7 +82,7 @@ On a machine that already has the kit from `install.sh`, each skill then shows t
 Turn the plugin copy off there:
 
 ```bash
-claude plugin disable kan@synced
+claude plugin disable kan-kit@synced
 ```
 
 ## Cloud sessions

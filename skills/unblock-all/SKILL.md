@@ -68,6 +68,7 @@ The rules shared with `cos`, `lead`, `merge-agent`, `land-pr` and
     tick settles since the last report. All sessions name remaining
     candidates in "looks finished: n" per step 5;
   - ask nothing and never call `AskUserQuestion`;
+  - Before each inbox update, read the live state of every PR and approval card listed, and drop the ones that are merged or closed.
   - end with one "Needs you" list across every area in scope. A pass over
     every area is the owner's one queue. Order: what blocks running work first, then reviews that are
     ready with their evidence, then the rest, oldest first. Each line: the

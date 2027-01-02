@@ -102,6 +102,7 @@ You type every write yourself, so the merge guard judges it.
       Read the PR back and confirm it merged into the base the guide names.
    7. **After merge.** Do only what the guide lists, except tracker writes.
       Write nothing to the tracker. Report the landing with the tracker move it calls for, so the coordinator makes it.
+      When a PR merges while its approval card is still open, close that card in the same turn and read the thread's queued messages.
 5. **Stop at merge-ready** when the guardrails do not name the repo, when there is no guard, when the guard refuses, or when the PR holds files or labels.
    The report gives the PR link, the head SHA and the guide's exact command for the user to run.
    A refusal from the guard is never worked around.

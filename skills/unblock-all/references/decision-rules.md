@@ -170,6 +170,7 @@ It appends at the end of the file, where the Log section is. The line
 names the thread, the question in a few words, the
 answer, and who decided: the user, in their words, the standing
 decision you cited, or this session, under bucket 2.
+A rule written from a decision quotes the owner's words; ask about anything the owner did not say, and do not add it.
 
 When `cos-log.py` exits 3, the line matched a pattern in the record's banned list.
 First check that the item belongs in this record and brain.
